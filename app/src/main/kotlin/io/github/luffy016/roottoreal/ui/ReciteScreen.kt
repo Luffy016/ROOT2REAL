@@ -1,0 +1,145 @@
+package io.github.luffy016.roottoreal.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import io.github.luffy016.roottoreal.AppViewModel
+import io.github.luffy016.roottoreal.ReciteUi
+import io.github.luffy016.roottoreal.data.Card
+import io.github.luffy016.rtr.Answers
+import io.github.luffy016.rtr.Grade
+import io.github.luffy016.rtr.Response
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+@Composable
+fun ReciteScreen(vm: AppViewModel, ui: ReciteUi?, hasRoadmap: Boolean, modifier: Modifier) {
+    if (!hasRoadmap) return EmptyState(modifier, "No roadmap active", "Recall cards come from your roadmap's questions.")
+    if (ui == null) return EmptyState(modifier, "Daily Recite", "Answer today's due and new cards.") {
+        Button(onClick = vm::startRecite, Modifier.padding(top = 16.dp)) { Text("Start") }
+    }
+    val card = ui.card
+    if (card == null) return EmptyState(modifier, if (ui.answered == 0) "Nothing due" else "Session done",
+        if (ui.answered == 0) "No cards are due or unlocked right now." else "${ui.correct} / ${ui.answered} correct on first answer.") {
+        OutlinedButton(onClick = vm::endRecite, Modifier.padding(top = 16.dp)) { Text("Close") }
+    }
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LinearProgressIndicator(progress = { ui.index.toFloat() / ui.queue.size }, modifier = Modifier.fillMaxWidth())
+        Text("${ui.index + 1} / ${ui.queue.size}", style = DataStyle)
+        Text(card.prompt.replace(Regex("""\{\{([a-z0-9._-]+)\}\}"""), "[ $1 ]"), style = MaterialTheme.typography.headlineSmall)
+        val fb = ui.feedback
+        if (fb == null) key(ui.index) { Input(vm, card) } else {
+            Text(if (fb.correct) "Correct" else if (fb.overridden) "Counted as correct" else "Not quite",
+                color = if (fb.correct || fb.overridden) Signal else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
+            if (!fb.correct) Text("Answer: ${fb.canonical}")
+            fb.explanation?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = vm::next) { Text("Next") }
+                if (fb.overridable) TextButton(onClick = vm::overrideLast) { Text("I was right") }
+            }
+        }
+        TextButton(onClick = vm::endRecite) { Text("End session") }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Input(vm: AppViewModel, card: Card) {
+    val a = if (card.reverse) card.question.reverse!!.answer else card.question.answer
+    when (card.question.type) {
+        "recall" -> {
+            var text by remember { mutableStateOf("") }
+            val submit = { if (text.isNotBlank()) vm.answer(Response.Text(text), text) }
+            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text("Your answer") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }))
+            Button(onClick = submit) { Text("Check") }
+        }
+        "cloze" -> {
+            val ids = a["blanks"]!!.jsonObject.keys.toList()
+            val values = remember { mutableStateMapOf<String, String>() }
+            ids.forEach { id -> OutlinedTextField(values[id].orEmpty(), { values[id] = it }, Modifier.fillMaxWidth(), label = { Text(id) }, singleLine = true) }
+            Button(onClick = { vm.answer(Response.Blanks(values.toMap()), values.toString()) }) { Text("Check") }
+        }
+        "mcq" -> {
+            val options = a["options"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content to it.jsonObject["text"]!!.jsonPrimitive.content }
+            val multi = a["correct"]!!.jsonArray.size > 1
+            val chosen = remember { mutableStateListOf<String>() }
+            val shown = remember(card.key) { if (a["shuffle"]?.jsonPrimitive?.content == "false") options else options.shuffled() }
+            if (multi) Text("Select all that apply", style = MaterialTheme.typography.labelMedium)
+            shown.forEach { (id, text) ->
+                FilterChip(selected = id in chosen, onClick = { if (id in chosen) chosen.remove(id) else { if (!multi) chosen.clear(); chosen.add(id) } }, label = { Text(text) })
+            }
+            Button(onClick = { vm.answer(Response.Choices(chosen.toSet()), chosen.joinToString()) }, enabled = chosen.isNotEmpty()) { Text("Check") }
+        }
+        "truefalse" -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = { vm.answer(Response.Bool(true), "true") }) { Text("True") }
+            Button(onClick = { vm.answer(Response.Bool(false), "false") }) { Text("False") }
+        }
+        "match" -> {
+            val lefts = a["pairs"]!!.jsonArray.map { it.jsonObject["left"]!!.jsonPrimitive.content }
+            val rights = remember(card.key) { Answers.matchRights(card.question).shuffled() }
+            val pairs = remember { mutableStateMapOf<String, String>() }
+            lefts.forEach { l ->
+                Text(l, style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    rights.forEach { r -> FilterChip(selected = pairs[l] == r, onClick = { pairs[l] = r }, label = { Text(r) }) }
+                }
+            }
+            Button(onClick = { vm.answer(Response.Pairs(pairs.toMap()), pairs.toString()) }, enabled = pairs.size == lefts.size) { Text("Check") }
+        }
+        "order" -> {
+            val items = remember(card.key) { a["items"]!!.jsonArray.map { it.jsonPrimitive.content }.shuffled().toMutableStateList() }
+            items.forEachIndexed { i, s ->
+                Row {
+                    Text("${i + 1}. $s", Modifier.weight(1f).padding(top = 12.dp))
+                    TextButton(onClick = { if (i > 0) items.add(i - 1, items.removeAt(i)) }, enabled = i > 0) { Text("Up") }
+                    TextButton(onClick = { if (i < items.lastIndex) items.add(i + 1, items.removeAt(i)) }, enabled = i < items.lastIndex) { Text("Down") }
+                }
+            }
+            Button(onClick = { vm.answer(Response.Order(items.toList()), items.joinToString(" > ")) }) { Text("Check") }
+        }
+        "flashcard" -> {
+            var shown by remember { mutableStateOf(false) }
+            if (!shown) Button(onClick = { shown = true }) { Text("Show answer") } else {
+                Text(a["text"]!!.jsonPrimitive.content, style = MaterialTheme.typography.titleMedium)
+                Text("How well did you recall it?", style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(Grade.AGAIN to "Again", Grade.HARD to "Hard", Grade.GOOD to "Good", Grade.EASY to "Easy").forEach { (g, l) ->
+                        OutlinedButton(onClick = { vm.grade(g) }) { Text(l) }
+                    }
+                }
+            }
+        }
+        else -> Text("This question type isn't supported by this app version.")
+    }
+}
+
+private fun <T> List<T>.toMutableStateList() = mutableStateListOf<T>().also { it.addAll(this) }

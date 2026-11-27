@@ -8,7 +8,29 @@ It works for any subject: cybersecurity, programming, languages, exams, fitness.
 
 ## Status
 
-**Phase 0: specification and architecture, under review.** No app code exists yet.
+**v0.1 "engine alpha": usable for personal daily execution.** It's distributed only as APKs from GitHub, never via Google Play ([ADR-0002](docs/adr/0002-distribution.md)).
+
+| Works now (tested) | Not yet |
+|---|---|
+| Import RTR files (single or main + parts), with plain-language errors and a copyable repair report | Roadmap update flow (re-import starts fresh) |
+| Activation, including joining mid-way | Export / restore, notifications, widget |
+| Today: daily mission, checklists, skip, carry-forward, backlog, buffer and rest days | BLOCK//IT, journal |
+| Automatic catch-up of missed days, with no background job needed | Sequential mode, pause UI, milestones |
+| Daily Recite: all 7 question types, exact answer checking, spaced repetition, "I was right" override | Other quiz modes, Markdown rendering |
+| XP ledger (undo-safe), levels, streaks, day scores, honest mastery statistics | |
+
+The full list and reasons are in [ADR-0007](docs/adr/0007-lean-implementation.md).
+
+## Build and install
+
+Requirements: JDK 21 and the Android SDK (compileSdk 37.2).
+
+```sh
+./gradlew :engine:test assembleDebug        # 15 engine tests + debug APK
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Then copy your `.rtr.json` file(s) to the phone and use **Roadmap → Import roadmap**. Select the main file and any part files together.
 
 | Start here | |
 |---|---|

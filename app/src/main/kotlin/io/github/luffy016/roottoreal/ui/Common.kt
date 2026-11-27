@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun EmptyState(modifier: Modifier = Modifier, title: String, body: String) {
+fun EmptyState(modifier: Modifier = Modifier, title: String, body: String, action: (@Composable () -> Unit)? = null) {
     Column(
         modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -20,5 +20,6 @@ fun EmptyState(modifier: Modifier = Modifier, title: String, body: String) {
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        action?.invoke()
     }
 }

@@ -10,3 +10,4 @@ captures/
 
 # personal source material, not part of the public repo
 /*.pdf
+/private/

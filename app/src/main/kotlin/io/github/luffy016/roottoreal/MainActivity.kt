@@ -3,6 +3,7 @@ package io.github.luffy016.roottoreal
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -23,7 +24,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.luffy016.roottoreal.ui.RtrTheme
+import io.github.luffy016.roottoreal.ui.ChampionshipScreen
 import io.github.luffy016.roottoreal.ui.EmptyState
+import io.github.luffy016.roottoreal.ui.ProgressScreen
+import io.github.luffy016.roottoreal.ui.ReciteScreen
+import io.github.luffy016.roottoreal.ui.RoadmapScreen
+import io.github.luffy016.roottoreal.ui.TodayScreen
+import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.LifecycleResumeEffect
 
 enum class Tab(val label: String, val icon: ImageVector) {
     Today("Today", Icons.Filled.Home),
@@ -34,9 +43,12 @@ enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 class MainActivity : ComponentActivity() {
+    private val vm: AppViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Dark-first: light system-bar icons on our dark background.
+        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
             RtrTheme {
                 var tab by rememberSaveable { mutableStateOf(Tab.Today) }
@@ -51,7 +63,22 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }) { pad ->
-                    EmptyState(Modifier.padding(pad), "No roadmap active", "Import one from the Roadmap tab.")
+                    val today by vm.today.collectAsState()
+                    val loaded by vm.loaded.collectAsState()
+                    val importUi by vm.import.collectAsState()
+                    val recite by vm.recite.collectAsState()
+                    // Day closing catches up whenever the app comes back (RTR §16.5); no background job needed.
+                    LifecycleResumeEffect(Unit) { vm.refresh(); onPauseOrDispose { } }
+                    val m = Modifier.padding(pad)
+                    if (!loaded) return@Scaffold
+                    when (tab) {
+                        Tab.Today -> today?.let { TodayScreen(it, m, vm::setState, vm::toggleCheck) }
+                            ?: EmptyState(m, "No roadmap active", "Import one from the Roadmap tab.")
+                        Tab.Recite -> ReciteScreen(vm, recite, today != null, m)
+                        Tab.Championship -> ChampionshipScreen(vm.repo, today, m)
+                        Tab.Roadmap -> RoadmapScreen(vm, importUi, today, m)
+                        Tab.Progress -> ProgressScreen(vm.repo, today, m)
+                    }
                 }
             }
         }

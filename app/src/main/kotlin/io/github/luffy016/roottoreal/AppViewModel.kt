@@ -1,0 +1,171 @@
+package io.github.luffy016.roottoreal
+
+import android.app.Application
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.room.Room
+import io.github.luffy016.roottoreal.data.Active
+import io.github.luffy016.roottoreal.data.Card
+import io.github.luffy016.rtr.Grade
+import io.github.luffy016.rtr.Response
+import io.github.luffy016.roottoreal.data.Repo
+import io.github.luffy016.roottoreal.data.RtrDb
+import io.github.luffy016.rtr.Finding
+import io.github.luffy016.rtr.LoadResult
+import io.github.luffy016.rtr.Mission
+import io.github.luffy016.rtr.MissionItem
+import io.github.luffy016.rtr.RtrFile
+import io.github.luffy016.rtr.RtrLoader
+import io.github.luffy016.rtr.Severity
+import io.github.luffy016.rtr.SourceFile
+import io.github.luffy016.rtr.TaskState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+
+sealed interface ImportUi {
+    data object Idle : ImportUi
+    data object Working : ImportUi
+    data class Failed(val findings: List<Finding>) : ImportUi
+    data class Preview(val roadmap: RtrFile, val files: List<SourceFile>, val warnings: List<Finding>) : ImportUi
+}
+
+data class Feedback(val correct: Boolean, val canonical: String, val explanation: String?, val attemptId: Long, val overridable: Boolean, val overridden: Boolean = false)
+
+data class ReciteUi(val queue: List<Card>, val index: Int = 0, val feedback: Feedback? = null, val answered: Int = 0, val correct: Int = 0) {
+    val card get() = queue.getOrNull(index)
+}
+
+data class TodayUi(val active: Active, val mission: Mission, val checked: Map<String, Set<String>>)
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    // shortcut: no migrations exist yet; schema v1 is the first release. Never add destructive fallback (REL-03).
+    val repo = Repo(app, Room.databaseBuilder(app, RtrDb::class.java, "rtr.db").build())
+
+    private val _today = MutableStateFlow<TodayUi?>(null)
+    val today = _today.asStateFlow()
+    private val _loaded = MutableStateFlow(false)
+    val loaded = _loaded.asStateFlow()
+    private val _import = MutableStateFlow<ImportUi>(ImportUi.Idle)
+    val import = _import.asStateFlow()
+    private val writes = Mutex() // single writer: closing and user actions never interleave
+
+    init { refresh() }
+
+    fun refresh() = viewModelScope.launch {
+        writes.withLock {
+            val a0 = repo.active()
+            if (a0 == null) { _today.value = null; _loaded.value = true; return@withLock }
+            repo.catchUp(a0)
+            val a = repo.active()!!
+            _today.value = TodayUi(a, repo.mission(a), repo.checked(a.enrollment.id))
+            _loaded.value = true
+        }
+    }
+
+    fun setState(item: MissionItem, to: TaskState) = act { repo.setState(it, item, to) }
+    fun toggleCheck(item: MissionItem, id: String) = act { repo.toggleCheck(it, item, id) }
+
+    private fun act(block: suspend (Active) -> Unit) = viewModelScope.launch {
+        writes.withLock { _today.value?.active?.let { block(it) } }
+        refresh()
+    }
+
+    private val _recite = MutableStateFlow<ReciteUi?>(null)
+    val recite = _recite.asStateFlow()
+    private var shownAt = 0L
+
+    fun startRecite() = viewModelScope.launch {
+        val a = _today.value?.active ?: return@launch
+        _recite.value = ReciteUi(writes.withLock { repo.reciteQueue(a) })
+        shownAt = System.currentTimeMillis()
+    }
+
+    /** Auto-graded answer: evaluate, store at once, show feedback. */
+    fun answer(response: Response, text: String) = viewModelScope.launch {
+        val a = _today.value?.active ?: return@launch
+        val ui = _recite.value ?: return@launch
+        val card = ui.card ?: return@launch
+        val ev = repo.evaluate(a, card, response)
+        val id = writes.withLock { repo.submit(a, card, text, if (ev.correct) Grade.GOOD else Grade.AGAIN, ev.correct, System.currentTimeMillis() - shownAt) }
+        _recite.value = ui.copy(
+            feedback = Feedback(ev.correct, ev.canonical, card.question.explanation, id, overridable = !ev.correct),
+            answered = ui.answered + 1, correct = ui.correct + if (ev.correct) 1 else 0,
+            // Wrong in Daily Recite: ask again a few cards later (relearning step, 06 §4.1).
+            queue = if (ev.correct) ui.queue else ui.queue.toMutableList().apply { add(minOf(size, ui.index + 4), card) },
+        )
+    }
+
+    /** Self-graded flashcard. */
+    fun grade(grade: Grade) = viewModelScope.launch {
+        val a = _today.value?.active ?: return@launch
+        val ui = _recite.value ?: return@launch
+        val card = ui.card ?: return@launch
+        val ok = grade != Grade.AGAIN
+        writes.withLock { repo.submit(a, card, "self:${grade.name}", grade, ok, System.currentTimeMillis() - shownAt) }
+        _recite.value = ui.copy(index = ui.index + 1, answered = ui.answered + 1, correct = ui.correct + if (ok) 1 else 0,
+            queue = if (ok) ui.queue else ui.queue.toMutableList().apply { add(minOf(size, ui.index + 4), card) })
+        shownAt = System.currentTimeMillis()
+    }
+
+    fun overrideLast() = viewModelScope.launch {
+        val ui = _recite.value ?: return@launch
+        val fb = ui.feedback ?: return@launch
+        writes.withLock { repo.overrideAttempt(fb.attemptId) }
+        // The re-queued copy is no longer needed once the learner was right.
+        val q = ui.queue.toMutableList().apply { val i = indexOfLast { it == ui.card }; if (i > ui.index) removeAt(i) }
+        _recite.value = ui.copy(queue = q, feedback = fb.copy(overridden = true, overridable = false))
+    }
+
+    fun next() {
+        val ui = _recite.value ?: return
+        _recite.value = ui.copy(index = ui.index + 1, feedback = null)
+        shownAt = System.currentTimeMillis()
+        refresh()
+    }
+
+    fun endRecite() { _recite.value = null; refresh() }
+
+    fun pick(uris: List<Uri>) = viewModelScope.launch {
+        if (uris.isEmpty()) return@launch
+        _import.value = ImportUi.Working
+        val cr = getApplication<Application>().contentResolver
+        val files = withContext(Dispatchers.IO) {
+            uris.map { uri ->
+                var name = uri.lastPathSegment ?: "file"; var size = -1L
+                cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+                    if (c.moveToFirst()) { name = c.getString(0) ?: name; if (!c.isNull(1)) size = c.getLong(1) }
+                }
+                if (size > RtrLoader.MAX_BYTES) return@withContext Result.failure(IllegalArgumentException("$name is larger than 20 MB"))
+                SourceFile(name, cr.openInputStream(uri)!!.use { it.readBytes() }.decodeToString())
+            }.let { Result.success(it) }
+        }
+        _import.value = files.fold(
+            onSuccess = { fs ->
+                when (val r = repo.validate(fs)) {
+                    is LoadResult.Ok -> ImportUi.Preview(r.roadmap, fs, r.findings.filter { it.severity != Severity.ERROR })
+                    is LoadResult.Failed -> ImportUi.Failed(r.findings)
+                }
+            },
+            onFailure = { ImportUi.Failed(listOf(Finding("E101", Severity.ERROR, "", "", it.message ?: "File too large"))) },
+        )
+    }
+
+    fun cancelImport() { _import.value = ImportUi.Idle }
+
+    fun confirmImport(p: ImportUi.Preview, startDate: LocalDate, joinDay: Int) = viewModelScope.launch {
+        writes.withLock {
+            val id = repo.store(p.files, p.roadmap)
+            repo.activate(id, startDate, joinDay)
+        }
+        _import.value = ImportUi.Idle
+        refresh()
+    }
+}
