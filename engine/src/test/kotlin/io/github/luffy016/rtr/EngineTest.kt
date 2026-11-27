@@ -1,0 +1,134 @@
+package io.github.luffy016.rtr
+
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class EngineTest {
+    private fun ex(name: String) = SourceFile(name, File("../spec/examples/$name").readText())
+    private fun ok(vararg files: SourceFile) = (RtrLoader.load(files.toList()) as? LoadResult.Ok)?.roadmap
+        ?: error((RtrLoader.load(files.toList()) as LoadResult.Failed).findings.joinToString("\n"))
+    private fun codes(json: String) = (RtrLoader.load(listOf(SourceFile("t.json", json))) as LoadResult.Failed).findings.map { it.code }
+
+    private fun minimal(days: String, extra: String = "") = """{"rtr":"1.0","kind":"roadmap","roadmap":{"id":"t.t","version":"1.0.0","title":"T",
+        "authors":[{"name":"a"}],"language":"en","subject":"s","durationDays":5,"createdAt":"2026-11-28"},"days":[$days]$extra}"""
+
+    @Test fun examplesLoad() {
+        ok(ex("minimal.rtr.json"))
+        val g = ok(ex("german-a1-starter.rtr.json"), ex("german-a1-starter.questions.rtr-part.json"))
+        assertEquals(12, g.questions.size)
+    }
+
+    @Test fun missingFragmentIsRefused() = assertTrue("E302" in (RtrLoader.load(listOf(ex("german-a1-starter.rtr.json"))) as LoadResult.Failed).findings.map { it.code })
+
+    @Test fun typoGetsHint() {
+        val f = (RtrLoader.load(listOf(SourceFile("t", minimal("""{"day":1,"tasks":[{"id":"a","title":"A","type":"learn","durationMinute":5}]}""")))) as LoadResult.Failed).findings
+        assertTrue(f.single().message.contains("durationMinutes"), f.toString())
+    }
+
+    @Test fun forwardDependencyAndCycle() {
+        assertTrue("E323" in codes(minimal("""{"day":1,"tasks":[{"id":"a","title":"A","type":"learn","durationMinutes":5,"dependsOn":["b"]}]},
+            {"day":2,"tasks":[{"id":"b","title":"B","type":"learn","durationMinutes":5}]}""")))
+        assertTrue("E324" in codes(minimal("""{"day":1,"tasks":[{"id":"a","title":"A","type":"learn","durationMinutes":5,"dependsOn":["b"]},
+            {"id":"b","title":"B","type":"learn","durationMinutes":5,"dependsOn":["a"]}]}""")))
+    }
+
+    @Test fun limitsAndVersion() {
+        assertTrue("E104" in codes("[".repeat(40) + "]".repeat(40)))
+        assertTrue("E202" in codes("""{"rtr":"2.0","kind":"roadmap"}"""))
+        assertTrue("E103" in codes("{oops"))
+    }
+
+    @Test fun answersAreExactAfterNormalization() {
+        val r = Answers.Rules()
+        assertEquals(Answers.normalize("  Die   Lampe ", r), Answers.normalize("die lampe", r))
+        assertTrue(Answers.normalize("Lampe", r) != Answers.normalize("die Lampe", r)) // article stays part of the answer
+        assertEquals(Answers.normalize("Straße", r), Answers.normalize("STRASSE", r))
+        assertTrue(Answers.normalize("für", r) != Answers.normalize("fur", r))
+        assertEquals(22.0, Answers.parseNumber("022", false))
+        assertEquals(null, Answers.parseNumber("1,5", false))
+        assertEquals(null, Answers.parseNumber("22 ports", false))
+        val g = ok(ex("german-a1-starter.rtr.json"), ex("german-a1-starter.questions.rtr-part.json"))
+        val q = g.questions.associateBy { it.id }
+        assertTrue(Answers.evaluate(q.getValue("q-zwoelf"), false, Response.Text("12.0"), r, false).correct)
+        assertTrue(Answers.evaluate(q.getValue("q-sein-cloze"), false, Response.Blanks(mapOf("a" to "bin", "b" to "SIND")), r, false).correct)
+        assertTrue(!Answers.evaluate(q.getValue("q-article-lampe"), false, Response.Text("Lampe"), r, false).correct)
+        assertTrue(Answers.evaluate(q.getValue("q-danke"), true, Response.Text("Thanks"), r, false).correct)
+    }
+
+    @Test fun logicalDateUsesDayStart() {
+        val z = ZoneId.of("Europe/Berlin")
+        assertEquals(LocalDate.of(2027, 2, 28), Schedule.logicalDate(Instant.parse("2027-03-01T01:30:00Z"), z, LocalTime.of(4, 0)))
+    }
+
+    @Test fun carryForwardRespectsCapsAndIsIdempotent() {
+        val json = minimal("""{"day":1,"tasks":[
+            {"id":"a","title":"A","type":"learn","durationMinutes":40},
+            {"id":"b","title":"B","type":"learn","durationMinutes":40},
+            {"id":"c","title":"C","type":"learn","durationMinutes":10,"priority":"optional"}]}""")
+        val s = Schedule(ok(SourceFile("t", json)))
+        val start = LocalDate.of(2027, 1, 4); val plan = Plan(start)
+        val c1 = s.close(start, plan, emptyMap())
+        assertEquals(DayResult.MISSED, c1.record.result)
+        val byKey = c1.updates.associateBy { it.instanceKey }
+        assertEquals(TaskState.CARRIED, byKey.getValue("a").state)   // 40 min fits the 60-min cap
+        assertEquals(TaskState.BACKLOG, byKey.getValue("b").state)   // 80 > 60: backlog, never doubled
+        assertEquals(TaskState.MISSED, byKey.getValue("c").state)    // optional isn't carried
+        assertEquals(listOf("a"), s.mission(start.plusDays(1), plan, byKey).items.map { it.instanceKey })
+        assertTrue(s.close(start, plan, byKey).updates.isEmpty())     // re-closing changes nothing
+    }
+
+    @Test fun calendarResolutionWithPauseAndJoin() {
+        val s = Schedule(ok(ex("minimal.rtr.json")))
+        val start = LocalDate.of(2027, 1, 1)
+        val plan = Plan(start, joinDay = 2, pauses = listOf(LocalDate.of(2027, 1, 2)..LocalDate.of(2027, 1, 3)))
+        assertIs<DayStatus.Paused>(s.status(LocalDate.of(2027, 1, 2), plan))
+        assertEquals(DayStatus.Journey(2), s.status(LocalDate.of(2027, 1, 4), plan))
+        assertEquals(DayResult.BEFORE_ENROLLMENT, s.close(start, plan, emptyMap()).record.result)
+        assertEquals(DayStatus.Maintenance(1), s.status(LocalDate.of(2027, 1, 5), plan))
+    }
+
+    @Test fun lockedUntilDependencyDone() {
+        val s = Schedule(ok(ex("minimal.rtr.json")))
+        val plan = Plan(LocalDate.of(2027, 1, 1))
+        assertEquals(TaskState.LOCKED, s.mission(LocalDate.of(2027, 1, 2), plan, emptyMap()).items.single().state)
+        val done = mapOf("d1-read" to Progress("d1-read", "d1-read", 1, LocalDate.of(2027, 1, 1), TaskState.COMPLETED))
+        assertEquals(TaskState.AVAILABLE, s.mission(LocalDate.of(2027, 1, 2), plan, done).items.single().state)
+    }
+
+    @Test fun srMatchesWorkedExample() {
+        val sr = SrScheduler()
+        fun d(n: Long) = LocalDate.of(2027, 1, 1).plusDays(n)
+        val attempts = listOf(
+            Attempt(d(10), Grade.GOOD, true), Attempt(d(11), Grade.GOOD, true), Attempt(d(14), Grade.AGAIN, true),
+            Attempt(d(14), Grade.GOOD, true), Attempt(d(15), Grade.GOOD, true), Attempt(d(17), Grade.GOOD, true),
+        )
+        val s = sr.replay("q", attempts)
+        assertEquals(5, s.intervalDays); assertEquals(d(22), s.due); assertEquals(1, s.lapses); assertEquals(2300, s.easeMilli)
+        assertEquals(s, attempts.fold(CardState()) { acc, a -> sr.apply("q", acc, a) }) // replay is deterministic
+        assertEquals(Mastery.NOT_ASSESSED, MasteryRules.classify(emptyList(), CardState(), d(0)))
+    }
+
+    @Test fun overdueWallSuspendsNewCards() {
+        val today = LocalDate.of(2027, 1, 10)
+        val states = (1..50).associate { "c$it" to CardState(state = SrState.REVIEW, intervalDays = 1, due = today.minusDays(1)) }
+        val q = ReciteQueue.build((1..60).map { "c$it" }, states, today, perDay = 20, maxNew = 10)
+        assertEquals(20, q.size); assertTrue(q.all { it in states })
+    }
+
+    @Test fun xpLevelsAndStreaks() {
+        assertEquals(1, Xp.level(0)); assertEquals(2, Xp.level(100)); assertEquals(3, Xp.level(300)); assertEquals(9, Xp.level(4499))
+        val d0 = LocalDate.of(2027, 1, 1)
+        val recs = listOf(DayResult.COMPLETE, DayResult.PAUSED, DayResult.REST, DayResult.MISSED, DayResult.COMPLETE, DayResult.COMPLETE)
+            .mapIndexed { i, r -> DayRecord(d0.plusDays(i.toLong()), i, r, 0, 0) }
+        assertEquals(2, Streaks.current(recs, null)); assertEquals(2, Streaks.longest(recs, null))
+        assertEquals(4, Streaks.current(recs, Freezes(1, 1))) // freeze keeps the streak through the missed day without growing it
+        assertEquals(100, Xp.dailyScore(3, 3, 20, 20, 20, 0, 0))
+    }
+}
