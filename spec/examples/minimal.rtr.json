@@ -1,0 +1,19 @@
+{
+  "$schema": "../schema/rtr-1.0.schema.json",
+  "rtr": "1.0",
+  "kind": "roadmap",
+  "roadmap": {
+    "id": "org.example.hello",
+    "version": "1.0.0",
+    "title": "Hello RTR",
+    "authors": [{ "name": "Example Author" }],
+    "language": "en",
+    "subject": "demo",
+    "durationDays": 2,
+    "createdAt": "2026-11-28"
+  },
+  "days": [
+    { "day": 1, "tasks": [{ "id": "d1-read", "title": "Read the intro", "type": "reading", "durationMinutes": 20 }] },
+    { "day": 2, "tasks": [{ "id": "d2-practice", "title": "Practice", "type": "practice", "durationMinutes": 30, "dependsOn": ["d1-read"] }] }
+  ]
+}

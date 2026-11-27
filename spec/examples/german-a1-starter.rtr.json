@@ -1,0 +1,282 @@
+{
+  "$schema": "../schema/rtr-1.0.schema.json",
+  "rtr": "1.0",
+  "kind": "roadmap",
+  "roadmap": {
+    "id": "org.example.german-a1-starter",
+    "version": "1.0.0",
+    "title": "German A1 Starter",
+    "subtitle": "Two weeks of daily German basics",
+    "description": "A short sample roadmap that exercises most RTR features: tracks, routines, carry-forward rules, a buffer day, a review day, an assessment, milestones, a journal template and a question bank delivered as a fragment.",
+    "authors": [{ "name": "RTR Example Authors" }],
+    "language": "en",
+    "subject": "german",
+    "tags": ["language", "german", "a1"],
+    "durationDays": 14,
+    "goals": [
+      "Greet people and introduce yourself",
+      "Use der, die and das with common nouns",
+      "Conjugate sein and regular verbs in the present tense"
+    ],
+    "level": { "from": "complete beginner", "to": "early A1" },
+    "createdAt": "2026-11-28",
+    "license": "CC-BY-4.0"
+  },
+  "package": { "parts": 1 },
+  "settings": {
+    "profile": {
+      "startingLevel": "No German yet",
+      "dailyMinutes": 60,
+      "preferredStudyWindows": [{ "start": "07:00", "end": "08:00" }, { "start": "19:30", "end": "20:30" }],
+      "dayStartsAt": "04:00"
+    },
+    "schedule": { "mode": "calendar", "allowPause": true, "maxPauseDays": 7 },
+    "dayCompletion": { "rule": "allRequired" },
+    "missedDay": {
+      "carryForward": "required",
+      "maxCarriedTasks": 2,
+      "maxCarriedMinutes": 30,
+      "carryExpiresAfterDays": 3,
+      "backlog": true
+    },
+    "streak": { "freezes": { "earnEveryDays": 7, "max": 1 } },
+    "quiz": {
+      "dailyRecite": { "questionsPerDay": 15, "maxNewPerDay": 8 },
+      "spacedRepetition": { "preset": "standard", "maxIntervalDays": 120 },
+      "normalization": { "caseSensitive": false, "ignoreDiacritics": false, "ignorePunctuation": true }
+    },
+    "scoring": { "levelTitles": ["Anfänger", "Lernender", "Fortgeschritten"] },
+    "focus": { "defaultMinutes": 25, "breakMinutes": 5 }
+  },
+  "tracks": [
+    { "id": "vocab", "title": "Vocabulary", "color": "#4FC3F7" },
+    { "id": "grammar", "title": "Grammar", "color": "#AED581" },
+    { "id": "listening", "title": "Listening", "color": "#FFB74D" },
+    { "id": "speaking", "title": "Speaking", "color": "#BA68C8" },
+    { "id": "recall", "title": "Recall" }
+  ],
+  "phases": [
+    { "id": "week-1", "title": "Week 1: First words", "fromDay": 1, "toDay": 7 },
+    { "id": "week-2", "title": "Week 2: First sentences", "fromDay": 8, "toDay": 14 }
+  ],
+  "resources": [
+    { "id": "dw-learn-german", "title": "DW Learn German (free A1 course)", "type": "course", "url": "https://learngerman.dw.com", "free": true },
+    { "id": "notebook", "title": "A paper notebook for vocabulary", "type": "other" }
+  ],
+  "routines": [
+    {
+      "id": "daily-recite",
+      "title": "Daily Recite",
+      "type": "quiz",
+      "track": "recall",
+      "durationMinutes": 10,
+      "priority": "required",
+      "completion": { "mode": "recite", "count": 15, "criteria": "Answer today's recall cards." },
+      "schedule": { "fromDay": 2, "continueInMaintenance": true }
+    },
+    {
+      "id": "listening-15",
+      "title": "Listening: 15 minutes of slow German",
+      "type": "practice",
+      "track": "listening",
+      "durationMinutes": 15,
+      "priority": "recommended",
+      "resources": ["dw-learn-german"],
+      "completion": { "mode": "timer", "minMinutes": 15 },
+      "schedule": { "every": 1, "exceptDays": [7, 14] }
+    },
+    {
+      "id": "weekly-reflection",
+      "title": "Weekly reflection",
+      "type": "review",
+      "durationMinutes": 15,
+      "priority": "required",
+      "completion": { "mode": "journal", "journalTemplate": "rtr.reflection" },
+      "schedule": { "days": [7, 14] }
+    }
+  ],
+  "days": [
+    {
+      "day": 1,
+      "title": "Hallo!",
+      "tasks": [
+        {
+          "id": "d01-greetings",
+          "title": "Learn 10 greetings",
+          "type": "learn",
+          "track": "vocab",
+          "durationMinutes": 20,
+          "instructions": "Learn the greetings in **Lesson 1**. Write each one in your notebook with its English meaning.",
+          "resources": ["dw-learn-german", "notebook"],
+          "completion": {
+            "mode": "checklist",
+            "checklist": [
+              { "id": "c1", "text": "Read and listen to the lesson" },
+              { "id": "c2", "text": "Write all 10 greetings in the notebook" }
+            ]
+          }
+        },
+        {
+          "id": "d01-alphabet",
+          "title": "The German alphabet",
+          "type": "video",
+          "track": "listening",
+          "durationMinutes": 15,
+          "priority": "recommended"
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "title": "Ich heiße …",
+      "tasks": [
+        {
+          "id": "d02-introduce",
+          "title": "Introduce yourself out loud",
+          "type": "practice",
+          "track": "speaking",
+          "durationMinutes": 15,
+          "dependsOn": ["d01-greetings"],
+          "instructions": "Say: *Hallo, ich heiße … Ich komme aus …* Record yourself once.",
+          "completion": { "mode": "journal", "journalTemplate": "speaking-log" }
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "title": "Der, die, das",
+      "tasks": [
+        {
+          "id": "d03-articles",
+          "title": "Noun genders: der, die, das",
+          "type": "learn",
+          "track": "grammar",
+          "durationMinutes": 30,
+          "instructions": "Learn 15 everyday nouns **with** their article. Never learn a noun without its article.",
+          "focus": { "suggestedMinutes": 25 }
+        }
+      ]
+    },
+    { "day": 4, "title": "Numbers 1–20", "tasks": [{ "id": "d04-numbers", "title": "Numbers 1–20", "type": "learn", "track": "vocab", "durationMinutes": 20 }] },
+    {
+      "day": 5,
+      "title": "sein",
+      "tasks": [
+        {
+          "id": "d05-sein",
+          "title": "Conjugate sein (to be)",
+          "type": "learn",
+          "track": "grammar",
+          "durationMinutes": 25,
+          "dependsOn": ["d03-articles"]
+        }
+      ]
+    },
+    { "day": 6, "title": "Days of the week", "tasks": [{ "id": "d06-weekdays", "title": "Days of the week", "type": "learn", "track": "vocab", "durationMinutes": 15 }] },
+    {
+      "day": 7,
+      "title": "Review week 1",
+      "type": "review",
+      "notes": "No new material today. Revise everything from days 1–6 and write your reflection.",
+      "tasks": [
+        {
+          "id": "d07-quiz",
+          "title": "Week 1 check",
+          "type": "quiz",
+          "track": "recall",
+          "durationMinutes": 15,
+          "completion": { "mode": "quiz", "quiz": "quiz-week-1", "minScorePercent": 60 }
+        }
+      ]
+    },
+    { "day": 8, "title": "Regular verbs", "tasks": [{ "id": "d08-verbs", "title": "Present tense of regular verbs (kommen, wohnen, lernen)", "type": "learn", "track": "grammar", "durationMinutes": 30, "dependsOn": ["d05-sein"] }] },
+    { "day": 9, "title": "At the café", "tasks": [{ "id": "d09-cafe", "title": "Ordering at a café", "type": "practice", "track": "speaking", "durationMinutes": 25 }] },
+    {
+      "day": 10,
+      "title": "Catch-up day",
+      "type": "buffer",
+      "notes": "Finish anything left in your backlog. If there's nothing left, rest."
+    },
+    { "day": 11, "title": "Family", "tasks": [{ "id": "d11-family", "title": "Family vocabulary", "type": "learn", "track": "vocab", "durationMinutes": 20 }] },
+    {
+      "day": 12,
+      "title": "Write a short profile",
+      "tasks": [
+        {
+          "id": "d12-profile",
+          "title": "Write a 5-sentence profile about yourself",
+          "type": "writing",
+          "track": "speaking",
+          "durationMinutes": 30,
+          "dependsOn": ["d08-verbs", "d11-family"]
+        }
+      ]
+    },
+    { "day": 13, "title": "Rest", "type": "rest", "tasks": [{ "id": "d13-film", "title": "Optional: watch a short German video", "type": "video", "track": "listening", "durationMinutes": 20, "priority": "optional" }] },
+    {
+      "day": 14,
+      "title": "A1 starter check",
+      "type": "assessment",
+      "tasks": [
+        {
+          "id": "d14-assessment",
+          "title": "Final check",
+          "type": "assessment",
+          "track": "recall",
+          "durationMinutes": 20,
+          "completion": { "mode": "quiz", "quiz": "quiz-final", "minScorePercent": 70 }
+        }
+      ]
+    }
+  ],
+  "quizzes": [
+    { "id": "quiz-week-1", "title": "Week 1 check", "kind": "practice", "select": { "count": 8, "unlockedOnly": true } },
+    { "id": "quiz-final", "title": "A1 starter final check", "kind": "assessment", "select": { "count": 10, "unlockedOnly": true }, "passPercent": 70, "maxAttempts": 3, "timeLimitSeconds": 900 }
+  ],
+  "milestones": [
+    { "id": "ms-week-1", "title": "First week done", "day": 7, "when": { "dayReached": 8 }, "xp": 100 },
+    {
+      "id": "ms-a1-starter",
+      "title": "A1 starter complete",
+      "day": 14,
+      "when": { "allOf": [{ "quizPassed": "quiz-final" }, { "tasksCompleted": ["d12-profile"] }] },
+      "xp": 300
+    }
+  ],
+  "deadlines": [
+    { "id": "dl-profile", "title": "Profile written", "day": 12, "task": "d12-profile", "remindDaysBefore": [1] }
+  ],
+  "journalTemplates": [
+    {
+      "id": "speaking-log",
+      "title": "Speaking log",
+      "kind": "reflection",
+      "fields": [
+        { "key": "what-i-said", "label": "What I said", "type": "longtext", "required": true },
+        { "key": "hard-words", "label": "Words I struggled with", "type": "list" },
+        { "key": "confidence", "label": "Confidence", "type": "choice", "options": ["low", "medium", "high"] }
+      ]
+    }
+  ],
+  "achievements": [
+    { "id": "ach-first-speech", "title": "First words spoken", "description": "Logged your first speaking practice.", "when": { "tasksCompleted": ["d02-introduce"] }, "xp": 25 }
+  ],
+  "notifications": [
+    { "id": "n-morning", "kind": "dailyMission", "time": "07:00", "message": "Tag {day} von {totalDays}: {nextTaskTitle}" },
+    { "id": "n-recite", "kind": "reciteReminder", "time": "20:00", "message": "Your Daily Recite is waiting." }
+  ],
+  "maintenance": {
+    "description": "You've finished the starter. Keep your recall cards alive and listen a little each week.",
+    "dailyRecite": { "questionsPerDay": 10, "maxNewPerDay": 0 },
+    "routines": [
+      {
+        "id": "m-listening",
+        "title": "Weekly listening session",
+        "type": "practice",
+        "track": "listening",
+        "durationMinutes": 30,
+        "schedule": { "daysOfWeek": ["sat"] }
+      }
+    ]
+  }
+}

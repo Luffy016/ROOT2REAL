@@ -1,0 +1,886 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rtr:schema:1.0",
+  "title": "RTR Roadmap Specification 1.0",
+  "description": "Structural schema for RTR 1.0 roadmap files and fragments. Rules that JSON Schema cannot express (unique ids, references between items, dependency cycles, day ranges, cloze blanks) are defined in VALIDATION.md and enforced by RTR validators.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string", "maxLength": 500 },
+    "rtr": { "const": "1.0", "description": "Specification version, MAJOR.MINOR." },
+    "kind": { "enum": ["roadmap", "fragment"] },
+    "roadmap": { "$ref": "#/$defs/roadmapMeta" },
+    "package": {
+      "type": "object",
+      "properties": { "parts": { "type": "integer", "minimum": 1, "maximum": 50 } },
+      "required": ["parts"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "fragmentOf": {
+      "type": "object",
+      "properties": { "id": { "$ref": "#/$defs/roadmapId" }, "version": { "$ref": "#/$defs/semver" } },
+      "required": ["id", "version"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "part": {
+      "type": "object",
+      "properties": {
+        "index": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "title": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["index"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "features": {
+      "type": "object",
+      "properties": {
+        "required": { "type": "array", "items": { "$ref": "#/$defs/featureId" }, "maxItems": 50, "uniqueItems": true },
+        "optional": { "type": "array", "items": { "$ref": "#/$defs/featureId" }, "maxItems": 50, "uniqueItems": true }
+      },
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "settings": { "$ref": "#/$defs/settings" },
+    "tracks": { "type": "array", "items": { "$ref": "#/$defs/track" }, "maxItems": 100 },
+    "phases": { "type": "array", "items": { "$ref": "#/$defs/phase" }, "maxItems": 100 },
+    "resources": { "type": "array", "items": { "$ref": "#/$defs/registeredResource" }, "maxItems": 10000 },
+    "days": { "type": "array", "items": { "$ref": "#/$defs/day" }, "maxItems": 3650 },
+    "routines": { "type": "array", "items": { "$ref": "#/$defs/routine" }, "maxItems": 20000 },
+    "projects": { "type": "array", "items": { "$ref": "#/$defs/project" }, "maxItems": 500 },
+    "milestones": { "type": "array", "items": { "$ref": "#/$defs/milestone" }, "maxItems": 500 },
+    "deadlines": { "type": "array", "items": { "$ref": "#/$defs/deadline" }, "maxItems": 500 },
+    "questions": { "type": "array", "items": { "$ref": "#/$defs/question" }, "maxItems": 50000 },
+    "quizzes": { "type": "array", "items": { "$ref": "#/$defs/quiz" }, "maxItems": 2000 },
+    "journalTemplates": { "type": "array", "items": { "$ref": "#/$defs/journalTemplate" }, "maxItems": 50 },
+    "achievements": { "type": "array", "items": { "$ref": "#/$defs/achievement" }, "maxItems": 500 },
+    "notifications": { "type": "array", "items": { "$ref": "#/$defs/notification" }, "maxItems": 50 },
+    "maintenance": { "$ref": "#/$defs/maintenance" }
+  },
+  "required": ["rtr", "kind"],
+  "patternProperties": { "^x-": true },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "roadmap" } } },
+      "then": {
+        "required": ["roadmap"],
+        "not": { "anyOf": [{ "required": ["fragmentOf"] }, { "required": ["part"] }] }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "fragment" } } },
+      "then": {
+        "required": ["fragmentOf", "part"],
+        "not": {
+          "anyOf": [
+            { "required": ["roadmap"] }, { "required": ["package"] }, { "required": ["settings"] },
+            { "required": ["tracks"] }, { "required": ["phases"] }, { "required": ["maintenance"] },
+            { "required": ["features"] }
+          ]
+        }
+      }
+    }
+  ],
+
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$" },
+    "roadmapId": { "type": "string", "minLength": 3, "maxLength": 100, "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$" },
+    "featureId": { "type": "string", "pattern": "^(rtr\\.[a-z0-9.-]+|x-[a-z0-9.-]+)$", "maxLength": 100 },
+    "semver": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "date": { "type": "string", "format": "date", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+    "time": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+    "dayNumber": { "type": "integer", "minimum": 1, "maximum": 3650 },
+    "minutes": { "type": "integer", "minimum": 1, "maximum": 1440 },
+    "weekday": { "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] },
+    "weekdays": { "type": "array", "items": { "$ref": "#/$defs/weekday" }, "minItems": 1, "maxItems": 7, "uniqueItems": true },
+    "httpUrl": { "type": "string", "maxLength": 2048, "pattern": "^https?://[^\\s]+$" },
+    "httpsUrl": { "type": "string", "maxLength": 2048, "pattern": "^https://[^\\s]+$" },
+    "rtrText": { "type": "string", "maxLength": 20000 },
+    "tags": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 40 }, "maxItems": 20, "uniqueItems": true },
+    "ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+    "priority": { "enum": ["required", "recommended", "optional"] },
+    "taskType": {
+      "enum": ["learn", "practice", "lab", "project", "reading", "video", "writing", "review", "quiz", "assessment", "habit", "admin", "other"]
+    },
+    "unlock": {
+      "oneOf": [
+        { "type": "object", "properties": { "day": { "$ref": "#/$defs/dayNumber" } }, "required": ["day"], "additionalProperties": false },
+        { "type": "object", "properties": { "task": { "$ref": "#/$defs/id" } }, "required": ["task"], "additionalProperties": false }
+      ]
+    },
+
+    "roadmapMeta": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/roadmapId" },
+        "version": { "$ref": "#/$defs/semver" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 10000 },
+        "authors": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "url": { "$ref": "#/$defs/httpsUrl" }
+            },
+            "required": ["name"],
+            "patternProperties": { "^x-": true },
+            "additionalProperties": false
+          }
+        },
+        "language": { "type": "string", "minLength": 2, "maxLength": 35, "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$" },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "tags": { "$ref": "#/$defs/tags" },
+        "durationDays": { "$ref": "#/$defs/dayNumber" },
+        "goals": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 300 }, "maxItems": 30 },
+        "level": {
+          "type": "object",
+          "properties": { "from": { "type": "string", "maxLength": 60 }, "to": { "type": "string", "maxLength": 60 } },
+          "additionalProperties": false
+        },
+        "createdAt": { "$ref": "#/$defs/date" },
+        "updatedAt": { "$ref": "#/$defs/date" },
+        "license": { "type": "string", "maxLength": 64 },
+        "homepage": { "$ref": "#/$defs/httpsUrl" },
+        "changelog": { "type": "string", "maxLength": 10000 }
+      },
+      "required": ["id", "version", "title", "authors", "language", "subject", "durationDays", "createdAt"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+
+    "settings": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "type": "object",
+          "properties": {
+            "startingLevel": { "type": "string", "maxLength": 100 },
+            "dailyMinutes": { "type": "integer", "minimum": 5, "maximum": 1440 },
+            "preferredStudyWindows": {
+              "type": "array",
+              "maxItems": 6,
+              "items": {
+                "type": "object",
+                "properties": { "start": { "$ref": "#/$defs/time" }, "end": { "$ref": "#/$defs/time" } },
+                "required": ["start", "end"],
+                "additionalProperties": false
+              }
+            },
+            "timezone": { "type": "string", "maxLength": 64, "pattern": "^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$" },
+            "startDate": { "$ref": "#/$defs/date" },
+            "dayStartsAt": { "$ref": "#/$defs/time" }
+          },
+          "patternProperties": { "^x-": true },
+          "additionalProperties": false
+        },
+        "schedule": {
+          "type": "object",
+          "properties": {
+            "mode": { "enum": ["calendar", "sequential"] },
+            "maxDaysPerCalendarDay": { "type": "integer", "minimum": 1, "maximum": 7 },
+            "allowPause": { "type": "boolean" },
+            "maxPauseDays": { "type": "integer", "minimum": 0, "maximum": 365 }
+          },
+          "patternProperties": { "^x-": true },
+          "additionalProperties": false
+        },
+        "dayCompletion": {
+          "type": "object",
+          "properties": {
+            "rule": { "enum": ["allRequired", "percentRequired"] },
+            "percent": { "type": "integer", "minimum": 1, "maximum": 100 }
+          },
+          "additionalProperties": false
+        },
+        "missedDay": {
+          "type": "object",
+          "properties": {
+            "carryForward": { "enum": ["none", "required", "all"] },
+            "maxCarriedTasks": { "type": "integer", "minimum": 0, "maximum": 50 },
+            "maxCarriedMinutes": { "type": "integer", "minimum": 0, "maximum": 1440 },
+            "carryExpiresAfterDays": { "type": "integer", "minimum": 1, "maximum": 30 },
+            "backlog": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "streak": {
+          "type": "object",
+          "properties": {
+            "freezes": {
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "object",
+                  "properties": {
+                    "earnEveryDays": { "type": "integer", "minimum": 1, "maximum": 365 },
+                    "max": { "type": "integer", "minimum": 1, "maximum": 10 }
+                  },
+                  "required": ["earnEveryDays", "max"],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "quiz": {
+          "type": "object",
+          "properties": {
+            "dailyRecite": {
+              "type": "object",
+              "properties": {
+                "questionsPerDay": { "type": "integer", "minimum": 1, "maximum": 500 },
+                "maxNewPerDay": { "type": "integer", "minimum": 0, "maximum": 200 },
+                "tracks": { "$ref": "#/$defs/ids" }
+              },
+              "additionalProperties": false
+            },
+            "spacedRepetition": {
+              "type": "object",
+              "properties": {
+                "preset": { "enum": ["gentle", "standard", "intensive"] },
+                "maxIntervalDays": { "type": "integer", "minimum": 1, "maximum": 3650 }
+              },
+              "additionalProperties": false
+            },
+            "normalization": { "$ref": "#/$defs/normalization" },
+            "decimalComma": { "type": "boolean" }
+          },
+          "patternProperties": { "^x-": true },
+          "additionalProperties": false
+        },
+        "scoring": { "$ref": "#/$defs/scoring" },
+        "focus": {
+          "type": "object",
+          "properties": {
+            "defaultMinutes": { "type": "integer", "minimum": 5, "maximum": 240 },
+            "breakMinutes": { "type": "integer", "minimum": 0, "maximum": 60 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+
+    "scoring": {
+      "type": "object",
+      "properties": {
+        "taskXp": {
+          "type": "object",
+          "properties": {
+            "perMinute": { "type": "number", "minimum": 0, "maximum": 10 },
+            "min": { "type": "integer", "minimum": 0, "maximum": 1000 },
+            "max": { "type": "integer", "minimum": 0, "maximum": 1000 }
+          },
+          "additionalProperties": false
+        },
+        "typeMultipliers": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/taskType" },
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 3 }
+        },
+        "priorityMultipliers": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/priority" },
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 3 }
+        },
+        "answerXp": {
+          "type": "object",
+          "properties": {
+            "correctReview": { "type": "integer", "minimum": 0, "maximum": 20 },
+            "correctPractice": { "type": "integer", "minimum": 0, "maximum": 20 },
+            "dailyCap": { "type": "integer", "minimum": 0, "maximum": 1000 }
+          },
+          "additionalProperties": false
+        },
+        "perfectQuizBonus": { "type": "integer", "minimum": 0, "maximum": 200 },
+        "dayCompleteBonus": { "type": "integer", "minimum": 0, "maximum": 200 },
+        "focusXp": {
+          "type": "object",
+          "properties": {
+            "perMinutes": { "type": "integer", "minimum": 1, "maximum": 60 },
+            "xp": { "type": "integer", "minimum": 0, "maximum": 20 },
+            "minSessionMinutes": { "type": "integer", "minimum": 1, "maximum": 240 },
+            "dailyCapMinutes": { "type": "integer", "minimum": 0, "maximum": 1440 }
+          },
+          "additionalProperties": false
+        },
+        "milestoneXp": { "type": "integer", "minimum": 0, "maximum": 2000 },
+        "levelTitles": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 40 }, "maxItems": 100 }
+      },
+      "additionalProperties": false
+    },
+
+    "normalization": {
+      "type": "object",
+      "properties": {
+        "collapseWhitespace": { "type": "boolean" },
+        "caseSensitive": { "type": "boolean" },
+        "ignoreDiacritics": { "type": "boolean" },
+        "ignorePunctuation": { "type": "boolean" },
+        "ignoreWords": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 30 }, "maxItems": 30, "uniqueItems": true }
+      },
+      "additionalProperties": false
+    },
+
+    "track": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+      },
+      "required": ["id", "title"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+
+    "phase": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fromDay": { "$ref": "#/$defs/dayNumber" },
+        "toDay": { "$ref": "#/$defs/dayNumber" },
+        "description": { "type": "string", "maxLength": 5000 }
+      },
+      "required": ["id", "title", "fromDay", "toDay"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+
+    "resource": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "type": { "enum": ["link", "book", "video", "course", "tool", "document", "other"] },
+        "url": { "$ref": "#/$defs/httpUrl" },
+        "author": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "free": { "type": "boolean" }
+      },
+      "required": ["title", "type"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "registeredResource": { "allOf": [{ "$ref": "#/$defs/resource" }, { "required": ["id"] }] },
+    "resourceRef": { "oneOf": [{ "$ref": "#/$defs/id" }, { "$ref": "#/$defs/resource" }] },
+
+    "completion": {
+      "type": "object",
+      "properties": {
+        "mode": { "enum": ["manual", "checklist", "timer", "quiz", "recite", "journal"] },
+        "criteria": { "type": "string", "maxLength": 2000 },
+        "checklist": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "properties": { "id": { "$ref": "#/$defs/id" }, "text": { "type": "string", "minLength": 1, "maxLength": 300 } },
+            "required": ["id", "text"],
+            "additionalProperties": false
+          }
+        },
+        "minMinutes": { "$ref": "#/$defs/minutes" },
+        "quiz": { "$ref": "#/$defs/id" },
+        "minScorePercent": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "count": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "journalTemplate": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["mode"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false,
+      "allOf": [
+        { "if": { "properties": { "mode": { "const": "checklist" } } }, "then": { "required": ["checklist"] } },
+        { "if": { "properties": { "mode": { "const": "timer" } } }, "then": { "required": ["minMinutes"] } },
+        { "if": { "properties": { "mode": { "const": "quiz" } } }, "then": { "required": ["quiz"] } },
+        { "if": { "properties": { "mode": { "const": "recite" } } }, "then": { "required": ["count"] } },
+        { "if": { "properties": { "mode": { "const": "journal" } } }, "then": { "required": ["journalTemplate"] } }
+      ]
+    },
+
+    "lab": {
+      "type": "object",
+      "properties": {
+        "objective": { "type": "string", "maxLength": 5000 },
+        "environment": { "type": "string", "maxLength": 5000 },
+        "tools": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 100 }, "maxItems": 50 },
+        "steps": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 2000 }, "maxItems": 50 },
+        "evidence": { "type": "string", "maxLength": 5000 },
+        "journalTemplate": { "type": "string", "maxLength": 64 }
+      },
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+
+    "taskCommon": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "type": { "$ref": "#/$defs/taskType" },
+        "track": { "$ref": "#/$defs/id" },
+        "durationMinutes": { "$ref": "#/$defs/minutes" },
+        "priority": { "$ref": "#/$defs/priority" },
+        "instructions": { "$ref": "#/$defs/rtrText" },
+        "resources": { "type": "array", "items": { "$ref": "#/$defs/resourceRef" }, "maxItems": 30 },
+        "completion": { "$ref": "#/$defs/completion" },
+        "project": { "$ref": "#/$defs/id" },
+        "lab": { "$ref": "#/$defs/lab" },
+        "focus": {
+          "type": "object",
+          "properties": { "suggestedMinutes": { "type": "integer", "minimum": 5, "maximum": 240 } },
+          "required": ["suggestedMinutes"],
+          "additionalProperties": false
+        },
+        "tags": { "$ref": "#/$defs/tags" },
+        "xp": { "type": "integer", "minimum": 0, "maximum": 1000 }
+      },
+      "required": ["id", "title", "type", "durationMinutes"],
+      "patternProperties": { "^x-": true }
+    },
+
+    "task": {
+      "allOf": [{ "$ref": "#/$defs/taskCommon" }],
+      "properties": {
+        "dependsOn": { "type": "array", "items": { "$ref": "#/$defs/id" }, "maxItems": 20, "uniqueItems": true },
+        "deadline": {
+          "oneOf": [
+            { "type": "object", "properties": { "day": { "$ref": "#/$defs/dayNumber" } }, "required": ["day"], "additionalProperties": false },
+            { "type": "object", "properties": { "date": { "$ref": "#/$defs/date" } }, "required": ["date"], "additionalProperties": false }
+          ]
+        },
+        "renamedFrom": { "type": "array", "items": { "$ref": "#/$defs/id" }, "maxItems": 10, "uniqueItems": true }
+      },
+      "unevaluatedProperties": false
+    },
+
+    "routineSchedule": {
+      "type": "object",
+      "properties": {
+        "fromDay": { "$ref": "#/$defs/dayNumber" },
+        "toDay": { "$ref": "#/$defs/dayNumber" },
+        "every": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "days": { "type": "array", "items": { "$ref": "#/$defs/dayNumber" }, "minItems": 1, "maxItems": 3650, "uniqueItems": true },
+        "daysOfWeek": { "$ref": "#/$defs/weekdays" },
+        "exceptDays": { "type": "array", "items": { "$ref": "#/$defs/dayNumber" }, "maxItems": 3650, "uniqueItems": true },
+        "continueInMaintenance": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+
+    "routine": {
+      "allOf": [{ "$ref": "#/$defs/taskCommon" }],
+      "properties": { "schedule": { "$ref": "#/$defs/routineSchedule" } },
+      "required": ["schedule"],
+      "unevaluatedProperties": false
+    },
+
+    "maintenanceRoutine": {
+      "allOf": [{ "$ref": "#/$defs/taskCommon" }],
+      "properties": {
+        "schedule": {
+          "type": "object",
+          "properties": {
+            "every": { "type": "integer", "minimum": 1, "maximum": 365 },
+            "daysOfWeek": { "$ref": "#/$defs/weekdays" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["schedule"],
+      "unevaluatedProperties": false
+    },
+
+    "day": {
+      "type": "object",
+      "properties": {
+        "day": { "$ref": "#/$defs/dayNumber" },
+        "title": { "type": "string", "maxLength": 120 },
+        "type": { "enum": ["study", "review", "assessment", "project", "buffer", "rest"] },
+        "notes": { "$ref": "#/$defs/rtrText" },
+        "tasks": { "type": "array", "items": { "$ref": "#/$defs/task" }, "maxItems": 50 }
+      },
+      "required": ["day"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+
+    "project": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "track": { "$ref": "#/$defs/id" },
+        "description": { "$ref": "#/$defs/rtrText" },
+        "startDay": { "$ref": "#/$defs/dayNumber" },
+        "dueDay": { "$ref": "#/$defs/dayNumber" },
+        "deliverables": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 300 }, "maxItems": 30 },
+        "journalTemplate": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "title"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+
+    "condition": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "dayReached": { "$ref": "#/$defs/dayNumber" },
+        "tasksCompleted": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 1, "maxItems": 100, "uniqueItems": true },
+        "quizPassed": { "$ref": "#/$defs/id" },
+        "projectCompleted": { "$ref": "#/$defs/id" },
+        "trackProgress": {
+          "type": "object",
+          "properties": {
+            "track": { "$ref": "#/$defs/id" },
+            "atLeastPercent": { "type": "integer", "minimum": 1, "maximum": 100 }
+          },
+          "required": ["track", "atLeastPercent"],
+          "additionalProperties": false
+        },
+        "count": {
+          "type": "object",
+          "properties": {
+            "metric": {
+              "enum": ["tasksCompleted", "labsCompleted", "projectsCompleted", "daysCompleted", "streakDays", "studyMinutes", "focusMinutes", "correctAnswers", "perfectQuizzes", "cardsMastered"]
+            },
+            "atLeast": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+            "track": { "$ref": "#/$defs/id" },
+            "taskType": { "$ref": "#/$defs/taskType" }
+          },
+          "required": ["metric", "atLeast"],
+          "additionalProperties": false
+        },
+        "allOf": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1, "maxItems": 10 },
+        "anyOf": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1, "maxItems": 10 }
+      },
+      "additionalProperties": false
+    },
+
+    "milestone": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "day": { "$ref": "#/$defs/dayNumber" },
+        "when": { "$ref": "#/$defs/condition" },
+        "xp": { "type": "integer", "minimum": 0, "maximum": 2000 }
+      },
+      "required": ["id", "title", "when"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+
+    "deadline": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "date": { "$ref": "#/$defs/date" },
+        "day": { "$ref": "#/$defs/dayNumber" },
+        "task": { "$ref": "#/$defs/id" },
+        "notes": { "type": "string", "maxLength": 5000 },
+        "remindDaysBefore": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 60 }, "maxItems": 5, "uniqueItems": true }
+      },
+      "required": ["id", "title"],
+      "oneOf": [{ "required": ["date"] }, { "required": ["day"] }],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+
+    "freeAnswer": {
+      "type": "object",
+      "properties": {
+        "accepted": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 500 }, "minItems": 1, "maxItems": 20 },
+        "match": { "enum": ["text", "numeric"] },
+        "tolerance": { "type": "number", "minimum": 0 },
+        "normalization": { "$ref": "#/$defs/normalization" }
+      },
+      "required": ["accepted"],
+      "additionalProperties": false
+    },
+    "flashcardAnswer": {
+      "type": "object",
+      "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5000 } },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "mcqAnswer": {
+      "type": "object",
+      "properties": {
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "properties": { "id": { "$ref": "#/$defs/id" }, "text": { "type": "string", "minLength": 1, "maxLength": 500 } },
+            "required": ["id", "text"],
+            "additionalProperties": false
+          }
+        },
+        "correct": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 1, "maxItems": 10, "uniqueItems": true },
+        "shuffle": { "type": "boolean" }
+      },
+      "required": ["options", "correct"],
+      "additionalProperties": false
+    },
+    "trueFalseAnswer": {
+      "type": "object",
+      "properties": { "value": { "type": "boolean" } },
+      "required": ["value"],
+      "additionalProperties": false
+    },
+    "matchAnswer": {
+      "type": "object",
+      "properties": {
+        "pairs": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "properties": {
+              "left": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "right": { "type": "string", "minLength": 1, "maxLength": 200 }
+            },
+            "required": ["left", "right"],
+            "additionalProperties": false
+          }
+        },
+        "distractors": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 200 }, "maxItems": 5 }
+      },
+      "required": ["pairs"],
+      "additionalProperties": false
+    },
+    "orderAnswer": {
+      "type": "object",
+      "properties": { "items": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 200 }, "minItems": 2, "maxItems": 10 } },
+      "required": ["items"],
+      "additionalProperties": false
+    },
+    "clozeAnswer": {
+      "type": "object",
+      "properties": {
+        "blanks": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 20,
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/freeAnswer" }
+        }
+      },
+      "required": ["blanks"],
+      "additionalProperties": false
+    },
+
+    "question": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": { "enum": ["recall", "flashcard", "mcq", "truefalse", "match", "order", "cloze"] },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "answer": { "type": "object" },
+        "explanation": { "type": "string", "maxLength": 5000 },
+        "track": { "$ref": "#/$defs/id" },
+        "tags": { "$ref": "#/$defs/tags" },
+        "difficulty": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "unlock": { "$ref": "#/$defs/unlock" },
+        "reverse": {
+          "type": "object",
+          "properties": { "prompt": { "type": "string", "minLength": 1, "maxLength": 2000 }, "answer": { "type": "object" } },
+          "required": ["prompt", "answer"],
+          "additionalProperties": false
+        },
+        "review": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "maxIntervalDays": { "type": "integer", "minimum": 1, "maximum": 3650 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["id", "type", "prompt", "answer"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "recall" } } },
+          "then": {
+            "properties": {
+              "answer": { "$ref": "#/$defs/freeAnswer" },
+              "reverse": { "properties": { "answer": { "$ref": "#/$defs/freeAnswer" } } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "flashcard" } } },
+          "then": {
+            "properties": {
+              "answer": { "$ref": "#/$defs/flashcardAnswer" },
+              "reverse": { "properties": { "answer": { "$ref": "#/$defs/flashcardAnswer" } } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["mcq", "truefalse", "match", "order", "cloze"] } } },
+          "then": { "not": { "required": ["reverse"] } }
+        },
+        { "if": { "properties": { "type": { "const": "mcq" } } }, "then": { "properties": { "answer": { "$ref": "#/$defs/mcqAnswer" } } } },
+        { "if": { "properties": { "type": { "const": "truefalse" } } }, "then": { "properties": { "answer": { "$ref": "#/$defs/trueFalseAnswer" } } } },
+        { "if": { "properties": { "type": { "const": "match" } } }, "then": { "properties": { "answer": { "$ref": "#/$defs/matchAnswer" } } } },
+        { "if": { "properties": { "type": { "const": "order" } } }, "then": { "properties": { "answer": { "$ref": "#/$defs/orderAnswer" } } } },
+        { "if": { "properties": { "type": { "const": "cloze" } } }, "then": { "properties": { "answer": { "$ref": "#/$defs/clozeAnswer" } } } }
+      ]
+    },
+
+    "quiz": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "kind": { "enum": ["practice", "assessment"] },
+        "select": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "questions": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 1, "maxItems": 500, "uniqueItems": true },
+                "order": { "enum": ["fixed", "shuffled"] }
+              },
+              "required": ["questions"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "tracks": { "$ref": "#/$defs/ids" },
+                "tags": { "$ref": "#/$defs/tags" },
+                "types": {
+                  "type": "array",
+                  "items": { "enum": ["recall", "flashcard", "mcq", "truefalse", "match", "order", "cloze"] },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "count": { "type": "integer", "minimum": 1, "maximum": 500 },
+                "unlockedOnly": { "type": "boolean" }
+              },
+              "required": ["count"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "timeLimitSeconds": { "type": "integer", "minimum": 10, "maximum": 14400 },
+        "passPercent": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "maxAttempts": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "unlock": { "$ref": "#/$defs/unlock" }
+      },
+      "required": ["id", "title", "select"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+
+    "journalTemplate": {
+      "type": "object",
+      "properties": {
+        "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "not": { "pattern": "^rtr\\." } }] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "kind": { "enum": ["lab", "project", "reflection", "note"] },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "$ref": "#/$defs/id" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+              "type": { "enum": ["text", "longtext", "code", "list", "choice", "checkbox", "number", "date", "url"] },
+              "required": { "type": "boolean" },
+              "help": { "type": "string", "maxLength": 300 },
+              "options": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 60 }, "minItems": 2, "maxItems": 20, "uniqueItems": true }
+            },
+            "required": ["key", "label", "type"],
+            "additionalProperties": false,
+            "if": { "properties": { "type": { "const": "choice" } } },
+            "then": { "required": ["options"] }
+          }
+        }
+      },
+      "required": ["id", "title", "kind", "fields"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+
+    "achievement": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "when": { "$ref": "#/$defs/condition" },
+        "xp": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "hidden": { "type": "boolean" }
+      },
+      "required": ["id", "title", "description", "when"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+
+    "notification": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["dailyMission", "studyReminder", "reciteReminder", "focusPrompt", "dailySummary", "deadline"] },
+        "time": { "$ref": "#/$defs/time" },
+        "daysOfWeek": { "$ref": "#/$defs/weekdays" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "routine": { "$ref": "#/$defs/id" }
+      },
+      "required": ["id", "kind"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false,
+      "if": { "not": { "properties": { "kind": { "const": "deadline" } } } },
+      "then": { "required": ["time"] }
+    },
+
+    "maintenance": {
+      "type": "object",
+      "properties": {
+        "description": { "$ref": "#/$defs/rtrText" },
+        "routines": { "type": "array", "items": { "$ref": "#/$defs/maintenanceRoutine" }, "maxItems": 100 },
+        "dailyRecite": {
+          "type": "object",
+          "properties": {
+            "questionsPerDay": { "type": "integer", "minimum": 1, "maximum": 500 },
+            "maxNewPerDay": { "type": "integer", "minimum": 0, "maximum": 200 }
+          },
+          "additionalProperties": false
+        },
+        "durationDays": { "oneOf": [{ "type": "null" }, { "type": "integer", "minimum": 1, "maximum": 3650 }] }
+      },
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    }
+  }
+}

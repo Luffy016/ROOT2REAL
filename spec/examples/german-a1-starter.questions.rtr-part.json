@@ -1,0 +1,162 @@
+{
+  "$schema": "../schema/rtr-1.0.schema.json",
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.german-a1-starter", "version": "1.0.0" },
+  "part": { "index": 1, "title": "Question bank" },
+  "questions": [
+    {
+      "id": "q-danke",
+      "type": "recall",
+      "track": "vocab",
+      "tags": ["greetings"],
+      "difficulty": 1,
+      "unlock": { "task": "d01-greetings" },
+      "prompt": "German for \"thank you\"?",
+      "answer": { "accepted": ["danke", "danke schön", "dankeschön"] },
+      "reverse": {
+        "prompt": "What does \"danke\" mean?",
+        "answer": { "accepted": ["thank you", "thanks"] }
+      },
+      "explanation": "*Danke* is the everyday word. *Danke schön* is a little warmer."
+    },
+    {
+      "id": "q-guten-morgen",
+      "type": "recall",
+      "track": "vocab",
+      "tags": ["greetings"],
+      "difficulty": 1,
+      "unlock": { "task": "d01-greetings" },
+      "prompt": "German for \"good morning\"?",
+      "answer": { "accepted": ["guten Morgen"] }
+    },
+    {
+      "id": "q-article-buch",
+      "type": "mcq",
+      "track": "grammar",
+      "tags": ["articles"],
+      "difficulty": 2,
+      "unlock": { "day": 3 },
+      "prompt": "Which article goes with \"Buch\" (book)?",
+      "answer": {
+        "options": [{ "id": "der", "text": "der" }, { "id": "die", "text": "die" }, { "id": "das", "text": "das" }],
+        "correct": ["das"],
+        "shuffle": false
+      },
+      "explanation": "*das Buch*: books are neuter."
+    },
+    {
+      "id": "q-article-lampe",
+      "type": "recall",
+      "track": "grammar",
+      "tags": ["articles"],
+      "difficulty": 2,
+      "unlock": { "day": 3 },
+      "prompt": "Write \"lamp\" in German with its article.",
+      "answer": { "accepted": ["die Lampe"] },
+      "explanation": "The article is part of the answer, so \"Lampe\" alone is not accepted."
+    },
+    {
+      "id": "q-maedchen-neuter",
+      "type": "truefalse",
+      "track": "grammar",
+      "tags": ["articles"],
+      "difficulty": 3,
+      "unlock": { "day": 3 },
+      "prompt": "\"Mädchen\" (girl) takes the article \"das\".",
+      "answer": { "value": true },
+      "explanation": "Nouns ending in *-chen* are neuter: *das Mädchen*."
+    },
+    {
+      "id": "q-zwoelf",
+      "type": "recall",
+      "track": "vocab",
+      "tags": ["numbers"],
+      "difficulty": 1,
+      "unlock": { "day": 4 },
+      "prompt": "Write \"zwölf\" in digits.",
+      "answer": { "accepted": ["12"], "match": "numeric" }
+    },
+    {
+      "id": "q-sein-cloze",
+      "type": "cloze",
+      "track": "grammar",
+      "tags": ["sein", "verbs"],
+      "difficulty": 2,
+      "unlock": { "task": "d05-sein" },
+      "prompt": "Ich {{a}} Anna. Wir {{b}} Freunde.",
+      "answer": {
+        "blanks": {
+          "a": { "accepted": ["bin"] },
+          "b": { "accepted": ["sind"] }
+        }
+      }
+    },
+    {
+      "id": "q-weekdays-match",
+      "type": "match",
+      "track": "vocab",
+      "tags": ["weekdays"],
+      "difficulty": 1,
+      "unlock": { "day": 6 },
+      "prompt": "Match each German day to its English name.",
+      "answer": {
+        "pairs": [
+          { "left": "Montag", "right": "Monday" },
+          { "left": "Dienstag", "right": "Tuesday" },
+          { "left": "Mittwoch", "right": "Wednesday" }
+        ],
+        "distractors": ["Sunday"]
+      }
+    },
+    {
+      "id": "q-weekdays-order",
+      "type": "order",
+      "track": "vocab",
+      "tags": ["weekdays"],
+      "difficulty": 2,
+      "unlock": { "day": 6 },
+      "prompt": "Put these days in order, starting with Monday.",
+      "answer": { "items": ["Montag", "Dienstag", "Mittwoch", "Donnerstag"] }
+    },
+    {
+      "id": "q-kommen-cloze",
+      "type": "cloze",
+      "track": "grammar",
+      "tags": ["verbs"],
+      "difficulty": 2,
+      "unlock": { "day": 8 },
+      "prompt": "Woher {{a}} du? Ich {{b}} aus Spanien.",
+      "answer": {
+        "blanks": {
+          "a": { "accepted": ["kommst"] },
+          "b": { "accepted": ["komme"] }
+        }
+      }
+    },
+    {
+      "id": "q-cafe-order",
+      "type": "flashcard",
+      "track": "speaking",
+      "tags": ["cafe"],
+      "difficulty": 3,
+      "unlock": { "day": 9 },
+      "prompt": "Order a coffee and a water politely, out loud. Then check the model answer.",
+      "answer": { "text": "Ich hätte gern einen Kaffee und ein Wasser, bitte." }
+    },
+    {
+      "id": "q-mutter",
+      "type": "recall",
+      "track": "vocab",
+      "tags": ["family"],
+      "difficulty": 1,
+      "unlock": { "day": 11 },
+      "prompt": "German for \"mother\", with article?",
+      "answer": { "accepted": ["die Mutter"] },
+      "reverse": {
+        "prompt": "What does \"die Mutter\" mean?",
+        "answer": { "accepted": ["mother", "the mother"] }
+      }
+    }
+  ]
+}
