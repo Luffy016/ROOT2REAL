@@ -11,7 +11,7 @@ The architecture docs (03, 04) describe the full target design. The first implem
 | Design doc | Implemented | Why | Revisit when |
 |---|---|---|---|
 | ~20 Gradle modules | `:app` + `:engine` (pure Kotlin/JVM) | The key property, rules testable on the JVM without Android, needs only one pure module. | Build times or ownership make a split worthwhile. |
-| Hilt | One `Repo` created in `AppViewModel` | One screen graph doesn't need a DI framework. | Several ViewModels or background workers need shared singletons. |
+| Hilt | One `Repo` per process, held by `RtrApp` and shared by the ViewModel, receivers and widget | Three consumers of one object do not need a DI framework. | Many components need different scoped instances. |
 | Normalized definition tables | Original RTR files stored in app-private storage, parsed on load. Progress lives in Room tables keyed by stable author ids. | Smaller schema. Progress safety is the same, because it never referenced definition rows. | SQL analytics over definitions are needed. |
 | `card_state` cache table | Card state is replayed from `answer_attempt` | Replay is deterministic and cheap at this scale. It's also the single source of truth. | Recite start becomes slow (tens of thousands of attempts). |
 | DataStore | SharedPreferences for the reminder settings | Two values do not need DataStore. | Settings grow beyond a handful of keys. |

@@ -4,7 +4,7 @@
 
 An open-source, offline Android app that **executes learning roadmaps**. You bring a roadmap, written by hand, generated with any AI tool, or shared by the community, in the open **RTR** format. ROOT//TO//REAL turns it into a daily mission, spaced-repetition recall, focus sessions that block distracting apps, a work journal and honest progress statistics.
 
-It works for any subject: cybersecurity, programming, languages, exams, fitness. The first real roadmap it will run is a 186-day cybersecurity journey, but the engine knows nothing about cybersecurity.
+It works for any subject: cybersecurity, programming, languages, exams, fitness. The first real roadmap it runs is a 309-day cybersecurity, German and relocation journey, but the engine knows nothing about cybersecurity.
 
 ## Status
 
