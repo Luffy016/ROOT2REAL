@@ -1,0 +1,62 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.soc-analyst", "version": "1.0.0" },
+  "part": { "index": 2, "title": "Days 22-35 and question bank" },
+  "days": [
+    { "day": 22, "title": "Listening ports and SSH logs", "tasks": [
+      { "id": "d022-ss", "title": "List listening ports with ss -tulpn and explain each", "type": "lab", "track": "linux", "durationMinutes": 35, "dependsOn": ["d001-lab-setup"], "completion": { "mode": "manual", "criteria": "Every open port named with its service." } },
+      { "id": "d022-sshd-log", "title": "Find how sshd logs a successful login and a failure", "type": "learn", "track": "linux", "durationMinutes": 35, "dependsOn": ["d005-authlog"], "completion": { "mode": "manual", "criteria": "Both log lines shown and explained." } }
+    ] },
+    { "day": 23, "title": "DNS records and subnets", "tasks": [
+      { "id": "d023-dns-records", "title": "Query A, AAAA, MX and TXT records for example.com with dig", "type": "practice", "track": "net", "durationMinutes": 35, "dependsOn": ["d008-dns"], "completion": { "mode": "manual", "criteria": "Each record type explained." } },
+      { "id": "d023-subnet-5", "title": "Timed subnet drill: 10 problems in 15 minutes", "type": "practice", "track": "net", "durationMinutes": 35, "dependsOn": ["d018-subnet-4"], "completion": { "mode": "manual", "criteria": "8 of 10 in 15 minutes." } }
+    ] },
+    { "day": 24, "title": "Account events", "tasks": [
+      { "id": "d024-win-accounts", "title": "Create and delete a test account on your Windows VM; find 4720 and 4726", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d011-winvm"], "completion": { "mode": "manual", "criteria": "Both events found in the Security log." } },
+      { "id": "d024-ports-review", "title": "Recall 20 ports from memory in 5 minutes", "type": "practice", "track": "net", "durationMinutes": 35, "dependsOn": ["d018-win-ports"], "completion": { "mode": "manual", "criteria": "18 of 20." } }
+    ] },
+    { "day": 25, "title": "Active Directory terms", "tasks": [
+      { "id": "d025-ad-terms", "title": "Write 10 Active Directory terms in your own words", "type": "learn", "track": "career", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "Domain, DC, OU, GPO, group and 5 more, each in one line." } },
+      { "id": "d025-kerberos-note", "title": "Explain how a defender sees Kerberos and LDAP use", "type": "learn", "track": "soc", "durationMinutes": 35, "dependsOn": ["d018-win-ports"], "completion": { "mode": "manual", "criteria": "One defender note each." } }
+    ] },
+    { "day": 26, "title": "Brute force in your lab", "tasks": [
+      { "id": "d026-bruteforce-lab", "title": "Make 10 failed SSH logins to your own VM and find them in auth.log", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d005-authlog"], "completion": { "mode": "manual", "criteria": "10 failed-password lines counted." } },
+      { "id": "d026-attack-table", "title": "Add 2 detection sources to the attack table", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d015-attacks-1"], "completion": { "mode": "manual", "criteria": "Each attack has 2 sources." } }
+    ] },
+    { "day": 27, "title": "Catch-up", "type": "buffer", "notes": "The app moves unfinished work here. Nothing left? Rest." },
+    { "day": 28, "title": "Rest", "type": "rest", "notes": "Sunday is free. No new material." },
+    { "day": 29, "title": "Gate prep: subnets and ports", "tasks": [
+      { "id": "d029-review-subnets", "title": "Timed gate prep: 10 subnet problems in 12 minutes", "type": "practice", "track": "net", "durationMinutes": 35, "dependsOn": ["d023-subnet-5"], "completion": { "mode": "manual", "criteria": "9 of 10." } },
+      { "id": "d029-review-ports", "title": "Review 20 ports in 3 minutes, then check", "type": "practice", "track": "net", "durationMinutes": 35, "dependsOn": ["d024-ports-review"], "completion": { "mode": "manual", "criteria": "18 of 20." } }
+    ] },
+    { "day": 30, "title": "Gate prep: IDs and permissions", "tasks": [
+      { "id": "d030-review-ids", "title": "Quiz: 20 event IDs and logon types", "type": "quiz", "track": "soc", "durationMinutes": 35, "dependsOn": ["d009-win-ids"], "completion": { "mode": "manual", "criteria": "18 of 20." } },
+      { "id": "d030-review-perms", "title": "Permission maths: 20 problems in 15 minutes", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d017-chmod-drill"], "completion": { "mode": "manual", "criteria": "18 of 20." } }
+    ] },
+    { "day": 31, "title": "Mock auth.log", "tasks": [
+      { "id": "d031-mock-authlog", "title": "Find 5 suspicious lines in a 30-line auth.log from your VM", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d026-bruteforce-lab"], "completion": { "mode": "manual", "criteria": "5 found; 2 false alarms explained." } },
+      { "id": "d031-review-cia", "title": "Explain 5 controls using the CIA letters", "type": "practice", "track": "net", "durationMinutes": 35, "dependsOn": ["d015-cia"], "completion": { "mode": "manual", "criteria": "5 of 5." } }
+    ] },
+    { "day": 32, "title": "Redo and write-up 3", "tasks": [
+      { "id": "d032-redo-hard", "title": "Redo the hardest task from weeks 1 to 4", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d030-review-perms"], "completion": { "mode": "manual", "criteria": "Done right the second time." } },
+      { "id": "d032-writeup-3", "title": "Write-up 3: brute force detection from your auth.log", "type": "writing", "track": "soc", "durationMinutes": 35, "dependsOn": ["d026-bruteforce-lab"], "tags": ["proof"], "completion": { "mode": "manual", "criteria": "Published, with evidence lines." } }
+    ] },
+    { "day": 33, "title": "Timed check", "tasks": [
+      { "id": "d033-timed-check", "title": "Timed mini check: 10 subnets and 10 ports in 25 minutes", "type": "practice", "track": "net", "durationMinutes": 35, "dependsOn": ["d029-review-subnets"], "completion": { "mode": "manual", "criteria": "18 of 20." } },
+      { "id": "d033-review-logs", "title": "Re-map 6 Linux logs without notes", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d031-mock-authlog"], "completion": { "mode": "manual", "criteria": "5 of 6." } }
+    ] },
+    { "day": 34, "title": "Gate 1: foundations", "type": "assessment", "tasks": [
+      { "id": "d034-gate-1", "title": "Gate 1: timed foundations check", "type": "assessment", "track": "soc", "durationMinutes": 90, "tags": ["gate"], "instructions": "No notes, 60 minutes:\n- 10 subnetting problems\n- 20 ports to services\n- 5 Windows event IDs\n- 10 permission problems\n- Explain one auth.log brute-force sign as a defender", "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "Subnetting: 8/10 or better" }, { "id": "c2", "text": "Ports: 18/20 or better" }, { "id": "c3", "text": "Event IDs: 4/5 or better" }, { "id": "c4", "text": "Permissions: 8/10 or better" }, { "id": "c5", "text": "Auth.log explanation checked against the cheat sheet" }] } }
+    ] },
+    { "day": 35, "title": "Rest", "type": "rest", "notes": "Sunday is free. Detection phase starts tomorrow." }
+  ],
+  "questions": [
+    { "id": "q-umask-644", "type": "recall", "track": "linux", "prompt": "What permissions does a new file get with umask 022?", "answer": { "accepted": ["644", "rw-r--r--"] }, "unlock": { "day": 22 } },
+    { "id": "q-port-445", "type": "recall", "track": "net", "prompt": "Which TCP port does SMB use?", "answer": { "accepted": ["445"], "match": "numeric" }, "unlock": { "day": 24 } },
+    { "id": "q-port-3389", "type": "recall", "track": "net", "prompt": "Which port does RDP use?", "answer": { "accepted": ["3389"], "match": "numeric" }, "unlock": { "day": 24 } },
+    { "id": "q-event-4672", "type": "recall", "track": "soc", "prompt": "Which event ID records special privileges assigned at logon?", "answer": { "accepted": ["4672"] }, "unlock": { "day": 24 } },
+    { "id": "q-event-4720", "type": "recall", "track": "soc", "prompt": "Which event ID records a new user account being created?", "answer": { "accepted": ["4720"] }, "unlock": { "day": 24 } },
+    { "id": "q-sudo-log", "type": "truefalse", "track": "linux", "prompt": "On Ubuntu, sudo use is recorded in /var/log/auth.log.", "answer": { "value": true }, "unlock": { "day": 26 } }
+  ]
+}

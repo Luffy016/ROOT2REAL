@@ -1,0 +1,34 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.fitness-5k-2027", "version": "1.0.0" },
+  "part": { "index": 5, "title": "Days 64-77" },
+  "days": [
+    { "day": 64, "title": "Continuous 35", "tasks": [
+      { "id": "d064-run", "title": "Run 35 min continuous", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 35 min at talk-test pace. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "35 min run without walking; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 66, "title": "Continuous 35", "tasks": [
+      { "id": "d066-run", "title": "Run 35 min continuous", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 35 min at talk-test pace. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "35 min run without walking; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 67, "title": "Rest", "type": "rest", "tasks": [
+      { "id": "d067-walk", "title": "Optional: 30-minute walk, no running", "type": "habit", "track": "recovery", "durationMinutes": 30, "priority": "optional" }
+    ] },
+    { "day": 69, "title": "Continuous 35", "tasks": [
+      { "id": "d069-run", "title": "Run 35 min continuous", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 35 min at talk-test pace. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "35 min run without walking; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 70, "title": "Buffer", "type": "buffer", "notes": "Catch up unfinished work. Nothing left? Walk 30 min." },
+    { "day": 71, "title": "Pace work", "tasks": [
+      { "id": "d071-pace", "title": "Run 3 km at goal pace (6:00-6:30 per km)", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 3 km at 6:00-6:30 per km. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "3 km done at the pace range; knee rule met" } }
+    ] },
+    { "day": 73, "title": "Easy run", "tasks": [
+      { "id": "d073-run", "title": "Run 35 min easy (talk test)", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 35 min at talk-test pace. Warm-down 5 min walk.", "completion": { "mode": "manual", "criteria": "35 min run without walking; knee rule met" } }
+    ] },
+    { "day": 74, "title": "Rest", "type": "rest", "tasks": [
+      { "id": "d074-walk", "title": "Optional: 30-minute walk, no running", "type": "habit", "track": "recovery", "durationMinutes": 30, "priority": "optional" }
+    ] },
+    { "day": 76, "title": "5 km practice", "tasks": [
+      { "id": "d076-5k-practice", "title": "Run 5 km at 6:00 per km target, timed (proof)", "type": "practice", "track": "run", "durationMinutes": 45, "tags": ["proof"], "instructions": "Warm-up 5 min walk. Run 5 km on the flat loop, timed. Record time, walk breaks and knee rule. Proof task, not a gate.", "completion": { "mode": "manual", "criteria": "5 km timed; time and knee rule logged" } }
+    ] },
+    { "day": 77, "title": "Week review", "type": "review", "notes": "Taper starts next week. Log the week; check the knee rule." }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.fitness-5k-2027", "version": "1.0.0" },
+  "part": { "index": 2, "title": "Days 22-35" },
+  "days": [
+    { "day": 22, "title": "Run-walk", "tasks": [
+      { "id": "d022-run-walk", "title": "Run 6 min / walk 2 min x 4", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 6 min easy, walk 2 min, repeat 4 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 4 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 24, "title": "Run-walk", "tasks": [
+      { "id": "d024-run-walk", "title": "Run 6 min / walk 2 min x 4", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 6 min easy, walk 2 min, repeat 4 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 4 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 25, "title": "Rest", "type": "rest", "tasks": [
+      { "id": "d025-walk", "title": "Optional: 30-minute walk, no running", "type": "habit", "track": "recovery", "durationMinutes": 30, "priority": "optional" }
+    ] },
+    { "day": 27, "title": "Run-walk", "tasks": [
+      { "id": "d027-run-walk", "title": "Run 6 min / walk 2 min x 4", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 6 min easy, walk 2 min, repeat 4 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 4 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 28, "title": "Gate 1: 20-minute run test", "type": "assessment", "notes": "Phase 1 gate. No new material.", "tasks": [
+      { "id": "d028-gate-1", "title": "Gate 1: 20-minute run test", "type": "assessment", "track": "run", "durationMinutes": 40, "tags": ["gate"], "instructions": "Warm-up 5 min walk. Run 20 min on the flat loop with at most 2 walk breaks. Stop at sharp pain, chest pain or dizziness.", "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "At least 3.0 km in 20 min" }, { "id": "c2", "text": "At most 2 walk breaks" }, { "id": "c3", "text": "Effort 7/10 or lower" }, { "id": "c4", "text": "Knee 3/10 or lower during; back to baseline next morning" }] } }
+    ] },
+    { "day": 29, "title": "Continuous build", "tasks": [
+      { "id": "d029-run-walk", "title": "Run 8 min / walk 1 min x 3", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 8 min easy, walk 1 min, repeat 3 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 3 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 31, "title": "Continuous build", "tasks": [
+      { "id": "d031-run-walk", "title": "Run 8 min / walk 1 min x 3", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 8 min easy, walk 1 min, repeat 3 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 3 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 32, "title": "Rest", "type": "rest", "tasks": [
+      { "id": "d032-walk", "title": "Optional: 30-minute walk, no running", "type": "habit", "track": "recovery", "durationMinutes": 30, "priority": "optional" }
+    ] },
+    { "day": 34, "title": "Continuous build", "tasks": [
+      { "id": "d034-run-walk", "title": "Run 8 min / walk 1 min x 3", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 8 min easy, walk 1 min, repeat 3 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 3 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 35, "title": "Week review", "type": "review", "notes": "No new material. Log the week; check the knee rule." }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.everyday-german-2027", "version": "1.0.0" },
+  "part": { "index": 3, "title": "Days 36–49: dative and prepositions" },
+  "days": [
+    { "day": 36, "title": "Dative: mir and mich", "tasks": [
+      { "id": "d036-dat-pron", "title": "Write 5 sentences: Können Sie mir helfen?", "type": "practice", "track": "grammar", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 sentences, mir and mich correct in all 5." } }
+    ] },
+    { "day": 37, "title": "Feelings with mir", "tasks": [
+      { "id": "d037-dat-feel", "title": "Say 5 feelings with mir: Mir ist schlecht", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 sentences said aloud, mir correct each time." } }
+    ] },
+    { "day": 38, "title": "Dative article dem", "tasks": [
+      { "id": "d038-dat-dem", "title": "Write 5 sentences with dem and der in the dative", "type": "practice", "track": "grammar", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 sentences, article correct in all 5." } }
+    ] },
+    { "day": 39, "title": "Listening: dative", "tasks": [
+      { "id": "d039-dat-listen", "title": "Listen to 5 dative sentences; write the pronoun each time", "type": "practice", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "5 of 5 written correctly." } }
+    ] },
+    { "day": 40, "title": "Cases self-test", "tasks": [
+      { "id": "d040-cases-quiz", "title": "Self-test: 10 case sentences from days 30–39", "type": "review", "track": "grammar", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "Score 8 of 10 or better; redo the misses." } }
+    ] },
+    { "day": 41, "title": "Doctor role-play, first try", "tasks": [
+      { "id": "d041-speak-doctor", "title": "Doctor role-play: say 3 symptoms", "type": "practice", "track": "speak", "durationMinutes": 40, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; 3 symptoms said clearly." } },
+      { "id": "d041-dat-write", "title": "Write 3 sentences with mir", "type": "writing", "track": "grammar", "durationMinutes": 20, "completion": { "mode": "manual", "criteria": "3 sentences, mir correct in all 3." } }
+    ] },
+    { "day": 42, "title": "Rest", "type": "rest", "notes": "No tasks. Optional: weekly review (routine)." },
+    { "day": 43, "title": "Catch-up", "type": "buffer", "notes": "Unfinished work lands here. Nothing left? Rest." },
+    { "day": 44, "title": "Prepositions: beim", "tasks": [
+      { "id": "d044-prep-beim", "title": "Write 5 sentences with bei dem: beim Arzt, beim Einkaufen", "type": "practice", "track": "grammar", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 sentences, beim correct in all 5." } }
+    ] },
+    { "day": 45, "title": "Prepositions: zum and zur", "tasks": [
+      { "id": "d045-prep-zum", "title": "Write 5 sentences: zum Arzt, zur Apotheke", "type": "practice", "track": "grammar", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 sentences, zum or zur correct in all 5." } }
+    ] },
+    { "day": 46, "title": "Prepositions: mit dem", "tasks": [
+      { "id": "d046-prep-mit", "title": "Say 5 sentences with mit dem: Ich komme mit dem Bus", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 sentences, dative article correct each time." } }
+    ] },
+    { "day": 47, "title": "Listening: an appointment call", "tasks": [
+      { "id": "d047-listen-appt", "title": "Listen to an appointment call; write the day and time", "type": "practice", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "Day and time written correctly." } }
+    ] },
+    { "day": 48, "title": "Appointment call role-play", "tasks": [
+      { "id": "d048-speak-appt", "title": "Call role-play: make an appointment for next week", "type": "practice", "track": "speak", "durationMinutes": 40, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; day and time agreed." } },
+      { "id": "d048-review", "title": "List 5 case errors from your recordings and fix them", "type": "review", "track": "grammar", "durationMinutes": 20, "completion": { "mode": "manual", "criteria": "5 errors written with the correct form." } }
+    ] },
+    { "day": 49, "title": "Rest", "type": "rest", "notes": "No tasks. Optional: weekly review (routine)." }
+  ],
+  "questions": [
+    { "id": "q-de-konnen-mir", "type": "cloze", "track": "grammar", "prompt": "Können Sie {{1}} helfen?", "answer": { "blanks": { "1": { "accepted": ["mir"] } } }, "unlock": { "day": 36 } },
+    { "id": "q-de-zum-arzt", "type": "cloze", "track": "grammar", "prompt": "Ich gehe {{1}} Arzt.", "answer": { "blanks": { "1": { "accepted": ["zum"] } } }, "unlock": { "day": 45 } },
+    { "id": "q-de-mit-dem", "type": "recall", "track": "grammar", "prompt": "Dative article for 'der' after 'mit'?", "answer": { "accepted": ["dem"] }, "unlock": { "day": 46 } }
+  ]
+}

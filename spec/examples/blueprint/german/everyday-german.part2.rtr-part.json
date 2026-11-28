@@ -1,0 +1,50 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.everyday-german-2027", "version": "1.0.0" },
+  "part": { "index": 2, "title": "Days 22–35: phrases, gate 1, accusative" },
+  "days": [
+    { "day": 22, "title": "Phrase set A", "tasks": [
+      { "id": "d022-phrases-a", "title": "Say 10 cheat sheet phrases: Entschuldigung, Ich verstehe nicht…", "type": "practice", "track": "speak", "durationMinutes": 15, "resources": ["res-cheat-sheet"], "completion": { "mode": "manual", "criteria": "10 phrases said aloud, meaning known." } }
+    ] },
+    { "day": 23, "title": "Phrase set B", "tasks": [
+      { "id": "d023-phrases-b", "title": "Ask to repeat: Wie bitte? Können Sie das wiederholen?", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 repeat-requests said aloud in a row." } }
+    ] },
+    { "day": 24, "title": "Listening: a doctor", "tasks": [
+      { "id": "d024-listen-doctor", "title": "Listen to a doctor dialogue; write 3 symptoms", "type": "practice", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "3 symptoms written correctly." } }
+    ] },
+    { "day": 25, "title": "One-minute speech", "tasks": [
+      { "id": "d025-speak-1min", "title": "Record 1 minute about your day; rate it on the 0–3 rubric", "type": "practice", "track": "speak", "durationMinutes": 15, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; rubric score written (understood, words, flow)." } }
+    ] },
+    { "day": 26, "title": "Mixed practice", "tasks": [
+      { "id": "d026-mixed", "title": "Say intro, numbers 1–20 and 5 phrases aloud in one go", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "All three parts done in under 2 minutes." } }
+    ] },
+    { "day": 27, "title": "Gate 1: foundations", "type": "assessment", "tasks": [
+      { "id": "d027-gate-1", "title": "Gate 1: intro, numbers and phrases check", "type": "assessment", "track": "speak", "durationMinutes": 60, "tags": ["gate"], "instructions": "No notes. Record yourself. 1) Say your intro. 2) Count 1–20 and say 3 prices. 3) Answer 10 phrase prompts from the cheat sheet. Rate the recording on the 0–3 rubric.", "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "Intro in German, 45 seconds or more, a listener understands it (2 of 3 or better)" }, { "id": "c2", "text": "Numbers 1–20 and 3 prices: 10 of 10 correct" }, { "id": "c3", "text": "10 phrase prompts answered: 8 or more correct" }, { "id": "c4", "text": "Recording saved" }] } }
+    ] },
+    { "day": 28, "title": "Rest", "type": "rest", "notes": "Phase 2 starts tomorrow. No tasks. Optional: weekly review (routine)." },
+    { "day": 29, "title": "Catch-up", "type": "buffer", "notes": "Unfinished work lands here. Nothing left? Rest." },
+    { "day": 30, "title": "Accusative: der becomes den", "tasks": [
+      { "id": "d030-acc-der", "title": "Write 5 sentences with den: Ich brauche den Schlüssel", "type": "practice", "track": "grammar", "durationMinutes": 15, "resources": ["res-cheat-sheet"], "completion": { "mode": "manual", "criteria": "5 sentences, den correct in all 5." } }
+    ] },
+    { "day": 31, "title": "Accusative: ein becomes einen", "tasks": [
+      { "id": "d031-acc-ein", "title": "Write 5 sentences with einen, eine, ein: Ich habe einen Termin", "type": "practice", "track": "grammar", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 sentences, article correct in all 5." } }
+    ] },
+    { "day": 32, "title": "Hearing the accusative", "tasks": [
+      { "id": "d032-acc-listen", "title": "Listen to 5 sentences; mark each accusative article", "type": "practice", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "5 of 5 marked correctly." } }
+    ] },
+    { "day": 33, "title": "Speaking with the accusative", "tasks": [
+      { "id": "d033-acc-speak", "title": "Say 5 requests aloud: Ich brauche einen Termin", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 requests with correct article, said aloud." } }
+    ] },
+    { "day": 34, "title": "Shop with the accusative", "tasks": [
+      { "id": "d034-cases-speak", "title": "Shop role-play: ask for 3 items with the right article", "type": "practice", "track": "speak", "durationMinutes": 40, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; all 3 articles correct." } },
+      { "id": "d034-cases-write", "title": "Write 3 sentences with ein or einen", "type": "writing", "track": "grammar", "durationMinutes": 20, "completion": { "mode": "manual", "criteria": "3 sentences, article correct in all 3." } }
+    ] },
+    { "day": 35, "title": "Rest", "type": "rest", "notes": "No tasks. Optional: weekly review (routine)." }
+  ],
+  "questions": [
+    { "id": "q-de-acc-schluessel", "type": "cloze", "track": "grammar", "prompt": "Ich brauche {{1}} Schlüssel.", "answer": { "blanks": { "1": { "accepted": ["den"] } } }, "unlock": { "day": 30 } },
+    { "id": "q-de-acc-termin", "type": "cloze", "track": "grammar", "prompt": "Ich habe {{1}} Termin um zehn Uhr.", "answer": { "blanks": { "1": { "accepted": ["einen"] } } }, "unlock": { "day": 31 } },
+    { "id": "q-de-acc-tf", "type": "truefalse", "track": "grammar", "prompt": "In 'Ich brauche den Schlüssel', 'den' is the accusative form.", "answer": { "value": true }, "unlock": { "day": 30 } }
+  ]
+}

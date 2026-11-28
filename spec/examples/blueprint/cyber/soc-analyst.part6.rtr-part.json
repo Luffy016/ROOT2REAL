@@ -1,0 +1,63 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.soc-analyst", "version": "1.0.0" },
+  "part": { "index": 6, "title": "Days 78-91 and question bank" },
+  "days": [
+    { "day": 78, "title": "Applications and triage", "tasks": [
+      { "id": "d078-apply-3", "title": "Send 2 applications and log them", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d075-apply-2"], "completion": { "mode": "manual", "criteria": "2 sent and logged." } },
+      { "id": "d078-triage-9", "title": "Triage 4 alerts and write the verdicts", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d068-gate2-prep"], "completion": { "mode": "manual", "criteria": "4 verdicts with evidence." } }
+    ] },
+    { "day": 79, "title": "CV match and new lab", "tasks": [
+      { "id": "d079-cv-match", "title": "Re-score the 5 saved postings against your CV; record the match percent", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d064-cv-score"], "completion": { "mode": "manual", "criteria": "Match percent recorded honestly." } },
+      { "id": "d079-lab-next", "title": "New lab: scan detection from your VM logs", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d076-lab-revisit"], "completion": { "mode": "manual", "criteria": "Detection found in logs." } }
+    ] },
+    { "day": 80, "title": "Python polish and interview practice", "tasks": [
+      { "id": "d080-python-final", "title": "Clean up one script for readability and keep its checks", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d073-py-hunt"], "completion": { "mode": "manual", "criteria": "Asserts still pass." } },
+      { "id": "d080-interview-practice", "title": "Answer 3 interview questions aloud, 2 minutes each", "type": "practice", "track": "career", "durationMinutes": 35, "dependsOn": ["d074-interview-bank"], "completion": { "mode": "manual", "criteria": "3 answers in STAR form." } }
+    ] },
+    { "day": 81, "title": "Extra write-up and quiz", "tasks": [
+      { "id": "d081-writeup-7", "title": "Write-up 7 (extra): findings from the new lab", "type": "writing", "track": "soc", "durationMinutes": 35, "dependsOn": ["d079-lab-next"], "tags": ["proof"], "completion": { "mode": "manual", "criteria": "Published." } },
+      { "id": "d081-sec-quiz", "title": "Quiz: 15 mixed security questions", "type": "quiz", "track": "net", "durationMinutes": 35, "dependsOn": ["d061-sec-quiz"], "completion": { "mode": "manual", "criteria": "13 of 15." } }
+    ] },
+    { "day": 82, "title": "Applications and ATT&CK review", "tasks": [
+      { "id": "d082-apply-4", "title": "Send 2 applications and log them", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d078-apply-3"], "completion": { "mode": "manual", "criteria": "2 sent and logged." } },
+      { "id": "d082-review-mitre", "title": "Review the ATT&CK tactic weak spots again", "type": "review", "track": "soc", "durationMinutes": 35, "dependsOn": ["d068-mitre-review"], "completion": { "mode": "manual", "criteria": "Weak spots fixed." } }
+    ] },
+    { "day": 83, "title": "Catch-up", "type": "buffer", "notes": "The app moves unfinished work here. Nothing left? Rest." },
+    { "day": 84, "title": "Rest", "type": "rest", "notes": "Sunday is free. No new material." },
+    { "day": 85, "title": "CV update and triage", "tasks": [
+      { "id": "d085-cv-update", "title": "Update the CV with write-up 7 and state the match percent honestly", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d079-cv-match"], "completion": { "mode": "manual", "criteria": "Every line backed by evidence." } },
+      { "id": "d085-triage-10", "title": "Timed triage: 5 alerts in 35 minutes", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d078-triage-9"], "completion": { "mode": "manual", "criteria": "4 of 5 correct." } }
+    ] },
+    { "day": 86, "title": "Final lab case", "tasks": [
+      { "id": "d086-final-lab", "title": "Final lab case: investigate one log-based alert end to end", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d079-lab-next"], "completion": { "mode": "manual", "criteria": "Evidence, verdict and escalation note." } },
+      { "id": "d086-admin-check", "title": "Check the CV against the 5 postings' requirements", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d085-cv-update"], "completion": { "mode": "manual", "criteria": "Each requirement marked met, partial or missing." } }
+    ] },
+    { "day": 87, "title": "Final write-up and interview practice", "tasks": [
+      { "id": "d087-writeup-final", "title": "Write the final case write-up for a defender", "type": "writing", "track": "soc", "durationMinutes": 35, "dependsOn": ["d086-final-lab"], "completion": { "mode": "manual", "criteria": "Written, with evidence lines." } },
+      { "id": "d087-interview-practice", "title": "Answer 5 interview questions aloud and record yourself", "type": "practice", "track": "career", "durationMinutes": 35, "dependsOn": ["d080-interview-practice"], "completion": { "mode": "manual", "criteria": "5 answers recorded." } }
+    ] },
+    { "day": 88, "title": "Applications and triage review", "tasks": [
+      { "id": "d088-apply-5", "title": "Send 2 applications and log them", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d082-apply-4"], "completion": { "mode": "manual", "criteria": "2 sent and logged." } },
+      { "id": "d088-review-triage", "title": "Review your 3 weakest triage verdicts", "type": "review", "track": "soc", "durationMinutes": 35, "dependsOn": ["d085-triage-10"], "completion": { "mode": "manual", "criteria": "Reasons written for each." } }
+    ] },
+    { "day": 89, "title": "CV match again and script check", "tasks": [
+      { "id": "d089-cv-match2", "title": "Re-score the 5 postings; target at least 70% match", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d085-cv-update"], "completion": { "mode": "manual", "criteria": "Match percent recorded." } },
+      { "id": "d089-scripting-polish", "title": "Finalize one script with a self-check", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d080-python-final"], "completion": { "mode": "manual", "criteria": "Self-check passes." } }
+    ] },
+    { "day": 90, "title": "Portfolio update and mock gate 3", "tasks": [
+      { "id": "d090-portfolio-update", "title": "Add write-up 7 and the final case to the portfolio", "type": "admin", "track": "career", "durationMinutes": 60, "dependsOn": ["d076-portfolio"], "completion": { "mode": "manual", "criteria": "8 entries in portfolio." } },
+      { "id": "d090-mock-gate3", "title": "Mock gate 3: one timed alert triage, 40 minutes", "type": "practice", "track": "soc", "durationMinutes": 60, "dependsOn": ["d086-final-lab"], "completion": { "mode": "manual", "criteria": "Verdict with evidence in 40 minutes." } }
+    ] },
+    { "day": 91, "title": "Rest", "type": "rest", "notes": "Sunday is free. No new material." }
+  ],
+  "questions": [
+    { "id": "q-apply-tracker", "type": "flashcard", "track": "career", "prompt": "What does the application tracker record?", "answer": { "text": "Posting, requirement scores, sent date and next action." }, "unlock": { "day": 78 } },
+    { "id": "q-cv-honest", "type": "truefalse", "track": "career", "prompt": "Only statements you can back with evidence belong on your CV.", "answer": { "value": true }, "unlock": { "day": 79 } },
+    { "id": "q-triage-steps", "type": "order", "track": "soc", "prompt": "Put the triage steps in order.", "answer": { "items": ["Confirm the raw event", "Add context", "Classify", "Escalate"] }, "unlock": { "day": 85 } },
+    { "id": "q-attack-spray", "type": "recall", "track": "soc", "prompt": "Name the attack with few tries per account across many accounts.", "answer": { "accepted": ["password spray", "password spraying"] }, "unlock": { "day": 86 } },
+    { "id": "q-cia-i", "type": "recall", "track": "net", "prompt": "What does the I in CIA stand for?", "answer": { "accepted": ["Integrity"] }, "unlock": { "day": 86 } },
+    { "id": "q-defender-note", "type": "flashcard", "track": "soc", "prompt": "Name the two things every defender note must say.", "answer": { "text": "How to detect it, and how to prevent it." }, "unlock": { "day": 87 } }
+  ]
+}

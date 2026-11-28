@@ -1,0 +1,51 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.everyday-german-2027", "version": "1.0.0" },
+  "part": { "index": 5, "title": "Days 64–77: body, doctor, pharmacy, office" },
+  "days": [
+    { "day": 64, "title": "Body words", "tasks": [
+      { "id": "d064-body", "title": "Learn 12 body parts: Kopf, Hals, Rücken, Bauch, Arm", "type": "learn", "track": "vocab", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "12 of 12 with meanings." } }
+    ] },
+    { "day": 65, "title": "Symptoms", "tasks": [
+      { "id": "d065-symptoms", "title": "Say 5 symptoms: Ich habe Kopfschmerzen seit zwei Tagen", "type": "practice", "track": "speak", "durationMinutes": 15, "resources": ["res-cheat-sheet"], "completion": { "mode": "manual", "criteria": "5 symptom sentences said aloud, with a time expression." } }
+    ] },
+    { "day": 66, "title": "Questions for the doctor", "tasks": [
+      { "id": "d066-dr-q", "title": "Ask 5 doctor questions: Was soll ich tun? Muss ich wiederkommen?", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 questions said aloud." } }
+    ] },
+    { "day": 67, "title": "The pharmacy", "tasks": [
+      { "id": "d067-pharm", "title": "Say 5 pharmacy phrases: Ich brauche etwas gegen Kopfschmerzen", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 phrases said aloud." } }
+    ] },
+    { "day": 68, "title": "Listening: a doctor's visit", "tasks": [
+      { "id": "d068-dr-listen", "title": "Listen to a doctor's visit; write the symptom and the advice", "type": "practice", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "Symptom and advice written correctly." } }
+    ] },
+    { "day": 69, "title": "Doctor and pharmacy role-plays", "tasks": [
+      { "id": "d069-dr-role", "title": "Doctor role-play: 3 symptoms and 1 question", "type": "practice", "track": "speak", "durationMinutes": 40, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; 3 symptoms and 1 question said." } },
+      { "id": "d069-pharm-role", "title": "Pharmacy role-play: ask for a remedy", "type": "practice", "track": "speak", "durationMinutes": 20, "completion": { "mode": "manual", "criteria": "Full exchange said once without notes." } }
+    ] },
+    { "day": 70, "title": "Rest", "type": "rest", "notes": "No tasks. Optional: weekly review (routine)." },
+    { "day": 71, "title": "Catch-up", "type": "buffer", "notes": "Unfinished work lands here. Nothing left? Rest." },
+    { "day": 72, "title": "Office appointment words", "tasks": [
+      { "id": "d072-office-vocab", "title": "Learn 12 office words: Termin, Büro, Sekretariat, Unterlagen", "type": "learn", "track": "vocab", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "12 of 12 with meanings." } }
+    ] },
+    { "day": 73, "title": "Requesting a time", "tasks": [
+      { "id": "d073-req-time", "title": "Say 5 requests: Könnte ich einen Termin am Dienstag haben?", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 requests said aloud with Könnte ich." } }
+    ] },
+    { "day": 74, "title": "Confirm and cancel", "tasks": [
+      { "id": "d074-cancel", "title": "Say confirm and cancel phrases: Ich komme. Ich muss absagen.", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "4 phrases said aloud." } }
+    ] },
+    { "day": 75, "title": "Listening: an office call", "tasks": [
+      { "id": "d075-office-listen", "title": "Listen to an office call; write the new time", "type": "practice", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "New time written correctly." } }
+    ] },
+    { "day": 76, "title": "Office role-play", "tasks": [
+      { "id": "d076-office-role", "title": "Office appointment role-play: ask for a time, confirm it", "type": "practice", "track": "speak", "durationMinutes": 40, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; time confirmed." } },
+      { "id": "d076-office-review", "title": "Rewrite the role-play in 5 correct sentences", "type": "writing", "track": "speak", "durationMinutes": 20, "completion": { "mode": "manual", "criteria": "5 sentences, correct in all 5." } }
+    ] },
+    { "day": 77, "title": "Rest", "type": "rest", "notes": "No tasks. Optional: weekly review (routine)." }
+  ],
+  "questions": [
+    { "id": "q-de-kopfschmerzen", "type": "recall", "track": "vocab", "prompt": "Headache in German?", "answer": { "accepted": ["Kopfschmerzen", "die Kopfschmerzen"] }, "unlock": { "day": 65 } },
+    { "id": "q-de-apotheke", "type": "mcq", "track": "vocab", "prompt": "Which word means 'pharmacy'?", "answer": { "options": [{ "id": "a", "text": "Apotheke" }, { "id": "b", "text": "Arztpraxis" }, { "id": "c", "text": "Bäckerei" }], "correct": ["a"] }, "unlock": { "day": 67 } },
+    { "id": "q-de-symptom-cloze", "type": "cloze", "track": "speak", "prompt": "Ich habe {{1}} seit zwei Tagen.", "answer": { "blanks": { "1": { "accepted": ["Kopfschmerzen"] } } }, "unlock": { "day": 65 } }
+  ]
+}

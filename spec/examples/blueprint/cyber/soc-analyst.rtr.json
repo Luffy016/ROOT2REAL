@@ -1,0 +1,100 @@
+{
+  "rtr": "1.0",
+  "kind": "roadmap",
+  "roadmap": {
+    "id": "org.example.soc-analyst",
+    "version": "1.0.0",
+    "title": "IT helpdesk to junior SOC analyst",
+    "subtitle": "16 weeks, 3 castles",
+    "description": "Finish line: on 2027-03-28 you investigate a log-based alert in your own VM lab and write it up for a defender, shown by 3 passed gates, 6 published lab write-ups, and a CV matching at least 70% of the requirements in 5 saved junior SOC postings. External, not guaranteed: interviews, offers and hiring decisions.",
+    "authors": [{ "name": "Made with the ROOT//TO//REAL Blueprint" }],
+    "language": "en",
+    "subject": "cybersecurity",
+    "tags": ["cybersecurity", "soc", "blue-team"],
+    "durationDays": 112,
+    "goals": ["Pass gates on days 34, 69 and 111", "Publish 6 lab write-ups", "CV matching at least 70% of requirements in 5 saved postings"],
+    "level": { "from": "IT helpdesk: Windows, AD basics, networking basics", "to": "junior SOC analyst readiness" },
+    "createdAt": "2026-11-28"
+  },
+  "package": { "parts": 8 },
+  "settings": {
+    "profile": { "startingLevel": "Baseline: networking 4.5/6, Linux 3/6, security concepts 3.5/5, Windows/AD 2/3, practical log task 5/5, career postings 9 of 28 points, overall knowledge 13/20", "dailyMinutes": 90, "startDate": "2026-12-07", "dayStartsAt": "04:00" },
+    "schedule": { "mode": "calendar", "maxPauseDays": 14 },
+    "dayCompletion": { "rule": "allRequired" },
+    "missedDay": { "carryForward": "required", "maxCarriedTasks": 2, "maxCarriedMinutes": 60, "carryExpiresAfterDays": 3, "backlog": true },
+    "missedGate": { "repeatDays": 5, "maxRepeats": 2 },
+    "streak": { "freezes": { "earnEveryDays": 7, "max": 2 } },
+    "quiz": {
+      "dailyRecite": { "questionsPerDay": 15, "maxNewPerDay": 8 },
+      "spacedRepetition": { "preset": "standard", "maxIntervalDays": 120 },
+      "normalization": { "ignorePunctuation": true, "ignoreDiacritics": true }
+    },
+    "scoring": { "levelTitles": ["Recruit", "Analyst I", "Analyst II", "Hunter", "Responder"] }
+  },
+  "tracks": [
+    { "id": "net", "title": "Networking", "color": "#4FC3F7" },
+    { "id": "linux", "title": "Linux", "color": "#AED581" },
+    { "id": "soc", "title": "SOC / blue team", "color": "#FFB74D" },
+    { "id": "career", "title": "Career and admin", "color": "#90A4AE" },
+    { "id": "recall", "title": "Recall" }
+  ],
+  "phases": [
+    { "id": "p1-foundations", "title": "Foundations: networks, Linux, Windows events", "fromDay": 1, "toDay": 34 },
+    { "id": "p2-detection", "title": "Detection: logs, triage, scripting", "fromDay": 35, "toDay": 69 },
+    { "id": "p3-portfolio", "title": "Portfolio and applications", "fromDay": 70, "toDay": 111 }
+  ],
+  "resources": [
+    { "id": "res-own-vm", "title": "Your own Linux and Windows test VMs (the only lab targets)", "type": "tool", "free": true, "notes": "User-provided" }
+  ],
+  "routines": [
+    { "id": "daily-recite", "title": "Daily Recite", "type": "quiz", "track": "recall", "durationMinutes": 15, "completion": { "mode": "recite", "count": 15, "criteria": "Answer today's recall cards." }, "schedule": { "fromDay": 1, "exceptDays": [7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84, 91, 98, 105, 112], "continueInMaintenance": true } },
+    { "id": "weekly-review", "title": "Weekly review on Saturday", "type": "review", "track": "career", "durationMinutes": 30, "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "Redo every task that felt hard this week" }, { "id": "c2", "text": "Write 3 lines: what worked, what did not, next week's focus" }] }, "schedule": { "fromDay": 6, "every": 7, "exceptDays": [34, 69, 111] } }
+  ],
+  "days": [
+    { "day": 1, "title": "Lab setup and layers", "tasks": [
+      { "id": "d001-lab-setup", "title": "Install a Linux VM for your lab", "type": "lab", "track": "linux", "durationMinutes": 35, "resources": ["res-own-vm"], "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "VM boots to a login prompt" }, { "id": "c2", "text": "Snapshot named clean exists" }] } },
+      { "id": "d001-layers", "title": "Map 12 protocols to TCP/IP layers", "type": "learn", "track": "net", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "All 12 placed from memory, at most 1 error." } }
+    ] },
+    { "day": 2, "title": "Subnetting and ports", "tasks": [
+      { "id": "d002-subnet-1", "title": "Split 10 /24 networks into /26 by hand", "type": "practice", "track": "net", "durationMinutes": 35, "dependsOn": ["d001-layers"], "completion": { "mode": "manual", "criteria": "8 of 10 correct, no calculator." } },
+      { "id": "d002-ports", "title": "Learn 20 common ports and their services", "type": "learn", "track": "net", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "18 of 20 from memory." } }
+    ] },
+    { "day": 3, "title": "Permissions and umask", "tasks": [
+      { "id": "d003-perms", "title": "Set modes on 10 test files with chmod (640, 644, 600)", "type": "lab", "track": "linux", "durationMinutes": 35, "dependsOn": ["d001-lab-setup"], "completion": { "mode": "manual", "criteria": "All 10 modes match ls -l output." } },
+      { "id": "d003-umask", "title": "Explain what umask 022 gives new files and directories", "type": "learn", "track": "linux", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "Explain 644 and 755 from umask 022." } }
+    ] },
+    { "day": 4, "title": "The handshake", "tasks": [
+      { "id": "d004-handshake", "title": "Capture a TCP handshake to your VM with tcpdump", "type": "lab", "track": "net", "durationMinutes": 35, "dependsOn": ["d001-lab-setup"], "completion": { "mode": "manual", "criteria": "SYN, SYN-ACK and ACK visible in the saved capture." } },
+      { "id": "d004-writeup", "title": "Write-up 1: what the handshake tells a defender", "type": "writing", "track": "soc", "durationMinutes": 35, "dependsOn": ["d004-handshake"], "tags": ["proof"], "completion": { "mode": "manual", "criteria": "300 to 500 words with one defender note." } }
+    ] },
+    { "day": 5, "title": "First logs", "tasks": [
+      { "id": "d005-authlog", "title": "Find 3 login events in /var/log/auth.log", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d001-lab-setup"], "completion": { "mode": "manual", "criteria": "Each of 3 lines explained in one sentence." } },
+      { "id": "d005-tail", "title": "Watch auth.log live with tail -f during one SSH login", "type": "lab", "track": "linux", "durationMinutes": 35, "dependsOn": ["d001-lab-setup"], "completion": { "mode": "manual", "criteria": "The login line appears within 10 seconds." } }
+    ] },
+    { "day": 6, "title": "Scan your own VM", "tasks": [
+      { "id": "d006-scan-own", "title": "Scan your own VM with nmap and note what a defender sees", "type": "lab", "track": "net", "durationMinutes": 60, "dependsOn": ["d001-lab-setup"], "instructions": "Only scan machines you own.\nFor every open port write one line: service, risk, how the scan shows in logs.", "tags": ["proof"], "completion": { "mode": "manual", "criteria": "One line per open port." } },
+      { "id": "d006-subnet-2", "title": "Subnet drill: 15 mixed /25 to /30 problems in 30 minutes", "type": "practice", "track": "net", "durationMinutes": 60, "dependsOn": ["d002-subnet-1"], "completion": { "mode": "manual", "criteria": "12 of 15 correct." } }
+    ] },
+    { "day": 7, "title": "Rest", "type": "rest", "notes": "Sunday is free. No new material." },
+    { "day": 8, "title": "Subnetting II and DNS", "tasks": [
+      { "id": "d008-subnet-3", "title": "Split blocks into /27 and /28: 10 problems", "type": "practice", "track": "net", "durationMinutes": 35, "dependsOn": ["d006-subnet-2"], "completion": { "mode": "manual", "criteria": "8 of 10 correct." } },
+      { "id": "d008-dns", "title": "Resolve 5 names with dig and explain each record", "type": "lab", "track": "net", "durationMinutes": 35, "dependsOn": ["d001-lab-setup"], "completion": { "mode": "manual", "criteria": "5 answers explained." } }
+    ] }
+  ],
+  "questions": [
+    { "id": "q-net-port-22", "type": "recall", "track": "net", "prompt": "Which service uses TCP port 22 by default?", "answer": { "accepted": ["SSH", "Secure Shell"] }, "unlock": { "day": 2 }, "reverse": { "prompt": "Default TCP port for SSH?", "answer": { "accepted": ["22"], "match": "numeric" } } },
+    { "id": "q-net-hosts-26", "type": "recall", "track": "net", "prompt": "How many usable host addresses does a /26 IPv4 subnet have?", "answer": { "accepted": ["62"], "match": "numeric" }, "explanation": "2^(32-26) = 64 addresses, minus network and broadcast = 62.", "unlock": { "day": 2 } },
+    { "id": "q-net-tcp-layer", "type": "mcq", "track": "net", "prompt": "At which OSI layer does TCP work?", "answer": { "options": [{ "id": "a", "text": "Network (3)" }, { "id": "b", "text": "Transport (4)" }, { "id": "c", "text": "Session (5)" }], "correct": ["b"] }, "unlock": { "day": 1 } },
+    { "id": "q-linux-chmod-640", "type": "cloze", "track": "linux", "prompt": "chmod {{1}} file.txt gives the owner read and write, the group read, and others nothing.", "answer": { "blanks": { "1": { "accepted": ["640"] } } }, "unlock": { "day": 3 } },
+    { "id": "q-net-udp", "type": "truefalse", "track": "net", "prompt": "UDP guarantees delivery.", "answer": { "value": false }, "unlock": { "day": 3 } },
+    { "id": "q-net-handshake", "type": "order", "track": "net", "prompt": "Put the TCP handshake in order.", "answer": { "items": ["SYN", "SYN-ACK", "ACK"] }, "unlock": { "day": 4 } },
+    { "id": "q-soc-logs", "type": "match", "track": "soc", "prompt": "Match each Ubuntu log file to what it records.", "answer": { "pairs": [{ "left": "/var/log/auth.log", "right": "Logins and sudo use" }, { "left": "/var/log/syslog", "right": "General system messages" }], "distractors": ["Browser history"] }, "unlock": { "day": 5 } }
+  ],
+  "maintenance": {
+    "description": "After day 112: keep your cards alive and do one lab a week.",
+    "dailyRecite": { "questionsPerDay": 10, "maxNewPerDay": 0 },
+    "routines": [
+      { "id": "m-weekly-lab", "title": "One lab write-up", "type": "lab", "track": "soc", "durationMinutes": 60, "schedule": { "every": 7 } }
+    ]
+  }
+}

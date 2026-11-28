@@ -1,0 +1,65 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.soc-analyst", "version": "1.0.0" },
+  "part": { "index": 5, "title": "Days 64-77 and question bank" },
+  "days": [
+    { "day": 64, "title": "CV scoring and triage", "tasks": [
+      { "id": "d064-cv-score", "title": "Score each saved posting requirement against your CV: 0, 1 or 2", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d062-postings"], "completion": { "mode": "manual", "criteria": "Each requirement scored; total recorded." } },
+      { "id": "d064-triage-7", "title": "Triage 4 alerts and classify each with evidence", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d061-timed-triage"], "completion": { "mode": "manual", "criteria": "4 verdicts with evidence." } }
+    ] },
+    { "day": 65, "title": "Close CV gaps and script check", "tasks": [
+      { "id": "d065-cv-fix", "title": "Close the 3 weakest requirements in CV wording (only if true)", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d064-cv-score"], "completion": { "mode": "manual", "criteria": "3 changes, each backed by a lab write-up." } },
+      { "id": "d065-py-check", "title": "Run your log script against a fresh sample and check with asserts", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d058-logs-py"], "completion": { "mode": "manual", "criteria": "Asserts pass." } }
+    ] },
+    { "day": 66, "title": "Weak controls and a second case", "tasks": [
+      { "id": "d066-sec-practice", "title": "Redo your weak control items from the quiz", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d061-sec-quiz"], "completion": { "mode": "manual", "criteria": "All redone correctly." } },
+      { "id": "d066-case-lab", "title": "Second lab case: brute force followed by a successful login", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d057-case-lab"], "completion": { "mode": "manual", "criteria": "Verdict and evidence lines." } }
+    ] },
+    { "day": 67, "title": "Write-up 6 outline and timed triage", "tasks": [
+      { "id": "d067-writeup-prep", "title": "Outline write-up 6 from the second case", "type": "writing", "track": "soc", "durationMinutes": 35, "dependsOn": ["d066-case-lab"], "completion": { "mode": "manual", "criteria": "Outline with 5 headings." } },
+      { "id": "d067-triage-8", "title": "Timed triage: 5 alerts in 35 minutes", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d064-triage-7"], "completion": { "mode": "manual", "criteria": "4 of 5 correct." } }
+    ] },
+    { "day": 68, "title": "Gate 2 preparation", "tasks": [
+      { "id": "d068-gate2-prep", "title": "Gate 2 mock: 3 alerts in 30 minutes", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d067-triage-8"], "completion": { "mode": "manual", "criteria": "3 verdicts with evidence." } },
+      { "id": "d068-mitre-review", "title": "Review the ATT&CK tactic weak spots", "type": "review", "track": "soc", "durationMinutes": 35, "dependsOn": ["d054-mitre-5"], "completion": { "mode": "manual", "criteria": "Weak spots listed and fixed." } }
+    ] },
+    { "day": 69, "title": "Gate 2: timed alert triage", "type": "assessment", "tasks": [
+      { "id": "d069-gate-2", "title": "Gate 2: timed alert triage in your lab, with a write-up", "type": "assessment", "track": "soc", "durationMinutes": 90, "tags": ["gate"], "instructions": "No notes, 45 minutes:\n- Triage 3 alerts from your lab\n- Give a verdict and evidence for each\n- Write the escalation note with a timeline", "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "3 alerts triaged in 45 minutes, each with a verdict and evidence" }, { "id": "c2", "text": "At least 2 of 3 verdicts match the answer key" }, { "id": "c3", "text": "Escalation note with timeline written" }] } }
+    ] },
+    { "day": 70, "title": "Rest", "type": "rest", "notes": "Sunday is free. Portfolio and applications phase starts tomorrow." },
+    { "day": 71, "title": "Final CV and tracker", "tasks": [
+      { "id": "d071-cv-final", "title": "Final CV: one page, true statements, linked to 6 write-ups", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d065-cv-fix"], "completion": { "mode": "manual", "criteria": "One page; every line backed by evidence." } },
+      { "id": "d071-app-tracker", "title": "Set up an application tracker: posting, requirement scores, sent date, next action", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d062-postings"], "completion": { "mode": "manual", "criteria": "Sheet with the 5 postings." } }
+    ] },
+    { "day": 72, "title": "First applications", "tasks": [
+      { "id": "d072-apply-1", "title": "Send 2 applications from saved postings and log them", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d071-cv-final"], "completion": { "mode": "manual", "criteria": "2 sent and logged." } },
+      { "id": "d072-lab-mini", "title": "Mini lab: a new failed-login scenario, notes only", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d066-case-lab"], "completion": { "mode": "manual", "criteria": "Scenario run and noted." } }
+    ] },
+    { "day": 73, "title": "Write-up 6 draft and hunt script", "tasks": [
+      { "id": "d073-writeup-6-prep", "title": "Draft write-up 6 from the second case", "type": "writing", "track": "soc", "durationMinutes": 35, "dependsOn": ["d067-writeup-prep"], "completion": { "mode": "manual", "criteria": "Draft complete." } },
+      { "id": "d073-py-hunt", "title": "Script: list the top IP by failures in the last 24 hours", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d065-py-check"], "completion": { "mode": "manual", "criteria": "Output checked by hand." } }
+    ] },
+    { "day": 74, "title": "Write-up 6 and interview bank", "tasks": [
+      { "id": "d074-writeup-6", "title": "Write-up 6: alert investigation, for a defender", "type": "writing", "track": "soc", "durationMinutes": 35, "dependsOn": ["d073-writeup-6-prep"], "tags": ["proof"], "completion": { "mode": "manual", "criteria": "Published." } },
+      { "id": "d074-interview-bank", "title": "Write 5 interview answers in STAR form from your lab work", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d071-cv-final"], "completion": { "mode": "manual", "criteria": "5 answers: situation, task, action, result." } }
+    ] },
+    { "day": 75, "title": "More applications and ID quiz", "tasks": [
+      { "id": "d075-apply-2", "title": "Send 2 more applications and update the tracker", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d072-apply-1"], "completion": { "mode": "manual", "criteria": "2 more logged." } },
+      { "id": "d075-review-ids", "title": "Quiz: 20 event IDs and logon types", "type": "quiz", "track": "soc", "durationMinutes": 35, "dependsOn": ["d030-review-ids"], "completion": { "mode": "manual", "criteria": "18 of 20." } }
+    ] },
+    { "day": 76, "title": "Portfolio and blind rerun", "tasks": [
+      { "id": "d076-portfolio", "title": "Portfolio page: list the 6 write-ups with one line each", "type": "admin", "track": "career", "durationMinutes": 60, "dependsOn": ["d074-writeup-6"], "completion": { "mode": "manual", "criteria": "6 entries with links to your own pages." } },
+      { "id": "d076-lab-revisit", "title": "Re-run the lab case blind and time it", "type": "lab", "track": "soc", "durationMinutes": 60, "dependsOn": ["d072-lab-mini"], "completion": { "mode": "manual", "criteria": "Time recorded; verdict matches." } }
+    ] },
+    { "day": 77, "title": "Rest", "type": "rest", "notes": "Sunday is free. No new material." }
+  ],
+  "questions": [
+    { "id": "q-cv-scores", "type": "recall", "track": "career", "prompt": "What scores does each posting requirement get?", "answer": { "accepted": ["0,1,2", "0, 1, 2", "0 1 2"] }, "unlock": { "day": 64 } },
+    { "id": "q-star-order", "type": "order", "track": "career", "prompt": "Put the STAR answer parts in order.", "answer": { "items": ["Situation", "Task", "Action", "Result"] }, "unlock": { "day": 74 } },
+    { "id": "q-proof-evidence", "type": "truefalse", "track": "career", "prompt": "A write-up counts as proof only when it includes evidence lines.", "answer": { "value": true }, "unlock": { "day": 74 } },
+    { "id": "q-timed-triage", "type": "flashcard", "track": "soc", "prompt": "What is a timed triage?", "answer": { "text": "Three or more alerts, each with a verdict and evidence, finished within a fixed time." }, "unlock": { "day": 69 } },
+    { "id": "q-python-lines", "type": "mcq", "track": "linux", "prompt": "Which Python pattern reads a file line by line?", "answer": { "options": [{ "id": "a", "text": "open() with a for loop" }, { "id": "b", "text": "print()" }, { "id": "c", "text": "len()" }], "correct": ["a"] }, "unlock": { "day": 73 } },
+    { "id": "q-mfa-type", "type": "recall", "track": "soc", "prompt": "Is MFA a preventive or a detective control?", "answer": { "accepted": ["preventive"] }, "unlock": { "day": 66 } }
+  ]
+}

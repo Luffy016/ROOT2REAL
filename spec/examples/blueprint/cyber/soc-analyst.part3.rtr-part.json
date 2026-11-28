@@ -1,0 +1,63 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.soc-analyst", "version": "1.0.0" },
+  "part": { "index": 3, "title": "Days 36-49 and question bank" },
+  "days": [
+    { "day": 36, "title": "Triage and ATT&CK basics", "tasks": [
+      { "id": "d036-triage-1", "title": "Apply the 4 triage steps to 5 raw events from your VM", "type": "practice", "track": "soc", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "Each event classified with a reason." } },
+      { "id": "d036-mitre-1", "title": "Learn the ATT&CK tactic list in order", "type": "learn", "track": "soc", "durationMinutes": 35, "instructions": "Check the tactic names on the official MITRE ATT&CK site before you rely on them (UNVERIFIED until you check).", "completion": { "mode": "manual", "criteria": "All tactics named in order." } }
+    ] },
+    { "day": 37, "title": "Python and mapping", "tasks": [
+      { "id": "d037-py-setup", "title": "Install Python 3 on your VM and run a hello-world script", "type": "lab", "track": "linux", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "Script prints the expected line." } },
+      { "id": "d037-mitre-2", "title": "Map 5 attacks to ATT&CK tactics", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d036-mitre-1"], "completion": { "mode": "manual", "criteria": "4 of 5 correct." } }
+    ] },
+    { "day": 38, "title": "Incident handling and parsing", "tasks": [
+      { "id": "d038-nist", "title": "Learn the 4 phases of incident handling in NIST SP 800-61", "type": "learn", "track": "soc", "durationMinutes": 35, "dependsOn": ["d036-triage-1"], "instructions": "Title and wording UNVERIFIED: confirm at the official NIST site before relying on it.", "completion": { "mode": "manual", "criteria": "All 4 phases with one action each." } },
+      { "id": "d038-py-parse", "title": "Script: count Failed password lines per IP in auth.log", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d037-py-setup"], "completion": { "mode": "manual", "criteria": "Output matches a grep count." } }
+    ] },
+    { "day": 39, "title": "Triage and script output", "tasks": [
+      { "id": "d039-triage-2", "title": "Triage 5 sample events from your Windows VM and write the verdicts", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d036-triage-1"], "completion": { "mode": "manual", "criteria": "Each verdict with evidence." } },
+      { "id": "d039-py-report", "title": "Extend the script to print the top 3 IPs", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d038-py-parse"], "completion": { "mode": "manual", "criteria": "Top 3 matches a manual count." } }
+    ] },
+    { "day": 40, "title": "Close the security gap", "tasks": [
+      { "id": "d040-sec-concepts", "title": "10 attack to control pairs, each marked detective or preventive", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d016-controls"], "completion": { "mode": "manual", "criteria": "9 of 10." } },
+      { "id": "d040-phishing-check", "title": "Write 2 spear phishing indicators a defender would check", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d016-phishing"], "completion": { "mode": "manual", "criteria": "2 indicators, each with one check." } }
+    ] },
+    { "day": 41, "title": "Catch-up", "type": "buffer", "notes": "The app moves unfinished work here. Nothing left? Rest." },
+    { "day": 42, "title": "Rest", "type": "rest", "notes": "Sunday is free. No new material." },
+    { "day": 43, "title": "Brute force detection", "tasks": [
+      { "id": "d043-brute-detect", "title": "Alert script: flag any IP with 10 or more failures in your auth.log", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d038-py-parse"], "completion": { "mode": "manual", "criteria": "Flags your lab IP." } },
+      { "id": "d043-mitre-3", "title": "Map brute force and password spray to their tactics; explain the difference", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d037-mitre-2"], "completion": { "mode": "manual", "criteria": "Both mapped and explained." } }
+    ] },
+    { "day": 44, "title": "Logon CSV and triage", "tasks": [
+      { "id": "d044-py-logons", "title": "Script: read an exported Windows logon CSV and count 4625 per account", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d039-py-report"], "completion": { "mode": "manual", "criteria": "Counts match Event Viewer." } },
+      { "id": "d044-triage-3", "title": "Triage a password spray sample of 8 events", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d039-triage-2"], "completion": { "mode": "manual", "criteria": "8 verdicts with evidence." } }
+    ] },
+    { "day": 45, "title": "Tabletop and outline", "tasks": [
+      { "id": "d045-incident-tabletop", "title": "Run a tabletop: a lab account is brute-forced; write the containment steps", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d038-nist"], "completion": { "mode": "manual", "criteria": "4 containment steps in order." } },
+      { "id": "d045-writeup-draft", "title": "Draft the outline for write-up 4", "type": "writing", "track": "soc", "durationMinutes": 35, "dependsOn": ["d043-brute-detect"], "completion": { "mode": "manual", "criteria": "Outline with 5 headings." } }
+    ] },
+    { "day": 46, "title": "Lateral movement", "tasks": [
+      { "id": "d046-lateral-learn", "title": "Explain how logon types 3 and 10 appear during lateral movement", "type": "learn", "track": "soc", "durationMinutes": 35, "dependsOn": ["d009-logon-types"], "completion": { "mode": "manual", "criteria": "Both explained with one log example each." } },
+      { "id": "d046-review-attacks", "title": "Redo 5 weak attack to control pairs", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d040-sec-concepts"], "completion": { "mode": "manual", "criteria": "5 of 5." } }
+    ] },
+    { "day": 47, "title": "Second VM and checks", "tasks": [
+      { "id": "d047-lateral-lab", "title": "Log in to a second VM you own by SSH; find both sides in the logs", "type": "lab", "track": "net", "durationMinutes": 35, "dependsOn": ["d046-lateral-learn"], "completion": { "mode": "manual", "criteria": "Both logs show the login." } },
+      { "id": "d047-py-test", "title": "Add 2 assert checks to your scripts", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d044-py-logons"], "completion": { "mode": "manual", "criteria": "Both asserts pass." } }
+    ] },
+    { "day": 48, "title": "Write-up 4 and timed triage", "tasks": [
+      { "id": "d048-writeup-4", "title": "Write-up 4: brute force detection in your lab, for a defender", "type": "writing", "track": "soc", "durationMinutes": 60, "dependsOn": ["d043-brute-detect"], "tags": ["proof"], "completion": { "mode": "manual", "criteria": "Published, with evidence lines." } },
+      { "id": "d048-triage-timed", "title": "Timed triage: 3 alerts in 30 minutes", "type": "practice", "track": "soc", "durationMinutes": 60, "dependsOn": ["d044-triage-3"], "completion": { "mode": "manual", "criteria": "3 verdicts with evidence." } }
+    ] },
+    { "day": 49, "title": "Rest", "type": "rest", "notes": "Sunday is free. No new material." }
+  ],
+  "questions": [
+    { "id": "q-nist-phases", "type": "recall", "track": "soc", "prompt": "How many phases does NIST SP 800-61 list for incident handling?", "answer": { "accepted": ["4", "four"] }, "unlock": { "day": 38 } },
+    { "id": "q-grep-c", "type": "mcq", "track": "linux", "prompt": "What does grep -c print?", "answer": { "options": [{ "id": "a", "text": "The count of matching lines" }, { "id": "b", "text": "The names of matching files" }, { "id": "c", "text": "The line numbers of matches" }], "correct": ["a"] }, "unlock": { "day": 38 } },
+    { "id": "q-control-prev", "type": "mcq", "track": "soc", "prompt": "Which of these is a preventive control?", "answer": { "options": [{ "id": "a", "text": "SIEM alert rule" }, { "id": "b", "text": "Firewall block" }, { "id": "c", "text": "Log review" }], "correct": ["b"] }, "unlock": { "day": 40 } },
+    { "id": "q-logon-type-3", "type": "truefalse", "track": "soc", "prompt": "Logon type 3 is a network logon.", "answer": { "value": true }, "unlock": { "day": 46 } },
+    { "id": "q-attack-brute", "type": "flashcard", "track": "soc", "prompt": "Defender note: how would you spot brute force?", "answer": { "text": "Many 4625 events from one source in a short time, then perhaps one 4624." }, "unlock": { "day": 43 } },
+    { "id": "q-tactic-brute", "type": "recall", "track": "soc", "prompt": "Name the ATT&CK tactic for trying many passwords.", "answer": { "accepted": ["Credential Access"] }, "unlock": { "day": 43 } }
+  ]
+}

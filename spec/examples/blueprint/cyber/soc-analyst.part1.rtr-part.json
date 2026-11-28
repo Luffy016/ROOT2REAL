@@ -1,0 +1,60 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.soc-analyst", "version": "1.0.0" },
+  "part": { "index": 1, "title": "Days 9-21 and question bank" },
+  "days": [
+    { "day": 9, "title": "Windows event IDs", "tasks": [
+      { "id": "d009-win-ids", "title": "Learn 5 Windows event IDs: 4624, 4625, 4672, 4720, 1102", "type": "learn", "track": "soc", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "All 5 with one defender note each." } },
+      { "id": "d009-logon-types", "title": "Learn logon types 2, 3 and 10 with one example each", "type": "learn", "track": "soc", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "Name each type and one example." } }
+    ] },
+    { "day": 10, "title": "Linux logs", "tasks": [
+      { "id": "d010-linux-logs", "title": "Map 6 Linux log files to what they record", "type": "learn", "track": "linux", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "5 of 6 correct." } },
+      { "id": "d010-grep", "title": "Filter auth.log for failed logins with grep", "type": "lab", "track": "linux", "durationMinutes": 35, "dependsOn": ["d005-authlog"], "completion": { "mode": "manual", "criteria": "Count of failed logins matches your lab attempts." } }
+    ] },
+    { "day": 11, "title": "Windows test VM", "tasks": [
+      { "id": "d011-winvm", "title": "Set up a Windows test VM you are allowed to use and enable logon auditing", "type": "lab", "track": "soc", "durationMinutes": 45, "resources": ["res-own-vm"], "instructions": "Use only a Windows VM you own or are allowed to use. Enable logon auditing for success and failure in the audit policy.", "completion": { "mode": "manual", "criteria": "Logon events appear in the Security log." } },
+      { "id": "d011-triage-basics", "title": "Learn the 4 triage steps and apply them to one sample event", "type": "learn", "track": "soc", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "Each step written for the event." } }
+    ] },
+    { "day": 12, "title": "Generate and read logons", "tasks": [
+      { "id": "d012-generate-logons", "title": "Create 5 successful and 5 failed logons on your Windows VM", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d011-winvm"], "completion": { "mode": "manual", "criteria": "10 events found: 5 with 4624, 5 with 4625." } },
+      { "id": "d012-compare", "title": "Explain each of your 10 logon events in one line", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d009-win-ids"], "completion": { "mode": "manual", "criteria": "All 10 explained." } }
+    ] },
+    { "day": 13, "title": "Catch-up", "type": "buffer", "notes": "The app moves unfinished work here. Nothing left? Rest." },
+    { "day": 14, "title": "Rest", "type": "rest", "notes": "Sunday is free. No new material." },
+    { "day": 15, "title": "Attacks and CIA", "tasks": [
+      { "id": "d015-attacks-1", "title": "Write defender notes for brute force, password spray and SYN scan", "type": "learn", "track": "soc", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "Each note: detection source plus one prevention." } },
+      { "id": "d015-cia", "title": "Explain the CIA triad with one example per letter", "type": "learn", "track": "net", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "3 examples, no errors." } }
+    ] },
+    { "day": 16, "title": "Phishing and controls", "tasks": [
+      { "id": "d016-phishing", "title": "Explain phishing vs spear phishing with 2 examples each", "type": "learn", "track": "soc", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "Both explained without notes." } },
+      { "id": "d016-controls", "title": "Classify 8 controls as preventive or detective", "type": "practice", "track": "soc", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "7 of 8 correct; explain the wrong ones." } }
+    ] },
+    { "day": 17, "title": "Permissions drill and sudo", "tasks": [
+      { "id": "d017-chmod-drill", "title": "Solve 20 chmod and umask problems on paper", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d003-perms"], "completion": { "mode": "manual", "criteria": "18 of 20." } },
+      { "id": "d017-sudo", "title": "Run 2 sudo commands on your VM and find them in auth.log", "type": "lab", "track": "linux", "durationMinutes": 35, "dependsOn": ["d005-authlog"], "completion": { "mode": "manual", "criteria": "Both entries found and explained." } }
+    ] },
+    { "day": 18, "title": "Subnets and Windows ports", "tasks": [
+      { "id": "d018-subnet-4", "title": "Mixed subnet drill: 10 problems, /24 to /30", "type": "practice", "track": "net", "durationMinutes": 35, "dependsOn": ["d008-subnet-3"], "completion": { "mode": "manual", "criteria": "8 of 10." } },
+      { "id": "d018-win-ports", "title": "Learn Windows-facing ports 445, 3389, 135, 88, 389", "type": "learn", "track": "net", "durationMinutes": 35, "dependsOn": ["d002-ports"], "completion": { "mode": "manual", "criteria": "All 5 with service and risk." } }
+    ] },
+    { "day": 19, "title": "DNS capture", "tasks": [
+      { "id": "d019-capture-dns", "title": "Capture DNS queries with tcpdump while running dig", "type": "lab", "track": "net", "durationMinutes": 35, "dependsOn": ["d004-handshake"], "completion": { "mode": "manual", "criteria": "Query and answer visible in the capture." } },
+      { "id": "d019-logs-review", "title": "Explain 5 sample Linux log lines to a defender", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d010-linux-logs"], "completion": { "mode": "manual", "criteria": "5 lines explained." } }
+    ] },
+    { "day": 20, "title": "Triage your own logons", "tasks": [
+      { "id": "d020-triage-lab", "title": "Triage 5 logon events from your Windows VM and classify each", "type": "lab", "track": "soc", "durationMinutes": 60, "dependsOn": ["d012-generate-logons"], "completion": { "mode": "manual", "criteria": "Each classified with a one-line reason." } },
+      { "id": "d020-writeup-2", "title": "Write-up 2: Windows logon events and what a defender sees", "type": "writing", "track": "soc", "durationMinutes": 60, "dependsOn": ["d012-compare"], "tags": ["proof"], "completion": { "mode": "manual", "criteria": "400 to 600 words, published." } }
+    ] },
+    { "day": 21, "title": "Rest", "type": "rest", "notes": "Sunday is free. No new material." }
+  ],
+  "questions": [
+    { "id": "q-win-4625", "type": "recall", "track": "soc", "prompt": "Which Windows event ID is a failed logon?", "answer": { "accepted": ["4625"] }, "unlock": { "day": 9 } },
+    { "id": "q-win-4624", "type": "recall", "track": "soc", "prompt": "Which Windows event ID is a successful logon?", "answer": { "accepted": ["4624"] }, "unlock": { "day": 9 } },
+    { "id": "q-logon-type-10", "type": "recall", "track": "soc", "prompt": "Which logon type is RDP (remote interactive)?", "answer": { "accepted": ["10"], "match": "numeric" }, "unlock": { "day": 9 } },
+    { "id": "q-detect-spray", "type": "flashcard", "track": "soc", "prompt": "Defender note: how would you spot a password spray?", "answer": { "text": "Failed logons (4625) across many accounts from one source, with few tries per account." }, "unlock": { "day": 15 } },
+    { "id": "q-cia-c", "type": "recall", "track": "net", "prompt": "What does the C in CIA stand for?", "answer": { "accepted": ["Confidentiality"] }, "unlock": { "day": 15 } },
+    { "id": "q-control-detect", "type": "mcq", "track": "soc", "prompt": "Which of these is a detective control?", "answer": { "options": [{ "id": "a", "text": "Firewall block" }, { "id": "b", "text": "SIEM alert rule" }, { "id": "c", "text": "MFA prompt" }], "correct": ["b"] }, "unlock": { "day": 16 } },
+    { "id": "q-phish-spear", "type": "truefalse", "track": "soc", "prompt": "Spear phishing targets one person or organization using personal details.", "answer": { "value": true }, "unlock": { "day": 16 } }
+  ]
+}

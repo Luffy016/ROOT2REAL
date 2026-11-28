@@ -1,0 +1,42 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.everyday-german-2027", "version": "1.0.0" },
+  "part": { "index": 8, "title": "Days 106–116: admin deadline, final gate, finish line" },
+  "days": [
+    { "day": 106, "title": "Admin: check official sources", "tasks": [
+      { "id": "d106-admin-check", "title": "Check official sources for address registration and health insurance", "type": "admin", "track": "admin", "durationMinutes": 15, "resources": ["res-cheat-sheet"], "completion": { "mode": "manual", "criteria": "Written notes with source names; anything unconfirmed marked UNVERIFIED." } }
+    ] },
+    { "day": 107, "title": "Admin: list documents", "tasks": [
+      { "id": "d107-admin-docs", "title": "List the documents to bring and mark which you have", "type": "admin", "track": "admin", "durationMinutes": 15, "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "Passport or ID listed" }, { "id": "c2", "text": "Job contract listed" }, { "id": "c3", "text": "Every item marked have or missing" }] } }
+    ] },
+    { "day": 108, "title": "Admin: bank and phone", "tasks": [
+      { "id": "d108-admin-bank", "title": "Find out which bank and phone documents are needed (official sources)", "type": "admin", "track": "admin", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "Requirements written; anything unconfirmed marked UNVERIFIED." } }
+    ] },
+    { "day": 109, "title": "Admin deadline: 25 March", "tasks": [
+      { "id": "d109-admin-deadline", "title": "Finish all admin items from days 106–108 (7-day rule)", "type": "admin", "track": "admin", "durationMinutes": 15, "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "All admin notes from days 106–108 finished" }, { "id": "c2", "text": "Missing items listed with a next step" }] } }
+    ] },
+    { "day": 110, "title": "Final practice", "tasks": [
+      { "id": "d110-final-prep", "title": "Record one practice role-play and rate it", "type": "practice", "track": "speak", "durationMinutes": 15, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; rubric score written." } }
+    ] },
+    { "day": 111, "title": "Gate 4: finish line", "type": "assessment", "tasks": [
+      { "id": "d111-gate-4", "title": "Gate 4: four recorded role-plays (the finish line)", "type": "assessment", "track": "speak", "durationMinutes": 60, "tags": ["gate"], "instructions": "No notes. Record each role-play and rate it on the 0–3 rubric: understood, words, flow. 1) Shop. 2) Doctor. 3) Landlord. 4) Office appointment.", "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "Shop role-play scored 2 of 3 or better" }, { "id": "c2", "text": "Doctor role-play scored 2 of 3 or better" }, { "id": "c3", "text": "Landlord role-play scored 2 of 3 or better" }, { "id": "c4", "text": "Office appointment role-play scored 2 of 3 or better" }, { "id": "c5", "text": "All four recordings saved" }] } }
+    ] },
+    { "day": 112, "title": "Rest", "type": "rest", "notes": "No tasks. Optional: weekly review (routine)." },
+    { "day": 113, "title": "Catch-up", "type": "buffer", "notes": "Unfinished work lands here. Nothing left? Rest." },
+    { "day": 114, "title": "Review the cheat sheet", "tasks": [
+      { "id": "d114-review", "title": "Read the cheat sheet aloud, marking the three ★★★ items you still miss", "type": "review", "track": "recall", "durationMinutes": 15, "resources": ["res-cheat-sheet"], "completion": { "mode": "manual", "criteria": "Three missed items written down and said aloud." } }
+    ] },
+    { "day": 115, "title": "Light review", "tasks": [
+      { "id": "d115-light", "title": "Redo the gate 4 role-play you rated lowest", "type": "practice", "track": "speak", "durationMinutes": 15, "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; score higher than gate 4." } }
+    ] },
+    { "day": 116, "title": "Finish line day", "tasks": [
+      { "id": "d116-finish", "title": "Reread your finish line and check all four gate recordings are saved", "type": "review", "track": "recall", "durationMinutes": 15, "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "Finish line read aloud" }, { "id": "c2", "text": "Four gate recordings saved" }] } }
+    ] }
+  ],
+  "questions": [
+    { "id": "q-de-termin", "type": "recall", "track": "vocab", "prompt": "What does 'der Termin' mean?", "answer": { "accepted": ["appointment", "the appointment"] }, "unlock": { "day": 11 } },
+    { "id": "q-de-entschuldigung", "type": "recall", "track": "speak", "prompt": "How do you say 'Excuse me, I have a question' in German?", "answer": { "accepted": ["Entschuldigung, ich habe eine Frage", "Entschuldigung ich habe eine Frage"] }, "unlock": { "day": 22 } },
+    { "id": "q-de-zahlen-mehr", "type": "mcq", "track": "vocab", "prompt": "Which word means 'bill / invoice'?", "answer": { "options": [{ "id": "a", "text": "Rechnung" }, { "id": "b", "text": "Quittung" }, { "id": "c", "text": "Kaution" }], "correct": ["a"] }, "unlock": { "day": 90 } }
+  ]
+}

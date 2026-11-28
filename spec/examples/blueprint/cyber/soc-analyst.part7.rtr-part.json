@@ -1,0 +1,63 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.soc-analyst", "version": "1.0.0" },
+  "part": { "index": 7, "title": "Days 92-105 and question bank" },
+  "days": [
+    { "day": 92, "title": "Applications and triage", "tasks": [
+      { "id": "d092-apply-6", "title": "Send 2 applications and log them", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d088-apply-5"], "completion": { "mode": "manual", "criteria": "2 sent and logged." } },
+      { "id": "d092-triage-11", "title": "Triage 4 alerts and write the verdicts", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d085-triage-10"], "completion": { "mode": "manual", "criteria": "4 verdicts with evidence." } }
+    ] },
+    { "day": 93, "title": "Weak spots and CV polish", "tasks": [
+      { "id": "d093-revise-weak", "title": "Revise your 10 weakest flashcards", "type": "review", "track": "soc", "durationMinutes": 35, "dependsOn": ["d075-review-ids"], "completion": { "mode": "manual", "criteria": "10 redone correctly." } },
+      { "id": "d093-cv-polish", "title": "Cut the CV to one page; keep only true statements", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d089-cv-match2"], "completion": { "mode": "manual", "criteria": "One page." } }
+    ] },
+    { "day": 94, "title": "Mock triage and recall", "tasks": [
+      { "id": "d094-mock-triage", "title": "Timed triage: 4 alerts in 40 minutes", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d090-mock-gate3"], "completion": { "mode": "manual", "criteria": "3 of 4 correct." } },
+      { "id": "d094-recall-sweep", "title": "Recall sweep: 20 mixed cards without notes", "type": "review", "track": "net", "durationMinutes": 35, "dependsOn": ["d093-revise-weak"], "completion": { "mode": "manual", "criteria": "18 of 20." } }
+    ] },
+    { "day": 95, "title": "Write-up review and applications", "tasks": [
+      { "id": "d095-writeup-review", "title": "Review all 7 write-ups and fix one weak point in each", "type": "review", "track": "soc", "durationMinutes": 35, "dependsOn": ["d087-writeup-final"], "completion": { "mode": "manual", "criteria": "7 fixes made." } },
+      { "id": "d095-apply-7", "title": "Send 2 applications and log them", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d092-apply-6"], "completion": { "mode": "manual", "criteria": "2 sent and logged." } }
+    ] },
+    { "day": 96, "title": "Interview bank and lab check", "tasks": [
+      { "id": "d096-interview-final", "title": "Final interview answer bank: 8 answers in STAR form", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d087-interview-practice"], "completion": { "mode": "manual", "criteria": "8 answers written." } },
+      { "id": "d096-lab-check", "title": "Re-run the final lab checklist on a fresh snapshot", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d086-final-lab"], "completion": { "mode": "manual", "criteria": "Checklist passes on the snapshot." } }
+    ] },
+    { "day": 97, "title": "Catch-up", "type": "buffer", "notes": "The app moves unfinished work here. Nothing left? Rest." },
+    { "day": 98, "title": "Rest", "type": "rest", "notes": "Sunday is free. No new material." },
+    { "day": 99, "title": "Applications and triage", "tasks": [
+      { "id": "d099-apply-8", "title": "Send 2 applications and log them", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d095-apply-7"], "completion": { "mode": "manual", "criteria": "2 sent and logged." } },
+      { "id": "d099-triage-12", "title": "Triage 4 alerts and write the verdicts", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d094-mock-triage"], "completion": { "mode": "manual", "criteria": "4 verdicts with evidence." } }
+    ] },
+    { "day": 100, "title": "CV check and script check", "tasks": [
+      { "id": "d100-cv-final-check", "title": "Check the CV against the 5 postings again; record the match percent", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d093-cv-polish"], "completion": { "mode": "manual", "criteria": "Match percent recorded; gaps listed honestly." } },
+      { "id": "d100-scripting-check", "title": "Run your final script against a new sample and check it", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d089-scripting-polish"], "completion": { "mode": "manual", "criteria": "Checks pass." } }
+    ] },
+    { "day": 101, "title": "Full mock and recall", "tasks": [
+      { "id": "d101-mock-gate3-full", "title": "Full mock: one alert triage with a short write-up", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d094-mock-triage"], "completion": { "mode": "manual", "criteria": "Verdict, evidence and write-up." } },
+      { "id": "d101-recall-sweep", "title": "Quiz: 20 mixed items from weeks 1 to 14", "type": "quiz", "track": "soc", "durationMinutes": 35, "completion": { "mode": "manual", "criteria": "18 of 20." } }
+    ] },
+    { "day": 102, "title": "Applications and write-up fixes", "tasks": [
+      { "id": "d102-apply-9", "title": "Send 2 applications and log them", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d099-apply-8"], "completion": { "mode": "manual", "criteria": "2 sent and logged." } },
+      { "id": "d102-revise-writeups", "title": "Apply the write-up review fixes to 3 write-ups", "type": "writing", "track": "soc", "durationMinutes": 35, "dependsOn": ["d095-writeup-review"], "completion": { "mode": "manual", "criteria": "3 write-ups updated." } }
+    ] },
+    { "day": 103, "title": "Lab gap and interview mock", "tasks": [
+      { "id": "d103-lab-gap", "title": "Close the weakest step from the full mock", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d101-mock-gate3-full"], "completion": { "mode": "manual", "criteria": "Step passes on a second try." } },
+      { "id": "d103-interview-mock", "title": "Mock interview: 3 questions, recorded", "type": "practice", "track": "career", "durationMinutes": 35, "dependsOn": ["d096-interview-final"], "completion": { "mode": "manual", "criteria": "3 answers recorded." } }
+    ] },
+    { "day": 104, "title": "Portfolio freeze and final mock", "tasks": [
+      { "id": "d104-final-portfolio", "title": "Freeze the portfolio: 7 write-ups and the CV", "type": "admin", "track": "career", "durationMinutes": 60, "dependsOn": ["d090-portfolio-update"], "completion": { "mode": "manual", "criteria": "Portfolio frozen; links checked." } },
+      { "id": "d104-final-mock", "title": "Final mock triage: 3 alerts in 45 minutes", "type": "practice", "track": "soc", "durationMinutes": 60, "dependsOn": ["d101-mock-gate3-full"], "completion": { "mode": "manual", "criteria": "3 verdicts with evidence." } }
+    ] },
+    { "day": 105, "title": "Rest", "type": "rest", "notes": "Sunday is free. Gate 3 is on Saturday 27 March." }
+  ],
+  "questions": [
+    { "id": "q-cv-70", "type": "recall", "track": "career", "prompt": "What CV match percentage is the target?", "answer": { "accepted": ["70", "70%"] }, "unlock": { "day": 92 } },
+    { "id": "q-spear-target", "type": "mcq", "track": "soc", "prompt": "Which of these is spear phishing?", "answer": { "options": [{ "id": "a", "text": "Mass email to many people" }, { "id": "b", "text": "Targeted email using personal details" }, { "id": "c", "text": "Random voice calls" }], "correct": ["b"] }, "unlock": { "day": 96 } },
+    { "id": "q-auth-failed", "type": "truefalse", "track": "linux", "prompt": "A failed SSH password login writes a line containing 'Failed password'.", "answer": { "value": true }, "unlock": { "day": 96 } },
+    { "id": "q-1102", "type": "recall", "track": "soc", "prompt": "Which event ID records that the audit log was cleared?", "answer": { "accepted": ["1102"] }, "unlock": { "day": 98 } },
+    { "id": "q-triage-first", "type": "flashcard", "track": "soc", "prompt": "What do you check first in triage?", "answer": { "text": "The raw event, before you read any summary or alert text." }, "unlock": { "day": 100 } },
+    { "id": "q-star-s", "type": "flashcard", "track": "career", "prompt": "What does STAR stand for?", "answer": { "text": "Situation, Task, Action, Result." }, "unlock": { "day": 103 } }
+  ]
+}

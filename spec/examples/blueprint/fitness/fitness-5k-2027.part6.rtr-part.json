@@ -1,0 +1,23 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.fitness-5k-2027", "version": "1.0.0" },
+  "part": { "index": 6, "title": "Days 78-84" },
+  "days": [
+    { "day": 78, "title": "Taper: easy run", "tasks": [
+      { "id": "d078-run", "title": "Run 30 min easy (talk test)", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 30 min at talk-test pace. Warm-down 5 min walk.", "completion": { "mode": "manual", "criteria": "30 min run without walking; knee rule met" } }
+    ] },
+    { "day": 80, "title": "Timed 5 km trial", "tasks": [
+      { "id": "d080-5k-trial", "title": "Timed 5 km trial on your loop (proof, not a gate)", "type": "practice", "track": "run", "durationMinutes": 45, "tags": ["proof"], "instructions": "Warm-up 5 min walk. Run 5 km on the flat loop, timed. Record time, walk breaks and knee rule.", "completion": { "mode": "manual", "criteria": "5 km timed; time and knee rule logged" } }
+    ] },
+    { "day": 81, "title": "Rest", "type": "rest", "tasks": [
+      { "id": "d081-walk", "title": "Optional: 30-minute walk, no running", "type": "habit", "track": "recovery", "durationMinutes": 30, "priority": "optional" }
+    ] },
+    { "day": 83, "title": "Taper: easy run", "tasks": [
+      { "id": "d083-run", "title": "Run 20 min easy (taper)", "type": "practice", "track": "run", "durationMinutes": 30, "instructions": "Warm-up 5 min walk. Run 20 min at talk-test pace. Warm-down 5 min walk.", "completion": { "mode": "manual", "criteria": "20 min run done; knee rule met" } }
+    ] },
+    { "day": 84, "title": "Gate 3: race day 5 km", "type": "assessment", "notes": "Final gate: race day. No new material.", "tasks": [
+      { "id": "d084-gate-3", "title": "Gate 3: 5 km race", "type": "assessment", "track": "run", "durationMinutes": 60, "tags": ["gate"], "instructions": "Warm-up 5 min walk. Race 5 km. Start slower than goal pace for the first km. Stop at sharp pain, chest pain or dizziness.", "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "5 km completed without walking" }, { "id": "c2", "text": "Time 30:00 or under" }, { "id": "c3", "text": "No stop rule triggered" }] } }
+    ] }
+  ]
+}

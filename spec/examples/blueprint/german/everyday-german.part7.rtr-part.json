@@ -1,0 +1,51 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.everyday-german-2027", "version": "1.0.0" },
+  "part": { "index": 7, "title": "Days 92–105: bills, repairs, mock role-plays" },
+  "days": [
+    { "day": 92, "title": "Bills", "tasks": [
+      { "id": "d092-bills", "title": "Write 5 sentences about a bill: Die Rechnung ist falsch", "type": "practice", "track": "admin", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 sentences, correct meaning and form." } }
+    ] },
+    { "day": 93, "title": "Paying a bill", "tasks": [
+      { "id": "d093-pay-bill", "title": "Say 4 payment phrases: Ich möchte die Rechnung bezahlen", "type": "practice", "track": "admin", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "4 phrases said aloud." } }
+    ] },
+    { "day": 94, "title": "Email to the landlord", "tasks": [
+      { "id": "d094-email", "title": "Write a 5-line email to a landlord about a repair", "type": "writing", "track": "admin", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 lines, greeting and closing correct, no dictionary." } }
+    ] },
+    { "day": 95, "title": "Repair visit", "tasks": [
+      { "id": "d095-tradesman", "title": "Say 5 repair-visit phrases: Wann kommen Sie? Ich bin ab acht Uhr da.", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 phrases said aloud." } }
+    ] },
+    { "day": 96, "title": "Listening: repair call", "tasks": [
+      { "id": "d096-repair-listen", "title": "Listen to a repair call; write the day and the time", "type": "practice", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "Day and time written correctly." } }
+    ] },
+    { "day": 97, "title": "Second landlord role-play", "tasks": [
+      { "id": "d097-landlord-role2", "title": "Repair role-play: explain the problem, agree a time", "type": "practice", "track": "admin", "durationMinutes": 40, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; problem and time agreed." } },
+      { "id": "d097-email-check", "title": "Check your repair email for 3 errors and fix them", "type": "review", "track": "admin", "durationMinutes": 20, "completion": { "mode": "manual", "criteria": "3 errors fixed." } }
+    ] },
+    { "day": 98, "title": "Rest", "type": "rest", "notes": "No tasks. Optional: weekly review (routine)." },
+    { "day": 99, "title": "Catch-up", "type": "buffer", "notes": "Unfinished work lands here. Nothing left? Rest." },
+    { "day": 100, "title": "Mock: shopping", "tasks": [
+      { "id": "d100-mock-shop", "title": "Mock shopping role-play, recorded and rated", "type": "practice", "track": "speak", "durationMinutes": 15, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; rubric score written." } }
+    ] },
+    { "day": 101, "title": "Mock: doctor", "tasks": [
+      { "id": "d101-mock-doc", "title": "Mock doctor role-play, recorded and rated", "type": "practice", "track": "speak", "durationMinutes": 15, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; rubric score written." } }
+    ] },
+    { "day": 102, "title": "Mock: office", "tasks": [
+      { "id": "d102-mock-office", "title": "Mock office appointment role-play, recorded and rated", "type": "practice", "track": "speak", "durationMinutes": 15, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; rubric score written." } }
+    ] },
+    { "day": 103, "title": "Mock: landlord", "tasks": [
+      { "id": "d103-mock-landlord", "title": "Mock landlord role-play, recorded and rated", "type": "practice", "track": "admin", "durationMinutes": 15, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; rubric score written." } }
+    ] },
+    { "day": 104, "title": "Full mock", "tasks": [
+      { "id": "d104-mock-full", "title": "Full mock: all four role-plays in order", "type": "practice", "track": "speak", "durationMinutes": 40, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "All four recorded in one session." } },
+      { "id": "d104-weak", "title": "Redo your weakest role-play once more", "type": "practice", "track": "speak", "durationMinutes": 20, "completion": { "mode": "manual", "criteria": "Recording saved; score higher than the mock." } }
+    ] },
+    { "day": 105, "title": "Rest", "type": "rest", "notes": "No tasks. Optional: weekly review (routine)." }
+  ],
+  "questions": [
+    { "id": "q-de-kaution", "type": "recall", "track": "admin", "prompt": "What does 'die Kaution' mean?", "answer": { "accepted": ["deposit", "the deposit"] }, "unlock": { "day": 86 } },
+    { "id": "q-de-heizung", "type": "cloze", "track": "admin", "prompt": "Die Heizung ist {{1}}.", "answer": { "blanks": { "1": { "accepted": ["kaputt"] } } }, "unlock": { "day": 88 } },
+    { "id": "q-de-landlord-note", "type": "flashcard", "track": "admin", "prompt": "Write one sentence asking a landlord to repair the heating.", "answer": { "text": "Können Sie bitte die Heizung reparieren? (Example model answer: Können Sie bitte die Heizung reparieren?)" }, "unlock": { "day": 88 } }
+  ]
+}

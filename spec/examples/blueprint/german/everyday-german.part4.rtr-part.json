@@ -1,0 +1,50 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.everyday-german-2027", "version": "1.0.0" },
+  "part": { "index": 4, "title": "Days 50–63: Perfekt, gate 2, shopping" },
+  "days": [
+    { "day": 50, "title": "Perfekt with haben", "tasks": [
+      { "id": "d050-perf-haben", "title": "Write 5 Perfekt sentences with habe: Gestern habe ich Brot gekauft", "type": "practice", "track": "grammar", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 sentences, habe and participle correct in all 5." } }
+    ] },
+    { "day": 51, "title": "Past talk with haben", "tasks": [
+      { "id": "d051-perf-haben2", "title": "Say 5 past sentences: Gestern habe ich…", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 sentences said aloud, verb in the right place." } }
+    ] },
+    { "day": 52, "title": "Participles ge-", "tasks": [
+      { "id": "d052-partizip", "title": "Form 10 participles: kaufen → gekauft, machen → gemacht", "type": "learn", "track": "grammar", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "10 of 10 correct, no notes." } }
+    ] },
+    { "day": 53, "title": "Perfekt with sein", "tasks": [
+      { "id": "d053-perf-sein", "title": "Write 5 sentences with bin: Ich bin nach Hause gegangen", "type": "practice", "track": "grammar", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 sentences, bin and participle correct in all 5." } }
+    ] },
+    { "day": 54, "title": "Listening to the past", "tasks": [
+      { "id": "d054-perf-listen", "title": "Listen to a short past-tense story; write 3 past events", "type": "practice", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "3 events written, each with the right auxiliary." } }
+    ] },
+    { "day": 55, "title": "Gate 2: cases and Perfekt", "type": "assessment", "tasks": [
+      { "id": "d055-gate-2", "title": "Gate 2: cases, Perfekt and a shop role-play", "type": "assessment", "track": "grammar", "durationMinutes": 60, "tags": ["gate"], "instructions": "No notes. 1) Ten case sentences (den, einen, mir, zum). 2) Six Perfekt forms. 3) A 1-minute shop role-play, recorded and rated on the 0–3 rubric.", "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "8 of 10 case sentences correct" }, { "id": "c2", "text": "5 of 6 Perfekt forms correct" }, { "id": "c3", "text": "Shop role-play scored 2 of 3 or better" }, { "id": "c4", "text": "Recording saved" }] } }
+    ] },
+    { "day": 56, "title": "Rest", "type": "rest", "notes": "Phase 3 starts tomorrow. No tasks. Optional: weekly review (routine)." },
+    { "day": 57, "title": "Catch-up", "type": "buffer", "notes": "Unfinished work lands here. Nothing left? Rest." },
+    { "day": 58, "title": "Shop vocabulary", "tasks": [
+      { "id": "d058-shop-vocab", "title": "Learn 15 shop words: Brot, Milch, Kasse, Tüte, Quittung", "type": "learn", "track": "vocab", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "15 of 15 with meanings, no notes." } }
+    ] },
+    { "day": 59, "title": "Shop phrases", "tasks": [
+      { "id": "d059-shop-phr", "title": "Say 5 shop phrases: Haben Sie…? Ich nehme das.", "type": "practice", "track": "speak", "durationMinutes": 15, "resources": ["res-cheat-sheet"], "completion": { "mode": "manual", "criteria": "5 phrases said aloud." } }
+    ] },
+    { "day": 60, "title": "Paying", "tasks": [
+      { "id": "d060-pay", "title": "Say 4 payment phrases: Ich zahle mit Karte. Die Quittung, bitte.", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "4 phrases said aloud, correct meaning." } }
+    ] },
+    { "day": 61, "title": "Listening: a shop", "tasks": [
+      { "id": "d061-shop-listen", "title": "Listen to a shop dialogue; write the total and the payment method", "type": "practice", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "Total and payment method written correctly." } }
+    ] },
+    { "day": 62, "title": "Shop role-play", "tasks": [
+      { "id": "d062-shop-role", "title": "Shop role-play three times, recording the third", "type": "practice", "track": "speak", "durationMinutes": 40, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Third recording saved and rated." } },
+      { "id": "d062-shop-review", "title": "Write down 3 errors from the role-play and fix them", "type": "review", "track": "speak", "durationMinutes": 20, "completion": { "mode": "manual", "criteria": "3 errors written with the correct form." } }
+    ] },
+    { "day": 63, "title": "Rest", "type": "rest", "notes": "No tasks. Optional: weekly review (routine)." }
+  ],
+  "questions": [
+    { "id": "q-de-perf-habe", "type": "cloze", "track": "grammar", "prompt": "Gestern {{1}} ich Brot gekauft.", "answer": { "blanks": { "1": { "accepted": ["habe"] } } }, "unlock": { "day": 50 } },
+    { "id": "q-de-partizip-kaufen", "type": "recall", "track": "grammar", "prompt": "Past participle of 'kaufen'?", "answer": { "accepted": ["gekauft"] }, "unlock": { "day": 52 } },
+    { "id": "q-de-gegangen", "type": "cloze", "track": "grammar", "prompt": "Ich bin nach Hause {{1}}.", "answer": { "blanks": { "1": { "accepted": ["gegangen"] } } }, "unlock": { "day": 53 } }
+  ]
+}

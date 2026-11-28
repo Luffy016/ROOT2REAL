@@ -1,0 +1,36 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.fitness-5k-2027", "version": "1.0.0" },
+  "part": { "index": 4, "title": "Days 50-63" },
+  "days": [
+    { "day": 50, "title": "Build", "tasks": [
+      { "id": "d050-run-walk", "title": "Run 25 min / walk 1 min x 1", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 25 min easy, walk 1 min. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "Run finished; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 52, "title": "Build", "tasks": [
+      { "id": "d052-run-walk", "title": "Run 25 min / walk 1 min x 1", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 25 min easy, walk 1 min. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "Run finished; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 53, "title": "Rest", "type": "rest", "tasks": [
+      { "id": "d053-walk", "title": "Optional: 30-minute walk, no running", "type": "habit", "track": "recovery", "durationMinutes": 30, "priority": "optional" }
+    ] },
+    { "day": 55, "title": "Build", "tasks": [
+      { "id": "d055-run-walk", "title": "Run 25 min / walk 1 min x 1", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 25 min easy, walk 1 min. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "Run finished; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 56, "title": "Gate 2: 5 km test", "type": "assessment", "notes": "Phase 2 gate. No new material.", "tasks": [
+      { "id": "d056-gate-2", "title": "Gate 2: 5 km test", "type": "assessment", "track": "run", "durationMinutes": 50, "tags": ["gate"], "instructions": "Warm-up 5 min walk. Run 5 km on the flat loop with at most 1 walk break. Stop at sharp pain, chest pain or dizziness.", "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "5 km completed" }, { "id": "c2", "text": "At most 1 walk break" }, { "id": "c3", "text": "Time 36:00 or under" }, { "id": "c4", "text": "Knee rule met" }] } }
+    ] },
+    { "day": 57, "title": "Continuous 30", "tasks": [
+      { "id": "d057-run", "title": "Run 30 min continuous", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 30 min at talk-test pace. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "30 min run without walking; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 59, "title": "Continuous 30", "tasks": [
+      { "id": "d059-run", "title": "Run 30 min continuous", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 30 min at talk-test pace. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "30 min run without walking; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 60, "title": "Rest", "type": "rest", "tasks": [
+      { "id": "d060-walk", "title": "Optional: 30-minute walk, no running", "type": "habit", "track": "recovery", "durationMinutes": 30, "priority": "optional" }
+    ] },
+    { "day": 62, "title": "Continuous 30", "tasks": [
+      { "id": "d062-run", "title": "Run 30 min continuous", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 30 min at talk-test pace. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "30 min run without walking; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 63, "title": "Week review", "type": "review", "notes": "No new material. Log the week; check the knee rule." }
+  ]
+}

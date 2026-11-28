@@ -1,0 +1,58 @@
+{
+  "rtr": "1.0",
+  "kind": "roadmap",
+  "roadmap": {
+    "id": "org.example.fitness-5k-2027",
+    "version": "1.0.0",
+    "title": "Run a 5K without stopping by 28 Feb 2027",
+    "subtitle": "12 weeks, 3 castles",
+    "description": "Finish line: run 5 km without stopping by 28 Feb 2027, shown by a timed 5 km run; target under 30:00. External, not guaranteed: race conditions and result.",
+    "authors": [{ "name": "Made with the ROOT//TO//REAL Blueprint" }],
+    "language": "en",
+    "subject": "fitness",
+    "tags": ["fitness", "running", "5k"],
+    "durationDays": 84,
+    "goals": ["Run 5 km without stopping by 28 Feb 2027", "Pass gates on days 28, 56 and 84", "Finish under 30:00 as target"],
+    "level": { "from": "2.5 km run-walk in 20 min", "to": "5 km without stopping" },
+    "createdAt": "2026-11-28"
+  },
+  "package": { "parts": 6 },
+  "settings": {
+    "profile": { "startingLevel": "Baseline: 20-min run/walk (1/1) 2.5 km, effort 7/10; knee 1/10 during, 2/10 evening", "dailyMinutes": 40, "startDate": "2026-12-07", "dayStartsAt": "04:00" },
+    "schedule": { "mode": "calendar", "maxPauseDays": 14 },
+    "dayCompletion": { "rule": "allRequired" },
+    "missedDay": { "carryForward": "required", "maxCarriedTasks": 2, "maxCarriedMinutes": 60, "carryExpiresAfterDays": 3, "backlog": true },
+    "missedGate": { "repeatDays": 5, "maxRepeats": 2 },
+    "scoring": { "levelTitles": ["Starter", "Jogger", "Runner", "Pacer", "Finisher"] }
+  },
+  "tracks": [
+    { "id": "run", "title": "Running", "color": "#4FC3F7" },
+    { "id": "strength", "title": "Strength", "color": "#FFB74D" },
+    { "id": "recovery", "title": "Recovery and walking", "color": "#AED581" }
+  ],
+  "phases": [
+    { "id": "p1-build", "title": "Build the run-walk", "fromDay": 1, "toDay": 28 },
+    { "id": "p2-continuous", "title": "Continuous 30 minutes", "fromDay": 29, "toDay": 56 },
+    { "id": "p3-race", "title": "Race ready: 5 km", "fromDay": 57, "toDay": 84 }
+  ],
+  "routines": [
+    { "id": "strength-tue", "title": "Strength: squats, step-ups, calf raises, glute bridges (2 sets of 10)", "type": "practice", "track": "strength", "durationMinutes": 20, "completion": { "mode": "manual", "criteria": "2 sets of 10 of each exercise done" }, "schedule": { "fromDay": 2, "every": 7 } },
+    { "id": "strength-fri", "title": "Strength: squats, step-ups, calf raises, glute bridges (2 sets of 10)", "type": "practice", "track": "strength", "durationMinutes": 20, "completion": { "mode": "manual", "criteria": "2 sets of 10 of each exercise done" }, "schedule": { "fromDay": 5, "every": 7 } },
+    { "id": "weekly-review", "title": "Weekly review", "type": "review", "durationMinutes": 15, "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "Log this week: distances, effort, knee rule" }, { "id": "c2", "text": "Write 3 lines: what worked, what didn't, next week's focus" }] }, "schedule": { "fromDay": 7, "every": 7, "exceptDays": [14, 28, 42, 56, 70, 84] } }
+  ],
+  "days": [
+    { "day": 1, "title": "Start: first run-walk", "tasks": [
+      { "id": "d001-run-walk", "title": "Run 1 min / walk 2 min x 8", "type": "practice", "track": "run", "durationMinutes": 35, "instructions": "Warm-up 5 min walk. Run 1 min easy, walk 2 min, repeat 8 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 8 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 3, "title": "Run-walk", "tasks": [
+      { "id": "d003-run-walk", "title": "Run 1 min / walk 2 min x 8", "type": "practice", "track": "run", "durationMinutes": 35, "instructions": "Warm-up 5 min walk. Run 1 min easy, walk 2 min, repeat 8 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 8 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 4, "title": "Rest", "type": "rest", "tasks": [
+      { "id": "d004-walk", "title": "Optional: 30-minute walk, no running", "type": "habit", "track": "recovery", "durationMinutes": 30, "priority": "optional" }
+    ] },
+    { "day": 6, "title": "Run-walk", "tasks": [
+      { "id": "d006-run-walk", "title": "Run 1 min / walk 2 min x 8", "type": "practice", "track": "run", "durationMinutes": 35, "instructions": "Warm-up 5 min walk. Run 1 min easy, walk 2 min, repeat 8 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 8 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 7, "title": "Week 1 review", "type": "review", "notes": "No new run. Log the week; check the knee rule." }
+  ]
+}

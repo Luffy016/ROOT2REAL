@@ -1,0 +1,34 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.fitness-5k-2027", "version": "1.0.0" },
+  "part": { "index": 3, "title": "Days 36-49" },
+  "days": [
+    { "day": 36, "title": "Build", "tasks": [
+      { "id": "d036-run-walk", "title": "Run 10 min / walk 1 min x 3", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 10 min easy, walk 1 min, repeat 3 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 3 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 38, "title": "Build", "tasks": [
+      { "id": "d038-run-walk", "title": "Run 10 min / walk 1 min x 3", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 10 min easy, walk 1 min, repeat 3 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 3 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 39, "title": "Rest", "type": "rest", "tasks": [
+      { "id": "d039-walk", "title": "Optional: 30-minute walk, no running", "type": "habit", "track": "recovery", "durationMinutes": 30, "priority": "optional" }
+    ] },
+    { "day": 41, "title": "Build", "tasks": [
+      { "id": "d041-run-walk", "title": "Run 10 min / walk 1 min x 3", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 10 min easy, walk 1 min, repeat 3 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 3 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 42, "title": "Buffer", "type": "buffer", "notes": "Catch up unfinished work. Nothing left? Walk 30 min." },
+    { "day": 43, "title": "Build", "tasks": [
+      { "id": "d043-run-walk", "title": "Run 15 min / walk 1 min x 2", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 15 min easy, walk 1 min, repeat 2 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "Both rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 45, "title": "Build", "tasks": [
+      { "id": "d045-run-walk", "title": "Run 15 min / walk 1 min x 2", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 15 min easy, walk 1 min, repeat 2 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "Both rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 46, "title": "Rest", "type": "rest", "tasks": [
+      { "id": "d046-walk", "title": "Optional: 30-minute walk, no running", "type": "habit", "track": "recovery", "durationMinutes": 30, "priority": "optional" }
+    ] },
+    { "day": 48, "title": "Build", "tasks": [
+      { "id": "d048-run-walk", "title": "Run 15 min / walk 1 min x 2", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 15 min easy, walk 1 min, repeat 2 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "Both rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 49, "title": "Week review", "type": "review", "notes": "No new material. Log the week; check the knee rule." }
+  ]
+}

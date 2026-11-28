@@ -1,0 +1,51 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.everyday-german-2027", "version": "1.0.0" },
+  "part": { "index": 1, "title": "Days 8–21: days, times, verbs" },
+  "days": [
+    { "day": 8, "title": "Days of the week", "tasks": [
+      { "id": "d008-days", "title": "Say the 7 days of the week and 3 dates", "type": "learn", "track": "vocab", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "All 7 days in order, no notes." } }
+    ] },
+    { "day": 9, "title": "Telling the time", "tasks": [
+      { "id": "d009-time", "title": "Say 6 times: Wie spät ist es? Es ist halb zehn", "type": "practice", "track": "vocab", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "6 of 6 times understood by a listener." } }
+    ] },
+    { "day": 10, "title": "Prices", "tasks": [
+      { "id": "d010-prices", "title": "Ask the price of 5 items: Wie viel kostet das?", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 questions and 5 answers said aloud." } }
+    ] },
+    { "day": 11, "title": "Booking a time", "tasks": [
+      { "id": "d011-appt", "title": "Say 3 appointment times: Ich habe am Montag um zehn Uhr Zeit", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "3 sentences with day and time, no notes." } }
+    ] },
+    { "day": 12, "title": "Listening: numbers", "tasks": [
+      { "id": "d012-listen-nums", "title": "Listen to a numbers audio; write a phone number and a price", "type": "practice", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "Phone number and price written correctly." } }
+    ] },
+    { "day": 13, "title": "Phone booking", "tasks": [
+      { "id": "d013-speak-phone", "title": "Phone role-play: book a doctor's appointment", "type": "practice", "track": "speak", "durationMinutes": 40, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; the appointment day and time are stated clearly." } },
+      { "id": "d013-redo-hard", "title": "Redo the 3 hardest phrases from days 1–12", "type": "review", "track": "recall", "durationMinutes": 20, "completion": { "mode": "manual", "criteria": "3 phrases said correctly twice." } }
+    ] },
+    { "day": 14, "title": "Rest", "type": "rest", "notes": "No tasks. Optional: weekly review (routine)." },
+    { "day": 15, "title": "Catch-up", "type": "buffer", "notes": "Unfinished work from the last 2 weeks lands here. Nothing left? Rest." },
+    { "day": 16, "title": "Verbs: wohnen, arbeiten, kommen", "tasks": [
+      { "id": "d016-verbs", "title": "Conjugate wohnen, arbeiten, kommen in ich, du and Sie forms", "type": "learn", "track": "grammar", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "9 forms written, 8 or more correct." } }
+    ] },
+    { "day": 17, "title": "The polite form Sie", "tasks": [
+      { "id": "d017-sie", "title": "Write 5 polite questions with Sie: Können Sie…?", "type": "practice", "track": "grammar", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 questions, Sie-form correct in all 5." } }
+    ] },
+    { "day": 18, "title": "Requests with können and möchten", "tasks": [
+      { "id": "d018-konnen", "title": "Say 5 requests with können or möchten", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 requests said aloud, verb in position 2 each time." } }
+    ] },
+    { "day": 19, "title": "Listening: a shop", "tasks": [
+      { "id": "d019-listen-shop", "title": "Listen to a shop dialogue twice; list 4 items and 1 price", "type": "practice", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "4 items and 1 price written." } }
+    ] },
+    { "day": 20, "title": "Small talk basics", "tasks": [
+      { "id": "d020-small", "title": "Ask a colleague 5 small-talk questions aloud", "type": "practice", "track": "speak", "durationMinutes": 40, "completion": { "mode": "manual", "criteria": "5 questions said aloud, including Wie geht's?" } },
+      { "id": "d020-cheat", "title": "Read the cheat sheet phrases aloud", "type": "review", "track": "recall", "durationMinutes": 20, "resources": ["res-cheat-sheet"], "completion": { "mode": "manual", "criteria": "All phrases read aloud once." } }
+    ] },
+    { "day": 21, "title": "Rest", "type": "rest", "notes": "No tasks. Optional: weekly review (routine)." }
+  ],
+  "questions": [
+    { "id": "q-de-guten-morgen", "type": "recall", "track": "vocab", "prompt": "How do you say 'Good morning' in German?", "answer": { "accepted": ["Guten Morgen"] }, "unlock": { "day": 1 } },
+    { "id": "q-de-ich-wohne", "type": "cloze", "track": "grammar", "prompt": "Ich {{1}} in Berlin.", "answer": { "blanks": { "1": { "accepted": ["wohne"] } } }, "unlock": { "day": 16 } },
+    { "id": "q-de-polite-you", "type": "mcq", "track": "grammar", "prompt": "Which word is the polite 'you' (one person)?", "answer": { "options": [{ "id": "a", "text": "Du" }, { "id": "b", "text": "Sie" }, { "id": "c", "text": "Ihr" }], "correct": ["b"] }, "unlock": { "day": 17 } }
+  ]
+}

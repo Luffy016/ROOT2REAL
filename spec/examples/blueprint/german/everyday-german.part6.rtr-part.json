@@ -1,0 +1,50 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.everyday-german-2027", "version": "1.0.0" },
+  "part": { "index": 6, "title": "Days 78–91: small talk, gate 3, housing" },
+  "days": [
+    { "day": 78, "title": "Small talk openers", "tasks": [
+      { "id": "d078-smalltalk", "title": "Learn 10 small-talk openers: Wie geht's? Wie war dein Wochenende?", "type": "learn", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "10 of 10 said aloud." } }
+    ] },
+    { "day": 79, "title": "Small talk answers", "tasks": [
+      { "id": "d079-smalltalk2", "title": "Answer 5 small-talk questions aloud in full sentences", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 answers, each at least 2 sentences." } }
+    ] },
+    { "day": 80, "title": "Colleague phrases", "tasks": [
+      { "id": "d080-colleague", "title": "Say 5 colleague phrases: Hast du kurz Zeit? Schönes Wochenende!", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 phrases said aloud." } }
+    ] },
+    { "day": 81, "title": "Listening: small talk", "tasks": [
+      { "id": "d081-smalltalk-listen", "title": "Listen to a small-talk dialogue; write 3 things the speakers talk about", "type": "practice", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "3 topics written." } }
+    ] },
+    { "day": 82, "title": "One minute with a listener", "tasks": [
+      { "id": "d082-speak-1min", "title": "Talk for 1 minute with a friend or record yourself on a small-talk topic", "type": "practice", "track": "speak", "durationMinutes": 15, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "1 minute recorded or spoken; 2 of 3 or better on the rubric." } }
+    ] },
+    { "day": 83, "title": "Gate 3: shopping, doctor and small talk", "type": "assessment", "tasks": [
+      { "id": "d083-gate-3", "title": "Gate 3: three role-plays with a rubric", "type": "assessment", "track": "speak", "durationMinutes": 60, "tags": ["gate"], "instructions": "No notes. Record each role-play. 1) Shop: buy 3 items and pay. 2) Doctor: 3 symptoms and 1 question. 3) Small talk with a colleague, 1 minute. Rate each on the 0–3 rubric.", "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "Shop role-play scored 2 of 3 or better" }, { "id": "c2", "text": "Doctor role-play scored 2 of 3 or better" }, { "id": "c3", "text": "Small talk scored 2 of 3 or better" }, { "id": "c4", "text": "All three recordings saved" }] } }
+    ] },
+    { "day": 84, "title": "Rest", "type": "rest", "notes": "Phase 4 starts tomorrow. No tasks. Optional: weekly review (routine)." },
+    { "day": 85, "title": "Catch-up", "type": "buffer", "notes": "Unfinished work lands here. Nothing left? Rest." },
+    { "day": 86, "title": "Housing words", "tasks": [
+      { "id": "d086-housing", "title": "Learn 12 housing words: Wohnung, Zimmer, Vermieter, Miete, Kaution, Nebenkosten", "type": "learn", "track": "admin", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "12 of 12 with meanings, no notes." } }
+    ] },
+    { "day": 87, "title": "Rent and deposit", "tasks": [
+      { "id": "d087-rent", "title": "Write 5 sentences: Die Miete ist 800 Euro. Die Kaution ist…", "type": "practice", "track": "admin", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "5 sentences, correct meaning and form." } }
+    ] },
+    { "day": 88, "title": "Landlord phrases", "tasks": [
+      { "id": "d088-landlord", "title": "Say 5 landlord phrases: Die Heizung ist kaputt. Können Sie kommen?", "type": "practice", "track": "admin", "durationMinutes": 15, "resources": ["res-cheat-sheet"], "completion": { "mode": "manual", "criteria": "5 phrases said aloud." } }
+    ] },
+    { "day": 89, "title": "Listening: landlord call", "tasks": [
+      { "id": "d089-landlord-listen", "title": "Listen to a landlord call; write the problem and the day", "type": "practice", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "Problem and day written correctly." } }
+    ] },
+    { "day": 90, "title": "Landlord call role-play", "tasks": [
+      { "id": "d090-landlord-role", "title": "Landlord call role-play: report a broken heating and agree a day", "type": "practice", "track": "admin", "durationMinutes": 40, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved; problem and day agreed." } },
+      { "id": "d090-admin-words", "title": "Learn 3 money words: Rechnung, bezahlen, Überweisung", "type": "learn", "track": "vocab", "durationMinutes": 20, "completion": { "mode": "manual", "criteria": "3 words with meanings, no notes." } }
+    ] },
+    { "day": 91, "title": "Rest", "type": "rest", "notes": "No tasks. Optional: weekly review (routine)." }
+  ],
+  "questions": [
+    { "id": "q-de-vermieter", "type": "recall", "track": "admin", "prompt": "What does 'der Vermieter' mean?", "answer": { "accepted": ["landlord", "the landlord"] }, "unlock": { "day": 86 } },
+    { "id": "q-de-miete", "type": "recall", "track": "admin", "prompt": "What does 'die Miete' mean?", "answer": { "accepted": ["rent"] }, "unlock": { "day": 86 } },
+    { "id": "q-de-rechnung", "type": "mcq", "track": "admin", "prompt": "What does 'die Rechnung' mean?", "answer": { "options": [{ "id": "a", "text": "bill" }, { "id": "b", "text": "room" }, { "id": "c", "text": "deposit" }], "correct": ["a"] }, "unlock": { "day": 90 } }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.fitness-5k-2027", "version": "1.0.0" },
+  "part": { "index": 1, "title": "Days 8-21" },
+  "days": [
+    { "day": 8, "title": "Run-walk", "tasks": [
+      { "id": "d008-run-walk", "title": "Run 2 min / walk 2 min x 7", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 2 min easy, walk 2 min, repeat 7 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 7 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 10, "title": "Run-walk", "tasks": [
+      { "id": "d010-run-walk", "title": "Run 2 min / walk 2 min x 7", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 2 min easy, walk 2 min, repeat 7 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 7 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 11, "title": "Rest", "type": "rest", "tasks": [
+      { "id": "d011-walk", "title": "Optional: 30-minute walk, no running", "type": "habit", "track": "recovery", "durationMinutes": 30, "priority": "optional" }
+    ] },
+    { "day": 13, "title": "Run-walk", "tasks": [
+      { "id": "d013-run-walk", "title": "Run 2 min / walk 2 min x 7", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 2 min easy, walk 2 min, repeat 7 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 7 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 14, "title": "Buffer", "type": "buffer", "notes": "Catch up unfinished work. Nothing left? Walk 30 min." },
+    { "day": 15, "title": "Run-walk", "tasks": [
+      { "id": "d015-run-walk", "title": "Run 4 min / walk 2 min x 5", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 4 min easy, walk 2 min, repeat 5 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 5 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 17, "title": "Run-walk", "tasks": [
+      { "id": "d017-run-walk", "title": "Run 4 min / walk 2 min x 5", "type": "practice", "track": "run", "durationMinutes": 40, "instructions": "Warm-up 5 min walk. Run 4 min easy, walk 2 min, repeat 5 times. Warm-down 5 min walk. Flat loop only.", "completion": { "mode": "manual", "criteria": "All 5 rounds done; effort 6/10 or less; knee rule met" } }
+    ] },
+    { "day": 18, "title": "Christmas: walk only, rest", "type": "rest", "notes": "Family visit 24-27 Dec: walk only, no running.", "tasks": [
+      { "id": "d018-walk", "title": "Optional: 30-minute walk, no running", "type": "habit", "track": "recovery", "durationMinutes": 30, "priority": "optional" }
+    ] },
+    { "day": 19, "title": "Christmas: walk only", "tasks": [
+      { "id": "d019-walk", "title": "Walk 30 minutes, no running", "type": "habit", "track": "recovery", "durationMinutes": 30, "priority": "required", "completion": { "mode": "manual", "criteria": "30 minutes walked" } }
+    ] },
+    { "day": 20, "title": "Christmas: walk only", "tasks": [
+      { "id": "d020-walk", "title": "Walk 40 minutes, no running", "type": "habit", "track": "recovery", "durationMinutes": 40, "priority": "required", "completion": { "mode": "manual", "criteria": "40 minutes walked" } }
+    ] },
+    { "day": 21, "title": "Walk-only week review", "type": "review", "notes": "Family visit: walk only. Review the week." }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.soc-analyst", "version": "1.0.0" },
+  "part": { "index": 8, "title": "Days 106-112 and question bank" },
+  "days": [
+    { "day": 106, "title": "Applications and readiness check", "tasks": [
+      { "id": "d106-apply-10", "title": "Send 2 applications and log them", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d102-apply-9"], "completion": { "mode": "manual", "criteria": "2 sent and logged." } },
+      { "id": "d106-readiness-check", "title": "Count sent applications and the CV match percent", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d100-cv-final-check"], "completion": { "mode": "manual", "criteria": "Both numbers recorded." } }
+    ] },
+    { "day": 107, "title": "Timed triage and review", "tasks": [
+      { "id": "d107-timed-triage", "title": "Timed triage: 3 alerts in 40 minutes", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d103-lab-gap"], "completion": { "mode": "manual", "criteria": "3 verdicts with evidence." } },
+      { "id": "d107-review-hard", "title": "Redo your hardest quiz items from the last 2 weeks", "type": "review", "track": "soc", "durationMinutes": 35, "dependsOn": ["d101-recall-sweep"], "completion": { "mode": "manual", "criteria": "All redone." } }
+    ] },
+    { "day": 108, "title": "Gate 3 preparation", "tasks": [
+      { "id": "d108-gate3-prep", "title": "Gate 3 prep: 2 timed alerts in 40 minutes", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d107-timed-triage"], "completion": { "mode": "manual", "criteria": "Both verdicts with evidence." } },
+      { "id": "d108-cv-last", "title": "Last CV pass: true statements only, match percent stated", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d106-readiness-check"], "completion": { "mode": "manual", "criteria": "CV saved." } }
+    ] },
+    { "day": 109, "title": "Scripts and write-ups check", "tasks": [
+      { "id": "d109-review-scripts", "title": "Check that all your scripts still run and pass their asserts", "type": "review", "track": "linux", "durationMinutes": 35, "dependsOn": ["d100-scripting-check"], "completion": { "mode": "manual", "criteria": "All scripts pass." } },
+      { "id": "d109-writeups-check", "title": "Check that all 7 write-ups are published and linked", "type": "admin", "track": "soc", "durationMinutes": 35, "dependsOn": ["d102-revise-writeups"], "completion": { "mode": "manual", "criteria": "7 of 7 linked." } }
+    ] },
+    { "day": 110, "title": "Final recall and checklist", "tasks": [
+      { "id": "d110-final-recall", "title": "Final recall: 20 mixed cards without notes", "type": "review", "track": "soc", "durationMinutes": 35, "dependsOn": ["d107-review-hard"], "completion": { "mode": "manual", "criteria": "18 of 20." } },
+      { "id": "d110-gate3-checklist", "title": "Put the gate 3 evidence in one folder: triage, write-ups, CV, applications", "type": "admin", "track": "career", "durationMinutes": 35, "dependsOn": ["d108-gate3-prep"], "completion": { "mode": "manual", "criteria": "Folder complete." } }
+    ] },
+    { "day": 111, "title": "Gate 3: readiness review", "type": "assessment", "tasks": [
+      { "id": "d111-gate-3", "title": "Gate 3: readiness review against the finish line", "type": "assessment", "track": "soc", "durationMinutes": 90, "tags": ["gate"], "instructions": "Review the evidence folder. Timed part: 3 alerts in 45 minutes, no notes.", "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "Gates 1 and 2 recorded as passed" }, { "id": "c2", "text": "Timed triage: 3 alerts in 45 minutes, verdicts with evidence" }, { "id": "c3", "text": "6 write-ups published and linked" }, { "id": "c4", "text": "CV matches at least 70% of requirements in 5 saved postings (score recorded)" }] } }
+    ] },
+    { "day": 112, "title": "Finish line day", "type": "rest", "notes": "Review your evidence, then rest. Maintenance starts after this day." }
+  ],
+  "questions": [
+    { "id": "q-dns-mx", "type": "recall", "track": "net", "prompt": "Which DNS record handles mail routing?", "answer": { "accepted": ["MX"] }, "unlock": { "day": 106 } },
+    { "id": "q-writeup-count", "type": "recall", "track": "soc", "prompt": "How many published lab write-ups does gate 3 require?", "answer": { "accepted": ["6", "six"] }, "unlock": { "day": 106 } },
+    { "id": "q-stt-interview", "type": "flashcard", "track": "career", "prompt": "Why does a passed gate not guarantee a job offer?", "answer": { "text": "Interviews, offers and hiring decisions belong to employers, not to the plan." }, "unlock": { "day": 108 } },
+    { "id": "q-gate-pass-job", "type": "truefalse", "track": "career", "prompt": "Passing all gates guarantees a job offer.", "answer": { "value": false }, "unlock": { "day": 111 } },
+    { "id": "q-timed-recall", "type": "flashcard", "track": "soc", "prompt": "What makes a triage verdict usable for a defender?", "answer": { "text": "The verdict plus the evidence lines that support it." }, "unlock": { "day": 110 } }
+  ]
+}

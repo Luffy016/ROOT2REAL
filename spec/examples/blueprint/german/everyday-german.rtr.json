@@ -1,0 +1,85 @@
+{
+  "rtr": "1.0",
+  "kind": "roadmap",
+  "roadmap": {
+    "id": "org.example.everyday-german-2027",
+    "version": "1.0.0",
+    "title": "Everyday German before 1 April 2027",
+    "subtitle": "116 days, 4 castles, 4 gates",
+    "description": "Finish line: on 1 April 2027 you handle shopping, a doctor's visit, a landlord call, an office appointment and small talk in German, shown by four recorded role-plays, each scored 2 of 3. External, not guaranteed: landlord, doctor and office decisions, and official admin rules.",
+    "authors": [{ "name": "Made with the ROOT//TO//REAL Blueprint" }],
+    "language": "en",
+    "subject": "german",
+    "tags": ["german", "everyday", "a1-a2"],
+    "goals": ["Pass gates on days 27, 55, 83 and 111", "Four recorded role-plays by 1 April 2027", "Handle appointments, shopping and housing talk on your own"],
+    "level": { "from": "Greetings, numbers, some shopping and medical words", "to": "Everyday survival in German" },
+    "durationDays": 116,
+    "createdAt": "2026-11-28"
+  },
+  "package": { "parts": 8 },
+  "settings": {
+    "profile": { "startingLevel": "Baseline: vocab 7/10, grammar 2/5, reading 3/3, writing 3/5, speaking 4/9 (self-rated)", "dailyMinutes": 45, "startDate": "2026-12-07", "dayStartsAt": "04:00" },
+    "schedule": { "mode": "calendar", "maxPauseDays": 14 },
+    "dayCompletion": { "rule": "allRequired" },
+    "missedDay": { "carryForward": "required", "maxCarriedTasks": 2, "maxCarriedMinutes": 60, "carryExpiresAfterDays": 3, "backlog": true },
+    "missedGate": { "repeatDays": 5, "maxRepeats": 2 },
+    "streak": { "freezes": { "earnEveryDays": 7, "max": 2 } },
+    "quiz": {
+      "dailyRecite": { "questionsPerDay": 20, "maxNewPerDay": 8 },
+      "spacedRepetition": { "preset": "standard", "maxIntervalDays": 120 },
+      "normalization": { "ignorePunctuation": true, "collapseWhitespace": true }
+    },
+    "scoring": { "levelTitles": ["Starter", "Speaker", "Talker", "Local", "Confident"] }
+  },
+  "tracks": [
+    { "id": "speak", "title": "Speaking", "color": "#4FC3F7" },
+    { "id": "grammar", "title": "Grammar and cases", "color": "#AED581" },
+    { "id": "vocab", "title": "Vocabulary", "color": "#FFB74D" },
+    { "id": "listen", "title": "Listening", "color": "#BA68C8" },
+    { "id": "admin", "title": "Housing and admin", "color": "#90A4AE" },
+    { "id": "recall", "title": "Recall" }
+  ],
+  "phases": [
+    { "id": "p1-foundations", "title": "Foundations: greetings, intro, numbers", "fromDay": 1, "toDay": 27 },
+    { "id": "p2-cases-perfekt", "title": "Cases and Perfekt", "fromDay": 28, "toDay": 55 },
+    { "id": "p3-everyday-scenes", "title": "Everyday scenes: shopping, doctor, office", "fromDay": 56, "toDay": 83 },
+    { "id": "p4-housing-admin", "title": "Housing, bills and final role-plays", "fromDay": 84, "toDay": 111 }
+  ],
+  "resources": [
+    { "id": "res-cheat-sheet", "title": "Your cheat sheet (from this plan)", "type": "document", "free": true },
+    { "id": "res-phone", "title": "Your phone's built-in voice recorder", "type": "tool", "free": true },
+    { "id": "res-listen-tbd", "title": "Free slow German audio: to be chosen", "type": "other", "free": true, "notes": "UNVERIFIED: choose one free source and confirm it before day 5" }
+  ],
+  "routines": [
+    { "id": "daily-recite", "title": "Daily Recite", "type": "quiz", "track": "recall", "durationMinutes": 15, "completion": { "mode": "recite", "count": 20, "criteria": "Answer today's recall cards." }, "schedule": { "fromDay": 1, "toDay": 116, "exceptDays": [7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84, 91, 98, 105, 112], "continueInMaintenance": true } },
+    { "id": "daily-listen", "title": "Listen: 15 minutes of slow German", "type": "other", "track": "listen", "durationMinutes": 15, "resources": ["res-listen-tbd"], "completion": { "mode": "manual", "criteria": "15 minutes played; write 2 things you understood." }, "schedule": { "fromDay": 5, "toDay": 116, "exceptDays": [7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84, 91, 98, 105, 112] } },
+    { "id": "weekly-review", "title": "Weekly review (optional on rest days)", "type": "review", "durationMinutes": 20, "priority": "optional", "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "Redo the one thing that felt hardest this week" }, { "id": "c2", "text": "Write 3 lines: what worked, what didn't, next week's focus" }] }, "schedule": { "fromDay": 7, "toDay": 112, "every": 7 } }
+  ],
+  "maintenance": {
+    "description": "After day 116: keep your recall cards alive and do one role-play a week.",
+    "dailyRecite": { "questionsPerDay": 10, "maxNewPerDay": 0 }
+  },
+  "days": [
+    { "day": 1, "title": "Greetings", "tasks": [
+      { "id": "d001-greetings", "title": "Learn 10 greetings and goodbyes", "type": "learn", "track": "vocab", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "Say all 10 aloud without notes." } }
+    ] },
+    { "day": 2, "title": "Your introduction", "tasks": [
+      { "id": "d002-intro", "title": "Say your intro: name, country, city, job", "type": "practice", "track": "speak", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "Say it 3 times without notes, 20 seconds each." } }
+    ] },
+    { "day": 3, "title": "Numbers 1–20", "tasks": [
+      { "id": "d003-numbers", "title": "Say numbers 1–20 and 5 prices in euros", "type": "learn", "track": "vocab", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "20 numbers in a row with no pause over 3 seconds." } }
+    ] },
+    { "day": 4, "title": "Ich-form and verb position", "tasks": [
+      { "id": "d004-ich-form", "title": "Write 5 sentences: ich-form verbs, verb in position 2", "type": "practice", "track": "grammar", "durationMinutes": 15, "resources": ["res-cheat-sheet"], "completion": { "mode": "manual", "criteria": "5 sentences, all verb endings and verb position correct." } }
+    ] },
+    { "day": 5, "title": "First slow dialogue", "tasks": [
+      { "id": "d005-dialogue", "title": "Listen to a slow dialogue twice; write 3 things you understood", "type": "practice", "track": "listen", "durationMinutes": 15, "completion": { "mode": "manual", "criteria": "3 items written down, checked against the transcript or your guess." } }
+    ] },
+    { "day": 6, "title": "First weekend", "tasks": [
+      { "id": "d006-speak-intro", "title": "Record your 1-minute intro", "type": "practice", "track": "speak", "durationMinutes": 40, "tags": ["proof"], "resources": ["res-phone"], "completion": { "mode": "manual", "criteria": "Recording saved, 45–60 seconds long." } },
+      { "id": "d006-shop-roleplay", "title": "Shopping role-play: buy bread and milk", "type": "practice", "track": "speak", "durationMinutes": 20, "completion": { "mode": "manual", "criteria": "Full exchange said once without notes: 'Ich möchte Brot und Milch, bitte.'" } }
+    ] },
+    { "day": 7, "title": "Rest", "type": "rest", "notes": "No tasks. Optional: weekly review (routine)." }
+  ],
+  "questions": []
+}

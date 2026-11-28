@@ -1,0 +1,63 @@
+{
+  "rtr": "1.0",
+  "kind": "fragment",
+  "fragmentOf": { "id": "org.example.soc-analyst", "version": "1.0.0" },
+  "part": { "index": 4, "title": "Days 50-63 and question bank" },
+  "days": [
+    { "day": 50, "title": "Triage and MITRE mapping", "tasks": [
+      { "id": "d050-triage-4", "title": "Triage 5 alerts from a new sample; write the verdicts", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d048-triage-timed"], "completion": { "mode": "manual", "criteria": "Each verdict with evidence." } },
+      { "id": "d050-mitre-4", "title": "Map 5 lateral movement cases to tactics", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d043-mitre-3"], "completion": { "mode": "manual", "criteria": "5 of 5 mapped." } }
+    ] },
+    { "day": 51, "title": "Correlate across logs", "tasks": [
+      { "id": "d051-py-alert-db", "title": "Script: flag logon type 10 from hosts not on your list", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d044-py-logons"], "completion": { "mode": "manual", "criteria": "Flags the test host only." } },
+      { "id": "d051-log-correlate", "title": "Correlate a 4624 event with the matching auth.log entry", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d047-lateral-lab"], "completion": { "mode": "manual", "criteria": "Same login found in both logs." } }
+    ] },
+    { "day": 52, "title": "Timeline and controls", "tasks": [
+      { "id": "d052-case-timeline", "title": "Build an incident timeline from a lab case file", "type": "writing", "track": "soc", "durationMinutes": 35, "dependsOn": ["d045-incident-tabletop"], "completion": { "mode": "manual", "criteria": "Each entry timed and sourced." } },
+      { "id": "d052-security-review", "title": "Redo 10 control classifications from memory", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d040-sec-concepts"], "completion": { "mode": "manual", "criteria": "9 of 10." } }
+    ] },
+    { "day": 53, "title": "Triage speed and script review", "tasks": [
+      { "id": "d053-triage-5", "title": "Triage 6 alerts in 35 minutes", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d050-triage-4"], "completion": { "mode": "manual", "criteria": "All 6 with verdicts." } },
+      { "id": "d053-py-review", "title": "Refactor one script function and recheck with asserts", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d051-py-alert-db"], "completion": { "mode": "manual", "criteria": "Asserts still pass." } }
+    ] },
+    { "day": 54, "title": "Tactics and write-up 5 outline", "tasks": [
+      { "id": "d054-mitre-5", "title": "Map 8 techniques across 3 tactics", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d050-mitre-4"], "completion": { "mode": "manual", "criteria": "7 of 8." } },
+      { "id": "d054-writeup-prep", "title": "Outline write-up 5: lateral movement case", "type": "writing", "track": "soc", "durationMinutes": 35, "dependsOn": ["d052-case-timeline"], "completion": { "mode": "manual", "criteria": "Outline with 5 headings." } }
+    ] },
+    { "day": 55, "title": "Catch-up", "type": "buffer", "notes": "The app moves unfinished work here. Nothing left? Rest." },
+    { "day": 56, "title": "Rest", "type": "rest", "notes": "Sunday is free. No new material." },
+    { "day": 57, "title": "Lateral movement case", "tasks": [
+      { "id": "d057-case-lab", "title": "Investigate a lab case: 1 suspicious login and its source host", "type": "lab", "track": "soc", "durationMinutes": 35, "dependsOn": ["d047-lateral-lab"], "completion": { "mode": "manual", "criteria": "Verdict and evidence lines." } },
+      { "id": "d057-writing-prep", "title": "Draft write-up 5 from the case notes", "type": "writing", "track": "soc", "durationMinutes": 35, "dependsOn": ["d054-writeup-prep"], "completion": { "mode": "manual", "criteria": "Draft complete." } }
+    ] },
+    { "day": 58, "title": "Triage and log summary", "tasks": [
+      { "id": "d058-triage-6", "title": "Triage 6 alerts timed: 35 minutes", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d053-triage-5"], "completion": { "mode": "manual", "criteria": "5 of 6 correct." } },
+      { "id": "d058-logs-py", "title": "Script: summarise logons per day", "type": "practice", "track": "linux", "durationMinutes": 35, "dependsOn": ["d053-py-review"], "completion": { "mode": "manual", "criteria": "Totals match a manual count." } }
+    ] },
+    { "day": 59, "title": "Review and quiz", "tasks": [
+      { "id": "d059-review-hard", "title": "Redo your 5 hardest triage verdicts", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d054-mitre-5"], "completion": { "mode": "manual", "criteria": "Each redone with reasons." } },
+      { "id": "d059-quiz", "title": "Quiz: 20 ATT&CK tactics with one example each", "type": "quiz", "track": "soc", "durationMinutes": 35, "dependsOn": ["d054-mitre-5"], "completion": { "mode": "manual", "criteria": "18 of 20." } }
+    ] },
+    { "day": 60, "title": "Write-up 5", "tasks": [
+      { "id": "d060-writeup-5", "title": "Write-up 5: lateral movement case investigation", "type": "writing", "track": "soc", "durationMinutes": 35, "dependsOn": ["d057-case-lab"], "tags": ["proof"], "completion": { "mode": "manual", "criteria": "Published, for a defender." } },
+      { "id": "d060-mock-plan", "title": "Plan the gate 2 scenario: 3 alerts and a time limit", "type": "admin", "track": "soc", "durationMinutes": 35, "dependsOn": ["d059-review-hard"], "completion": { "mode": "manual", "criteria": "Scenario written down." } }
+    ] },
+    { "day": 61, "title": "Timed triage and controls quiz", "tasks": [
+      { "id": "d061-timed-triage", "title": "Timed triage: 4 alerts in 30 minutes", "type": "practice", "track": "soc", "durationMinutes": 35, "dependsOn": ["d058-triage-6"], "completion": { "mode": "manual", "criteria": "3 of 4 correct." } },
+      { "id": "d061-sec-quiz", "title": "Quiz: 15 detective vs preventive controls", "type": "quiz", "track": "net", "durationMinutes": 35, "dependsOn": ["d059-quiz"], "completion": { "mode": "manual", "criteria": "13 of 15." } }
+    ] },
+    { "day": 62, "title": "Job postings and CV draft", "tasks": [
+      { "id": "d062-postings", "title": "Save 5 junior SOC postings and list their requirements", "type": "admin", "track": "career", "durationMinutes": 60, "completion": { "mode": "manual", "criteria": "5 postings saved, requirements listed." } },
+      { "id": "d062-cv-draft", "title": "Write a first CV draft that lists your lab write-ups and tools", "type": "admin", "track": "career", "durationMinutes": 60, "completion": { "mode": "manual", "criteria": "Draft saved; only true statements." } }
+    ] },
+    { "day": 63, "title": "Rest", "type": "rest", "notes": "Sunday is free. No new material." }
+  ],
+  "questions": [
+    { "id": "q-mitre-lateral", "type": "recall", "track": "soc", "prompt": "Name the ATT&CK tactic for moving between hosts.", "answer": { "accepted": ["Lateral Movement"] }, "unlock": { "day": 50 } },
+    { "id": "q-py-assert", "type": "truefalse", "track": "linux", "prompt": "A failed assert stops a Python script with an error.", "answer": { "value": true }, "unlock": { "day": 51 } },
+    { "id": "q-case-timeline", "type": "flashcard", "track": "soc", "prompt": "What goes in one incident timeline entry?", "answer": { "text": "Time, source, event, the account or host involved, and your verdict or note." }, "unlock": { "day": 52 } },
+    { "id": "q-verdict-fp", "type": "mcq", "track": "soc", "prompt": "A rule fires on normal traffic because the rule is wrong. The verdict is:", "answer": { "options": [{ "id": "a", "text": "True positive" }, { "id": "b", "text": "Benign true positive" }, { "id": "c", "text": "False positive" }], "correct": ["c"] }, "unlock": { "day": 53 } },
+    { "id": "q-scan-syn", "type": "recall", "track": "net", "prompt": "Which attack leaves many half-open connections in firewall logs?", "answer": { "accepted": ["SYN scan", "SYN scanning", "port scan"] }, "unlock": { "day": 54 } },
+    { "id": "q-smb-lateral", "type": "truefalse", "track": "net", "prompt": "SMB and RDP logons from an unusual host can point to lateral movement.", "answer": { "value": true }, "unlock": { "day": 57 } }
+  ]
+}

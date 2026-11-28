@@ -36,13 +36,17 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Then copy your `.rtr.json` file(s) to the phone and use **Roadmap → Import roadmap**. Select the main file and any part files together.
 
+## Make your own roadmap with an AI
+
+Download **[ROADMAP_BLUEPRINT.md](ROADMAP_BLUEPRINT.md)**, upload it to any AI chat (ChatGPT, Claude, Gemini) and say what you want to achieve. The AI interviews you, tests where you stand, builds the plan and gives you `.rtr.json` files to import. It works for any measurable goal: careers, exams, languages, fitness, creative skills. It's one file, written for free-tier AI limits.
+
 | Start here | |
 |---|---|
 | Review packet (analysis, risks, decisions) | [docs/00-architecture-review.md](docs/00-architecture-review.md) |
 | Product requirements | [docs/01-prd.md](docs/01-prd.md) |
 | RTR roadmap specification | [spec/RTR-SPEC.md](spec/RTR-SPEC.md) |
 | JSON Schema | [spec/schema/rtr-1.0.schema.json](spec/schema/rtr-1.0.schema.json) |
-| Create a roadmap with an AI tool | [spec/prompts/generate-roadmap.md](spec/prompts/generate-roadmap.md) |
+| Create a roadmap with an AI tool | [ROADMAP_BLUEPRINT.md](ROADMAP_BLUEPRINT.md) (guided, from zero); [spec/prompts/generate-roadmap.md](spec/prompts/generate-roadmap.md) (convert or fix an existing roadmap) |
 
 ## Principles
 
