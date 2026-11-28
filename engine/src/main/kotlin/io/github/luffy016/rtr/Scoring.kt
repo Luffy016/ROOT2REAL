@@ -1,5 +1,6 @@
 package io.github.luffy016.rtr
 
+import java.time.LocalDate
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -40,15 +41,22 @@ object Xp {
 }
 
 object Streaks {
-    /** Consecutive complete/rest days ending at the latest record; paused and before-enrollment days are skipped. */
+    /**
+     * Consecutive days with at least one quest done (complete or partial; rest counts too), ending at the latest record.
+     * Paused and before-enrollment days are skipped. Owner rule: one quest a day keeps the streak, as in Duolingo.
+     */
     fun current(records: List<DayRecord>, freezes: Freezes?): Int = run(records, freezes).first
     fun longest(records: List<DayRecord>, freezes: Freezes?): Int = run(records, freezes).second
+
+    /** Today isn't closed until tomorrow: count it as soon as one quest is done today, so the streak grows on the first tick. */
+    fun withToday(records: List<DayRecord>, today: LocalDate, activeToday: Boolean): List<DayRecord> =
+        if (activeToday && records.none { it.date == today }) records + DayRecord(today, null, DayResult.PARTIAL, 0, 0) else records
 
     private fun run(records: List<DayRecord>, freezes: Freezes?): Pair<Int, Int> {
         var cur = 0; var best = 0; var held = 0; var sinceEarn = 0
         records.sortedBy { it.date }.forEach { r ->
             when (r.result) {
-                DayResult.COMPLETE, DayResult.REST, DayResult.MAINTENANCE -> {
+                DayResult.COMPLETE, DayResult.PARTIAL, DayResult.REST, DayResult.MAINTENANCE -> {
                     cur++; best = maxOf(best, cur)
                     if (freezes != null && ++sinceEarn >= freezes.earnEveryDays) { held = minOf(freezes.max, held + 1); sinceEarn = 0 }
                 }

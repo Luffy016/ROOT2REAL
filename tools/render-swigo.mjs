@@ -11,20 +11,35 @@ const SHADES = (e) => `<g transform="translate(0 ${e.dy}) translate(95 100) scal
 const GLOW = (e, c, o) => `<g transform="translate(0 ${e.dy}) translate(95 100) scale(${e.sc}) translate(-95 -100)"><circle cx="92" cy="152" r="10" fill="${c}" opacity="${o}"/></g>`;
 const star = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M7 0 Q8 6 14 7 Q8 8 7 14 Q6 8 0 7 Q6 6 7 0Z" fill="#F4B85B" stroke="#3a3370" stroke-width=".8" stroke-linejoin="round"/>`;
 const PARTS = star(22, 150, 1) + star(40, 40, .8) + star(170, 130, 1.1) + star(196, 64, .7) + star(150, 30, .9) + star(28, 98, .6);
-// mood: [expression, accent, extras]
-const POSES = {
+// mood: [expression, accent, extras]. extras: shades, parts, po (pendant glow), blink (eyes shut), rot (degrees), squish.
+const BASE = {
   happy: ["happy", "#F4B85B", { shades: 1 }], angry: ["angry", "#ff8a5b", {}], frustrated: ["furious", "#ff4455", {}],
   sleepy: ["sleepy", "#6376C9", { po: .15 }], focused: ["focused", "#73D9DC", {}], proud: ["proud", "#F4B85B", { parts: 1 }],
   celebrating: ["celebrate", "#F4B85B", { parts: 1, po: .55 }], comeback: ["happy", "#73D9DC", { parts: 1 }],
   curious: ["curious", "#6376C9", {}], pat: ["pat", "#8ff0e4", { po: .55 }],
+  // reaction-only poses
+  shocked: ["shocked", "#73D9DC", {}], disappointed: ["disappointed", "#6376C9", {}], idle: ["idle", "#73D9DC", {}],
 };
+const POSES = { ...BASE };
+// Blink frames (eyes shut) for every pose whose eyes are visible and open.
+for (const k of ["angry", "frustrated", "focused", "proud", "comeback", "curious", "pat", "shocked", "disappointed", "idle"])
+  POSES[k + "_b"] = [BASE[k][0], BASE[k][1], { ...BASE[k][2], blink: 1 }];
+POSES.pat_squish = ["pat", "#8ff0e4", { po: .55, squish: 1 }];
+// Celebration sway (a full spin would clip the tail at the frame edge).
+[-16, -8, 8, 16].forEach((r, i) => { POSES["celebrating_r" + (i + 1)] = ["celebrate", "#F4B85B", { parts: 1, po: .55, rot: r }]; });
+
 const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-for (const [name, [expr, accent, x]] of Object.entries(POSES)) {
+for (const [name, [expr0, accent, x]] of Object.entries(POSES)) {
+  let expr = expr0;
+  if (x.blink) { expr = expr0 + "_blink"; ctx.E[expr] = { ...ctx.E[expr0], closed: "U", x: ctx.E[expr0].x === "zzz" ? "zzz" : ctx.E[expr0].x }; }
   const e = ctx.E[expr];
   const inner = ctx.svg(expr).replace(/<\/svg>$/, "");
+  const open = inner.match(/<svg[^>]*>/)[0];
+  // Whole-character transforms for spin and squish frames (around the body centre, squish anchored at the bottom).
+  const tf = x.rot ? `rotate(${x.rot} 100 105)` : x.squish ? "translate(0 150) scale(1.07 0.9) translate(0 -150)" : "";
   const halo = `<defs><radialGradient id="halo"><stop offset="0" stop-color="${accent}" stop-opacity=".38"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="102" r="88" fill="url(#halo)"/>`;
-  // halo first so it sits behind the body; inner already carries the renderer's own <defs>.
-  const svgDoc = inner.replace(/(<svg[^>]*>)/, `$1${halo}`) + GLOW(e, accent, x.po ?? .3) + (x.shades ? SHADES(e) : "") + (x.parts ? PARTS : "") + "</svg>";
+  // Halo behind and unrotated; body, glow, shades and sparkles move together.
+  const svgDoc = open + halo + `<g transform="${tf}">` + inner.slice(open.length) + GLOW(e, accent, x.po ?? .3) + (x.shades ? SHADES(e) : "") + (x.parts ? PARTS : "") + "</g></svg>";
   const html = path.join(out, `${name}.html`);
   fs.writeFileSync(html, `<!doctype html><html><body style="margin:0;background:transparent">${svgDoc.replace('width="100%" height="100%"', 'width="600" height="498"')}</body></html>`);
   execFileSync(edge, ["--headless=new", "--disable-gpu", "--hide-scrollbars", `--screenshot=${path.join(out, name + ".png")}`, "--window-size=600,498",

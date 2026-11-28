@@ -158,6 +158,16 @@ class EngineTest {
         assertEquals(20, q.size); assertTrue(q.all { it in states })
     }
 
+    @Test fun oneQuestADayKeepsTheStreakAndTodayCountsAtOnce() {
+        val d0 = LocalDate.of(2027, 1, 1)
+        val recs = listOf(DayResult.COMPLETE, DayResult.PARTIAL, DayResult.COMPLETE).mapIndexed { i, r -> DayRecord(d0.plusDays(i.toLong()), i, r, 0, 0) }
+        assertEquals(3, Streaks.current(recs, null))                                              // partial (one quest) keeps it
+        assertEquals(4, Streaks.current(Streaks.withToday(recs, d0.plusDays(3), activeToday = true), null))
+        assertEquals(3, Streaks.current(Streaks.withToday(recs, d0.plusDays(3), activeToday = false), null))
+        val broken = recs + DayRecord(d0.plusDays(3), 3, DayResult.MISSED, 0, 0)
+        assertEquals(1, Streaks.current(Streaks.withToday(broken, d0.plusDays(4), activeToday = true), null)) // fresh start on the first tick
+    }
+
     @Test fun xpLevelsAndStreaks() {
         assertEquals(1, Xp.level(0)); assertEquals(2, Xp.level(100)); assertEquals(3, Xp.level(300)); assertEquals(9, Xp.level(4499))
         val d0 = LocalDate.of(2027, 1, 1)

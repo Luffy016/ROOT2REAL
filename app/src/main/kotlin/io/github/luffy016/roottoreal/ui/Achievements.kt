@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import io.github.luffy016.roottoreal.R
 import io.github.luffy016.roottoreal.TodayUi
 import io.github.luffy016.roottoreal.data.Repo
+import io.github.luffy016.roottoreal.data.streakRecords
 import io.github.luffy016.rtr.DayRecord
 import io.github.luffy016.rtr.DayResult
 import io.github.luffy016.rtr.Streaks
@@ -93,7 +94,7 @@ fun rememberGameStats(repo: Repo, ui: TodayUi): GameStats? {
     val focus by repo.focusFlow().collectAsState(null)
     val d = days ?: return null; val x = xp ?: return null; val at = attempts ?: return null; val p = progress ?: return null; val f = focus ?: return null
     return remember(x, d, at, p, f, ui) {
-        val recs = d.map { DayRecord(LocalDate.parse(it.logicalDate), it.day, DayResult.valueOf(it.result), it.requiredDone, it.requiredTotal) }
+        val recs = ui.active.streakRecords(d, ui.mission.items.any { it.done })
         val ordered = d.sortedBy { it.logicalDate }
         val retryEnds = ui.active.plan.repeats.map { it.end.toString() }.toSet()
         val done = f.filter { it.endReason == "completed" }

@@ -96,7 +96,7 @@ The mean of the daily scores in the ISO week or calendar month, over days that h
 
 ## 5. Streaks
 
-- A streak counts consecutive logical dates whose day status is **complete** or **rest**.
+- A streak counts consecutive logical dates with at least one quest done: day status **complete**, **partial** or **rest** (owner decision 2026-11-28: one quest a day keeps it, as in Duolingo). Today counts as soon as its first quest is done, before the day closes.
 - **Paused** dates are skipped. They neither break nor extend a streak.
 - **Before-enrollment** dates are ignored.
 - **Freezes** (if `settings.streak.freezes` is set): one is earned per `earnEveryDays` consecutive complete days, holding at most `max`. On a *partial* or *missed* date, a held freeze is used automatically. The streak is kept but doesn't grow that day, and the day record stores `freeze_used = 1`.

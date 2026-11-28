@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.luffy016.roottoreal.TodayUi
 import io.github.luffy016.roottoreal.data.Repo
+import io.github.luffy016.roottoreal.data.streakRecords
 import io.github.luffy016.rtr.Attempt
 import io.github.luffy016.rtr.DayRecord
 import io.github.luffy016.rtr.DayResult
@@ -62,7 +63,8 @@ fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
     val level = Xp.level(total)
     val titles = ui.active.settings.scoring.levelTitles
     val today = ui.active.today().toString()
-    val recs = records(days)
+    val doneToday = ui.mission.items.any { it.done }
+    val recs = ui.active.streakRecords(days, doneToday)
     val freezes = ui.active.settings.streak.freezes
     val stats = rememberGameStats(repo, ui)
     var hall by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -76,7 +78,7 @@ fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
                     Text(rankFor(level, titles), style = MaterialTheme.typography.headlineSmall, color = Gold, modifier = Modifier.padding(top = 10.dp))
                     XpBar(total, Modifier.padding(top = 10.dp).fillMaxWidth())
                     androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StreakFlame(Streaks.current(recs, freezes))
+                        StreakFlame(Streaks.current(recs, freezes), lit = doneToday)
                         Text("Best ${Streaks.longest(recs, freezes)} days", style = MaterialTheme.typography.labelLarge, color = Muted)
                         Text("+${xp.filter { it.logicalDate == today }.sumOf { it.amount }} today", style = MaterialTheme.typography.labelLarge, color = Gold)
                     }

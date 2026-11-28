@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import io.github.luffy016.roottoreal.TodayUi
 import io.github.luffy016.roottoreal.data.Repo
+import io.github.luffy016.roottoreal.data.streakRecords
 import io.github.luffy016.rtr.DayRecord
 import io.github.luffy016.rtr.DayResult
 import io.github.luffy016.rtr.DayStatus
@@ -83,14 +84,15 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDate
 
 @Composable
-fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionItem, TaskState) -> Unit, onCheck: (MissionItem, String) -> Unit, onFocus: () -> Unit) {
+fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionItem, TaskState) -> Unit, onCheck: (MissionItem, String) -> Unit, onFocus: () -> Unit,
+    openQuest: String? = null, onQuestOpened: () -> Unit = {}) {
     val m = ui.mission
     val total = ui.active.roadmap.roadmap!!.durationDays
     val xp by repo.xpFlow().collectAsState(emptyList())
     val days by repo.daysFlow(ui.active.enrollment.id).collectAsState(emptyList())
     val xpTotal = xp.sumOf { it.amount }
-    val streak = Streaks.current(days.map { DayRecord(LocalDate.parse(it.logicalDate), it.day, DayResult.valueOf(it.result), it.requiredDone, it.requiredTotal) },
-        ui.active.settings.streak.freezes)
+    val doneToday = m.items.any { it.done }
+    val streak = Streaks.current(ui.active.streakRecords(days, doneToday), ui.active.settings.streak.freezes)
     val titles = ui.active.settings.scoring.levelTitles
 
     val floor = when (val s = m.status) {
@@ -104,6 +106,8 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
     val left = counted.filter { !it.done && it.state != TaskState.SKIPPED }
     val cleared = counted.isNotEmpty() && left.isEmpty()
     var open by rememberSaveable { mutableStateOf<String?>(null) }
+    // A quest tapped on the widget opens expanded here.
+    LaunchedEffect(openQuest) { if (openQuest != null) { open = openQuest; onQuestOpened() } }
     val phase = (m.status as? DayStatus.Journey)?.let { s -> ui.active.roadmap.phases.firstOrNull { s.day in it.fromDay..it.toDay }?.title }
     // One plain sentence: the game flavour never hides what to actually do.
     val status = when {
@@ -126,7 +130,7 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
         item {
             Card(shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, Border)) {
                 Column(Modifier.background(TorchGlow).padding(20.dp)) {
-                    HeroBanner(xpTotal, streak, titles)
+                    HeroBanner(xpTotal, streak, titles, lit = doneToday)
                     Spacer(Modifier.padding(8.dp))
                     Text(friendlyDate(m.date).uppercase() + (phase?.let { " · $it" } ?: ""), style = MaterialTheme.typography.labelSmall, color = Muted)
                     Text(floor, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 2.dp))

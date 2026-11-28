@@ -3,26 +3,26 @@ package io.github.luffy016.roottoreal.widget
 import android.content.Context
 import io.github.luffy016.roottoreal.RtrApp
 import io.github.luffy016.roottoreal.data.SimClock
+import io.github.luffy016.roottoreal.data.streakRecords
 import io.github.luffy016.roottoreal.focus.Focus
-import io.github.luffy016.rtr.DayRecord
-import io.github.luffy016.rtr.DayResult
 import io.github.luffy016.rtr.DayStatus
 import io.github.luffy016.rtr.MissionItem
 import io.github.luffy016.rtr.Streaks
 import io.github.luffy016.rtr.TaskState
 import io.github.luffy016.rtr.Xp
 import kotlinx.coroutines.flow.first
-import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
-/** A mission row in the widget; [tickable] = can be completed from the widget (otherwise the tap opens the app). */
-data class WMission(val key: String, val title: String, val done: Boolean, val tickable: Boolean)
+/** A mission row in the widget; [toggleable] = its box can be ticked or unticked from the widget (otherwise it opens the app). */
+data class WMission(val key: String, val title: String, val done: Boolean, val toggleable: Boolean)
 
 /** Everything one widget update shows, read from the same records as the app (the widget never invents progress). */
 data class WidgetData(
-    val mood: Mood, val pose: Int, val bubble: String,
+    val mood: Mood, val clip: Clip, val bubble: String,
     val dayLabel: String, val dayPct: Int, val done: Int, val count: Int, val streak: Int,
+    /** Today's first quest is done: the streak is safe for today (the flame is lit). */
+    val streakLit: Boolean,
     val xp: Int, val level: Int, val levelXp: Int, val levelSpan: Int,
     val next: String, val missions: List<WMission>, val milestone: String?, val milestoneIn: String?,
     /** When the automatic mood next changes by the clock alone (evening, night, morning, end of celebration). */
@@ -63,8 +63,8 @@ object WidgetLoader {
         val days = repo.daysFlow(a.enrollment.id).first()
         val total = xpRows.sumOf { it.amount }
         val level = Xp.level(total)
-        val recs = days.map { DayRecord(LocalDate.parse(it.logicalDate), it.day, DayResult.valueOf(it.result), it.requiredDone, it.requiredTotal) }
-        val streak = Streaks.current(recs, a.settings.streak.freezes)
+        val streakLit = m.items.any { it.done }
+        val streak = Streaks.current(a.streakRecords(days, streakLit), a.settings.streak.freezes)
         val n = a.roadmap.roadmap!!.durationDays
         val req = m.items.filter { it.task.priority == "required" }
         val left = req.filter { !it.done && it.state != TaskState.SKIPPED }
@@ -83,6 +83,8 @@ object WidgetLoader {
         val mood = Swigo.MOODS[Swigo.moodOverride(ctx).takeIf { it != "auto" } ?: auto] ?: Swigo.MOODS.getValue(auto)
         val (line, _) = Swigo.lineFor(ctx, mood)
         val temp = Swigo.temp(ctx)
+        val from = Xp.xpForLevel(level); val to = Xp.xpForLevel(level + 1)
+        Swigo.remember(ctx, mood.key, level, to - total)
 
         val status = m.status
         val dayLabel = when (status) {
@@ -103,14 +105,13 @@ object WidgetLoader {
             val date = a.schedule.dateOf(d, a.plan)
             when (val k = ChronoUnit.DAYS.between(today, date)) { 0L -> "today"; 1L -> "tomorrow"; else -> "in $k days" }
         }
-        val from = Xp.xpForLevel(level); val to = Xp.xpForLevel(level + 1)
         return WidgetData(
-            mood = mood, pose = temp?.pose ?: mood.pose, bubble = temp?.text ?: line,
+            mood = mood, clip = temp?.let { Clips.reaction(it.clip) } ?: Clips.mood(mood.key), bubble = temp?.text ?: line,
             dayLabel = dayLabel, dayPct = if (current in 1..n) current * 100 / n else if (current > n) 100 else 0,
-            done = req.count { it.done }, count = req.size, streak = streak,
+            done = req.count { it.done }, count = req.size, streak = streak, streakLit = streakLit,
             xp = total, level = level, levelXp = total - from, levelSpan = to - from,
             next = m.items.firstOrNull { !it.done && it.state != TaskState.SKIPPED }?.task?.title ?: "All missions complete",
-            missions = m.items.take(5).map { WMission(it.instanceKey, it.task.title, it.done, tickable(it, checked[it.instanceKey].orEmpty())) },
+            missions = m.items.take(5).map { WMission(it.instanceKey, it.task.title, it.done, it.done || tickable(it, checked[it.instanceKey].orEmpty())) },
             milestone = milestone, milestoneIn = milestoneIn,
             nextMoodChange = listOfNotNull(celebrateUntil, nextBoundary(now)).minOrNull(),
         )
@@ -122,7 +123,7 @@ object WidgetLoader {
 
     private fun empty(ctx: Context): WidgetData {
         val mood = Swigo.MOODS.getValue("curious")
-        return WidgetData(mood, mood.pose, Swigo.format(ctx, Line("Nani?! No roadmap yet. Open the app!", "Huh?! No roadmap yet. Open the app!", "Nani?! Roadmap ga nai! App hiraite!"), "Boss"),
-            "—", 0, 0, 0, 0, 0, 1, 0, 100, "Add a roadmap in the app", emptyList(), null, null, null)
+        return WidgetData(mood, Clips.mood("idle"), Swigo.format(ctx, Line("Nani?! No roadmap yet. Open the app!", "Huh?! No roadmap yet. Open the app!", "Nani?! Roadmap ga nai! App hiraite!"), "Boss"),
+            "—", 0, 0, 0, 0, false, 0, 1, 0, 100, "Add a roadmap in the app", emptyList(), null, null, null)
     }
 }

@@ -100,23 +100,26 @@ fun XpBar(total: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun StreakFlame(days: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = if (days > 0) Ember else Muted, modifier = Modifier.size(20.dp))
-        Text("$days-day streak", style = MaterialTheme.typography.labelLarge, color = if (days > 0) Ink else Muted, modifier = Modifier.padding(start = 4.dp))
+fun StreakFlame(days: Int, lit: Boolean = true) {
+    // Grey until today's first quest is done, like Duolingo: the streak is safe only once the flame is lit.
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {
+        contentDescription = "$days-day streak" + if (lit) "" else ", not yet kept today"
+    }) {
+        Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = if (days > 0 && lit) Ember else Muted, modifier = Modifier.size(20.dp))
+        Text("$days-day streak", style = MaterialTheme.typography.labelLarge, color = if (days > 0 && lit) Ink else Muted, modifier = Modifier.padding(start = 4.dp))
     }
 }
 
 /** Hero banner: who you are in the game, at a glance. */
 @Composable
-fun HeroBanner(total: Int, streak: Int, titles: List<String>) {
+fun HeroBanner(total: Int, streak: Int, titles: List<String>, lit: Boolean = true) {
     val level = Xp.level(total)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         LevelBadge(level)
         Column(Modifier.weight(1f)) {
             // Stacked, not side by side: long rank names wrapped mid-word next to the streak.
             Text(rankFor(level, titles), style = MaterialTheme.typography.titleLarge, color = Gold, maxLines = 1)
-            StreakFlame(streak)
+            StreakFlame(streak, lit)
             XpBar(total, Modifier.padding(top = 6.dp))
         }
     }

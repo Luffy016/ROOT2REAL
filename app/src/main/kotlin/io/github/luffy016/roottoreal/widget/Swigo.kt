@@ -1,37 +1,36 @@
 package io.github.luffy016.roottoreal.widget
 
 import android.content.Context
-import io.github.luffy016.roottoreal.R
 import kotlin.random.Random
 
 /** One line of dialogue: mixed EN+JP, English, romaji, and an optional clean variant used while profanity is off. */
 class Line(val mx: String, val en: String, val jp: String, val clean: String? = null)
 
-/** A widget mood: pose image (glow baked in), nicknames and lines. Source of truth: widget/app.js MOODS. */
-class Mood(val key: String, val label: String, val pose: Int, val nicks: List<String>, val lines: List<Line>)
+/** A widget mood: nicknames and lines (its animation is Clips.mood(key)). Source of truth: widget/app.js MOODS. */
+class Mood(val key: String, val label: String, val nicks: List<String>, val lines: List<Line>)
 
 object Swigo {
     val MOODS = listOf(
-        Mood("happy", "Happy · Cool Boss", R.drawable.swigo_happy, listOf("Boss", "Legend", "Superstar"), listOf(
+        Mood("happy", "Happy · Cool Boss", listOf("Boss", "Legend", "Superstar"), listOf(
             Line("Yatta! Look at you, {n}!", "Nice work! Look at you, {n}!", "Yatta! Sugoi ne, {n}!"),
             Line("Ehehe~ That's my {n}!", "Hehe, that's my {n}!", "Ehehe~ Ore no {n} da!"))),
-        Mood("angry", "Angry · Baka", R.drawable.swigo_angry, listOf("Baka", "Dummy"), listOf(
+        Mood("angry", "Angry · Baka", listOf("Baka", "Dummy"), listOf(
             Line("BAKA! You know what needs to be done!", "Hey! You know what needs to be done!", "BAKA! Yaru koto wakatteru deshou!"),
             Line("Mouuuu! Open your session!", "Ugh! Open your session!", "Mouuuu! Session hiraite!"))),
-        Mood("frustrated", "Frustrated · Chaos", R.drawable.swigo_frustrated, listOf("Idiot", "You menace"), listOf(
+        Mood("frustrated", "Frustrated · Chaos", listOf("Idiot", "You menace"), listOf(
             Line("YOU ASSHOLE. DO YOUR SESSION, YOU MF.", "YOU ABSOLUTE IDIOT. DO YOUR SESSION.", "BAKA BAKA BAKA! SESSION. IMA!", "YOU MENACE. DO YOUR SESSION. NOW."),
             Line("BOSS. THE SESSION. NOW.", "{N}. THE SESSION. NOW.", "BOSS. SESSION. IMA SUGU."))),
-        Mood("sleepy", "Sleepy", R.drawable.swigo_sleepy, listOf("Sleepyhead"), listOf(
+        Mood("sleepy", "Sleepy", listOf("Sleepyhead"), listOf(
             Line("Oyasumi~ {n}, even stars need sleep.", "Good night~ {n}, even stars need sleep.", "Oyasumi~ {n}, hoshi mo nemuru no yo."))),
-        Mood("focused", "Focused", R.drawable.swigo_focused, listOf("Soldier", "Champion"), listOf(
+        Mood("focused", "Focused", listOf("Soldier", "Champion"), listOf(
             Line("Yoshi! No distractions.", "Alright! No distractions, {n}.", "Yoshi! Shuuchuu da, {n}!"))),
-        Mood("proud", "Proud", R.drawable.swigo_proud, listOf("My genius", "Big Boss"), listOf(
+        Mood("proud", "Proud", listOf("My genius", "Big Boss"), listOf(
             Line("Sugoi! I'm genuinely proud of you.", "Amazing! I'm genuinely proud of you, {n}.", "Sugoi! Hontou ni hokorashii yo, {n}."))),
-        Mood("celebrating", "Celebrating", R.drawable.swigo_celebrating, listOf("THE GOAT"), listOf(
+        Mood("celebrating", "Celebrating", listOf("THE GOAT"), listOf(
             Line("YATTA!!! WE DID IT!", "WE DID IT!!!", "YATTA!!! YARIMASHITA!"))),
-        Mood("comeback", "Comeback", R.drawable.swigo_comeback, listOf("Senpai", "You little rascal"), listOf(
+        Mood("comeback", "Comeback", listOf("Senpai", "You little rascal"), listOf(
             Line("OKAERIII, BOSS!", "WELCOME BACK, {n}!", "OKAERI NASAI, {n}!"))),
-        Mood("curious", "Curious", R.drawable.swigo_curious, listOf("Boss"), listOf(
+        Mood("curious", "Curious", listOf("Boss"), listOf(
             Line("Nani?! What's this?", "Huh?! What's this?", "Nani kore?! Nani nani?"))),
     ).associateBy { it.key }
 
@@ -41,9 +40,9 @@ object Swigo {
         Line("H-hey! ...okay, one more.", "H-hey! ...okay, one more.", "Chotto! ...mou ikkai."),
     )
     val CELEBRATE = Line("YATTA!!! WE DID IT!", "WE DID IT!!!", "YATTA!!! YARIMASHITA!")
+    val QUEST_DONE = Line("YATTA! {xp}! Next one, {n}!", "Quest done! {xp}! Next one, {n}!", "Yatta! {xp}! Tsugi mo ne, {n}!")
     val ALL_DONE = Line("ALL DONE! Nothing left, {n}!", "ALL DONE! Nothing left, {n}!", "ZENBU OWATTA! {n}!")
 
-    const val PAT_MS = 1800L
     const val CELEBRATE_MS = 2400L
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("swigo", Context.MODE_PRIVATE)
@@ -85,23 +84,78 @@ object Swigo {
         return format(ctx, mood.lines[i], nick) to nick
     }
 
-    // ---- temporary reactions (head pat, completion), shown until [until] ----
-    data class Temp(val pose: Int, val text: String, val until: Long)
+    // ---- reactions: a short clip + line after a tap, shown until [until] ----
+    data class Temp(val clip: String, val text: String, val until: Long)
 
     fun temp(ctx: Context, now: Long = System.currentTimeMillis()): Temp? {
         val p = prefs(ctx); val until = p.getLong("tempUntil", 0)
         if (now >= until) return null
-        return Temp(p.getInt("tempPose", R.drawable.swigo_pat), p.getString("tempText", "")!!, until)
+        return Temp(p.getString("tempClip", "pat")!!, p.getString("tempText", "")!!, until)
     }
 
-    fun setTemp(ctx: Context, pose: Int, line: Line, ms: Long, suffix: String = "") {
+    fun setTemp(ctx: Context, clip: String, line: Line, ms: Long, vars: Map<String, String> = emptyMap()) {
         val nick = prefs(ctx).getString("line", null)?.split('|')?.getOrNull(2) ?: "Boss"
-        prefs(ctx).edit().putInt("tempPose", pose).putString("tempText", format(ctx, line, nick) + suffix)
-            .putLong("tempUntil", System.currentTimeMillis() + ms).apply()
+        val text = vars.entries.fold(format(ctx, line, nick)) { t, (k, v) -> t.replace("{$k}", v) }
+        prefs(ctx).edit().putString("tempClip", clip).putString("tempText", text).putLong("tempUntil", System.currentTimeMillis() + ms).apply()
     }
 
-    fun pat(ctx: Context) {
-        prefs(ctx).edit().putInt("pats", pats(ctx) + 1).apply()
-        setTemp(ctx, R.drawable.swigo_pat, PATS.random(), PAT_MS)
+    /** What the widget last showed, so a tap can react to the current mood without reloading everything. */
+    fun remember(ctx: Context, mood: String, level: Int, xpLeft: Int) =
+        prefs(ctx).edit().putString("shownMood", mood).putInt("shownLevel", level).putInt("shownXpLeft", xpLeft).apply()
+
+    class Reaction(val clip: String, val line: Line, val ms: Long)
+
+    const val COMBO_WINDOW_MS = 6_000L
+
+    /**
+     * How SWIGO answers a touch. [zone]: head, tail or pendant. [combo]: taps in a row within [COMBO_WINDOW_MS].
+     * [patNo]: this pat's lifetime number. Pure, so the whole personality is unit-tested.
+     */
+    fun reaction(zone: String, combo: Int, mood: String, patNo: Int): Reaction = when {
+        zone == "tail" -> Reaction("tail", TAIL.random(), 1600)
+        zone == "pendant" -> Reaction("pendant", PENDANT, 2600)
+        mood == "sleepy" -> Reaction("sleepy", SLEEPY_PAT, 2000)
+        (mood == "angry" || mood == "frustrated") && combo < 3 -> Reaction("nope", NOPE.random(), 2000)
+        (mood == "angry" || mood == "frustrated") && combo == 3 -> Reaction("pat", GIVE_IN, 2200)
+        combo >= 7 -> Reaction("dizzy", DIZZY.random(), 2600)
+        patNo % 50 == 0 -> Reaction("love", MILESTONE, 3000)
+        combo >= 4 -> Reaction("love", LOVE.random(), 2400)
+        else -> Reaction("pat", PATS.random(), 1800)
     }
+
+    /** Handles a touch: counts combos and pats, picks the reaction, stores it. Returns how long it shows. */
+    fun touch(ctx: Context, zone: String, now: Long = System.currentTimeMillis()): Long {
+        val p = prefs(ctx)
+        val combo = if (now - p.getLong("tapAt", 0) < COMBO_WINDOW_MS) p.getInt("combo", 0) + 1 else 1
+        val patNo = pats(ctx) + if (zone == "head") 1 else 0
+        val r = reaction(zone, combo, p.getString("shownMood", "happy")!!, patNo)
+        p.edit().putLong("tapAt", now).putInt("combo", if (r.clip == "dizzy") 0 else combo).putInt("pats", patNo).apply()
+        val level = p.getInt("shownLevel", 1)
+        setTemp(ctx, r.clip, r.line, r.ms, mapOf("c" to "$patNo", "lv" to "$level", "next" to "${level + 1}", "left" to "${p.getInt("shownXpLeft", 0)}"))
+        return r.ms
+    }
+
+    val TAIL = listOf(
+        Line("KYAA! Not the tail!", "HEY! Not the tail!", "KYAA! Shippo wa dame!"),
+        Line("Oi oi, hands off the tail, {n}!", "Hands off the tail, {n}!", "Oi oi, shippo sawaranaide, {n}!"),
+    )
+    val PENDANT = Line("My pendant says: LV {lv}, {left} XP to LV {next}!", "Pendant check: level {lv}, {left} XP to level {next}!", "Pendant: LV {lv}, ato {left} XP de LV {next}!")
+    val SLEEPY_PAT = Line("Mmm... five more minutes...", "Mmm... five more minutes...", "Mmm... ato go-fun...")
+    val NOPE = listOf(
+        Line("No pats until you open a session, {n}!", "No pats until you start a session, {n}!", "Session hiraku made nade nade kinshi, {n}!"),
+        Line("Hmph. Earn those pats first, BAKA.", "Hmph. Earn those pats first.", "Fun! Mazu wa benkyou, BAKA."),
+    )
+    val GIVE_IN = Line("...Fine. ONE pat. Then work!", "...Fine. ONE pat. Then work!", "...Shou ga nai. Ikkai dake. Sorekara benkyou!")
+    val DIZZY = listOf(
+        Line("S-stop! Everything's spinning~", "S-stop! Everything's spinning!", "Y-yamete~ me ga mawaru~"),
+        Line("Too many pats! Go study, {n}!", "Too many pats! Go study, {n}!", "Nade sugi! Benkyou shite, {n}!"),
+    )
+    val LOVE = listOf(
+        Line("Ehehe~ okay okay, I love you too, {n}!", "Hehe, okay okay, I love you too, {n}!", "Ehehe~ wakatta wakatta, daisuki da yo, {n}!"),
+        Line("Kyun~ my heart can't take this!", "My heart can't take this!", "Kyun~ mune ga...!"),
+    )
+    val MILESTONE = Line("That's pat #{c}! You're my favourite human.", "That's pat #{c}! You're my favourite human.", "{c}-kaime no nade nade! Ichiban suki na ningen da yo.")
+    val UNDO = Line("Eh? Taking it back?", "Wait, taking it back?", "Eh? Torikesu no?")
+    val STREAK = Line("STREAK +1! {s} days, {n}!", "Streak saved! {s} days, {n}!", "Streak keep! {s}-nichi da yo, {n}!")
+    val OPEN_APP = Line("Open the app for this one, {n}!", "Open the app for this one, {n}!", "App de yatte ne, {n}!")
 }

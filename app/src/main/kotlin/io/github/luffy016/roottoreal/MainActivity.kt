@@ -70,16 +70,22 @@ class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
     /** Set by the widget's "Start session" (intent extra "focus"). */
     private val openFocus = androidx.compose.runtime.mutableStateOf(false)
+    /** Set by tapping a quest's title on the widget (intent extra "quest" = its instance key). */
+    private val openQuest = androidx.compose.runtime.mutableStateOf<String?>(null)
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra("focus", false)) openFocus.value = true
+        intent.getStringExtra("quest")?.let { openQuest.value = it }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Only on a fresh start: a recreated activity (rotation, dark mode) keeps the old intent and would reopen focus mode.
-        if (savedInstanceState == null) openFocus.value = intent.getBooleanExtra("focus", false)
+        if (savedInstanceState == null) {
+            openFocus.value = intent.getBooleanExtra("focus", false)
+            openQuest.value = intent.getStringExtra("quest")
+        }
         // Dark-first: light system-bar icons on our dark background.
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
@@ -88,6 +94,7 @@ class MainActivity : ComponentActivity() {
                 var focus by rememberSaveable { mutableStateOf(false) }
                 var settings by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(openFocus.value) { if (openFocus.value) { focus = true; settings = false; openFocus.value = false } }
+                LaunchedEffect(openQuest.value) { if (openQuest.value != null) { tab = Tab.Today; focus = false; settings = false } }
                 val importState by vm.import.collectAsState()
                 val reciteState by vm.recite.collectAsState()
                 // Back steps out of whatever is open, then returns to Today; only Back on Today leaves the app.
@@ -144,7 +151,8 @@ class MainActivity : ComponentActivity() {
                     if (importUi != ImportUi.Idle) return@Scaffold RoadmapScreen(vm, importUi, today, m)
                     if (settings) return@Scaffold SettingsScreen(vm, today, m) { settings = false }
                     when (tab) {
-                        Tab.Today -> today?.let { TodayScreen(it, vm.repo, m, vm::setState, vm::toggleCheck, onFocus = { focus = true }) }
+                        Tab.Today -> today?.let { TodayScreen(it, vm.repo, m, vm::setState, vm::toggleCheck, onFocus = { focus = true },
+                            openQuest = openQuest.value, onQuestOpened = { openQuest.value = null }) }
                             ?: Welcome(m, rememberFileActions(vm))
                         Tab.Recite -> ReciteScreen(vm, recite, today != null, ready, m)
                         Tab.Championship -> ChampionshipScreen(vm.repo, today, m)

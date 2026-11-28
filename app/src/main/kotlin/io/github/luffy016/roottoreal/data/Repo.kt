@@ -63,6 +63,10 @@ object SimClock {
     fun now(): Instant = pinned ?: Instant.now().plus(java.time.Duration.ofDays(io.github.luffy016.roottoreal.BuildConfig.PREVIEW_DAYS.toLong()))
 }
 
+/** Closed days as streak records, plus today once a quest is done today (the streak grows on the first tick). */
+fun Active.streakRecords(days: List<DayRecordEntity>, doneToday: Boolean): List<io.github.luffy016.rtr.DayRecord> =
+    io.github.luffy016.rtr.Streaks.withToday(days.map { io.github.luffy016.rtr.DayRecord(LocalDate.parse(it.logicalDate), it.day, DayResult.valueOf(it.result), it.requiredDone, it.requiredTotal) }, today(), doneToday)
+
 class Active(val enrollment: EnrollmentEntity, val roadmap: RtrFile, val schedule: Schedule, val plan: Plan) {
     val settings: Settings get() = roadmap.settings ?: Settings()
     val zone: ZoneId get() = ZoneId.of(enrollment.zoneId)
