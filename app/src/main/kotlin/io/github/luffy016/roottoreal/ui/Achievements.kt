@@ -162,8 +162,8 @@ fun TrophyHall(s: GameStats, modifier: Modifier, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     var shown by remember { mutableStateOf<Achievement?>(null) }
     val got = ACHIEVEMENTS.count { it.unlocked(s) }
-    LazyVerticalGrid(GridCells.Fixed(3), modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item(span = { GridItemSpan(3) }) {
+    LazyVerticalGrid(GridCells.Adaptive(minSize = 104.dp), modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text("Trophy hall", style = MaterialTheme.typography.headlineSmall)

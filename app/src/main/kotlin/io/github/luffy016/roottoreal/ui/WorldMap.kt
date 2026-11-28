@@ -171,7 +171,7 @@ fun WorldMap(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
             }
             list.forEachIndexed { i, c ->
                 val final = i == list.lastIndex
-                Box(Modifier.offset((cx(i) - 44f).dp, (cy(i) - 44f).dp)) { CastleNode(c) { open = i } }
+                Box(Modifier.offset((cx(i) - 44f).dp, (cy(i) - 44f).dp).entrance(i)) { CastleNode(c) { open = i } }
                 Column(Modifier.offset((cx(i) - 85f).dp, (cy(i) + 50f).dp).width(170.dp)
                     .background(Background.copy(alpha = 0.85f), RoundedCornerShape(Radius.Small)).padding(horizontal = 6.dp, vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {

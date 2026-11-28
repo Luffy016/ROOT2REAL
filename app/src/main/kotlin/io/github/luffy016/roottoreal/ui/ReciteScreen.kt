@@ -1,5 +1,6 @@
 package io.github.luffy016.roottoreal.ui
 
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.heightIn
@@ -52,12 +53,19 @@ fun ReciteScreen(vm: AppViewModel, ui: ReciteUi?, hasRoadmap: Boolean, ready: In
         if (ui.answered == 0) "No questions are due right now." else "You got ${ui.correct} of ${ui.answered} right. They'll come back when it's time to remember them.") {
         OutlinedButton(onClick = vm::endRecite, Modifier.padding(top = 16.dp)) { Text("Close") }
     }
+    // Each question is dealt in from the right; the answered one slides away. Feedback updates in place.
+    androidx.compose.animation.AnimatedContent(ui, contentKey = { it.index }, label = "card", transitionSpec = {
+        (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 380f)) { it / 3 } +
+            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220))) togetherWith
+            (androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(200)) { -it / 4 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)))
+    }) { u ->
+    val c = u.card ?: return@AnimatedContent
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LinearProgressIndicator(progress = { ui.index.toFloat() / ui.queue.size }, modifier = Modifier.fillMaxWidth())
-        Text("Question ${ui.index + 1} of ${ui.queue.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(card.prompt.replace(Regex("""\{\{([a-z0-9._-]+)\}\}"""), "[ $1 ]"), style = MaterialTheme.typography.headlineSmall)
-        val fb = ui.feedback
-        if (fb == null) key(ui.index) { Input(vm, card) } else {
+        LinearProgressIndicator(progress = { u.index.toFloat() / u.queue.size }, modifier = Modifier.fillMaxWidth())
+        Text("Question ${u.index + 1} of ${u.queue.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(c.prompt.replace(Regex("""\{\{([a-z0-9._-]+)\}\}"""), "[ $1 ]"), style = MaterialTheme.typography.headlineSmall)
+        val fb = u.feedback
+        if (fb == null) key(u.index) { Input(vm, c) } else {
             Text(if (fb.correct) "Correct!" else if (fb.overridden) "OK, counted as correct" else "Not quite. It will come back soon.",
                 color = if (fb.correct || fb.overridden) Signal else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
             if (!fb.correct) Text("Answer: ${fb.canonical}")
@@ -68,6 +76,7 @@ fun ReciteScreen(vm: AppViewModel, ui: ReciteUi?, hasRoadmap: Boolean, ready: In
             }
         }
         TextButton(onClick = vm::endRecite) { Text("End session") }
+    }
     }
 }
 

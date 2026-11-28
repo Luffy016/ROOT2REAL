@@ -54,6 +54,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
@@ -137,27 +143,50 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
 
     LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Card(shape = RoundedCornerShape(Radius.Large), border = BorderStroke(1.dp, Border)) {
-                Column(Modifier.background(TorchGlow).padding(20.dp)) {
-                    HeroBanner(xpTotal, streak, titles, lit = doneToday)
-                    Spacer(Modifier.padding(8.dp))
-                    phase?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = Gold) }
-                    Text(floor, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 2.dp))
-                    Text(friendlyDate(m.date), style = MaterialTheme.typography.bodySmall, color = Muted)
-                    Spacer(Modifier.padding(4.dp))
-                    // Gate days: the bar is the boss's health, draining as you clear its quests.
-                    val boss = m.dayType == "assessment"
-                    if (boss) Text("BOSS HP", style = MaterialTheme.typography.labelSmall, color = Crimson, modifier = Modifier.padding(bottom = 4.dp))
-                    Box(Modifier.fillMaxWidth().heightIn(min = if (boss) 12.dp else 8.dp).clip(RoundedCornerShape(Radius.Small)).background(Border).semantics { contentDescription = status }) {
-                        Box(Modifier.fillMaxWidth(if (boss) 1f - progress else progress).heightIn(min = if (boss) 12.dp else 8.dp).clip(RoundedCornerShape(Radius.Small))
-                            .background(if (boss) Crimson else Emerald))
+            // Bento: the floor is the big tile; level and streak stack beside it; focus mode is a wide strip below.
+            val boss = m.dayType == "assessment"
+            val level = Xp.level(xpTotal)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Tile(Modifier.weight(1.55f).fillMaxHeight().entrance(0), accent = if (boss) Crimson else null, glow = true) {
+                        phase?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = Gold, maxLines = 2) }
+                        val s0 = m.status
+                        if (s0 is DayStatus.Journey) Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp)) {
+                            CountingText(s0.day, MaterialTheme.typography.displaySmall.copy(fontSize = 52.sp, lineHeight = 56.sp), Ink)
+                            Text(" / $total", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 8.dp))
+                        } else Text(floor, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 4.dp))
+                        Text(if (s0 is DayStatus.Journey) "Floor · ${friendlyDate(m.date)}" else friendlyDate(m.date), style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
+                        // Gate days: the bar is the boss's health, draining as you clear its quests.
+                        if (boss) Text("Boss HP", style = MaterialTheme.typography.labelLarge, color = Crimson, modifier = Modifier.padding(bottom = 4.dp))
+                        Box(Modifier.fillMaxWidth().heightIn(min = if (boss) 12.dp else 8.dp).clip(RoundedCornerShape(Radius.Small)).background(Border).semantics { contentDescription = status }) {
+                            Box(Modifier.fillMaxWidth(if (boss) 1f - progress else progress).heightIn(min = if (boss) 12.dp else 8.dp).clip(RoundedCornerShape(Radius.Small))
+                                .background(if (boss) Crimson else Emerald))
+                        }
+                        Text(status, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp), color = if (cleared) Emerald else Ink)
                     }
-                    Text(status, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp), color = if (cleared) Emerald else Ink)
-                    dayNote?.let { Text(it, color = if (m.dayType == "assessment" || attempt > 0) Crimson else Amber, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp)) }
-                    m.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp)) }
-                    FilledTonalButton(onClick = onFocus, modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 52.dp)) {
-                        Icon(Icons.Filled.Shield, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("Seal the gates · focus mode", maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Tile(Modifier.weight(1f).fillMaxWidth().entrance(1)) {
+                            LevelBadge(level, 44)
+                            Text(rankFor(level, titles), style = MaterialTheme.typography.titleSmall, color = Gold, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
+                            CountingText(xpTotal, MaterialTheme.typography.labelMedium, Muted, format = { "$it XP" })
+                        }
+                        Tile(Modifier.weight(1f).fillMaxWidth().entrance(2), accent = if (doneToday && streak > 0) Ember.copy(alpha = 0.6f) else null) {
+                            Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = if (doneToday && streak > 0) Ember else Muted, modifier = Modifier.size(26.dp))
+                            CountingText(streak, MaterialTheme.typography.headlineSmall, if (doneToday) Ink else Muted, modifier = Modifier.padding(top = 4.dp))
+                            Text(if (streak > 0 && !doneToday) "tick a quest to keep it" else "day streak", style = MaterialTheme.typography.labelMedium, color = Muted)
+                        }
+                    }
+                }
+                dayNote?.let { Text(it, color = if (boss || attempt > 0) Crimson else Amber, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 4.dp).entrance(3)) }
+                m.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(horizontal = 4.dp)) }
+                Tile(Modifier.fillMaxWidth().entrance(3), radius = Radius.Medium, onClick = onFocus) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Shield, contentDescription = null, tint = Gold, modifier = Modifier.size(28.dp))
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text("Seal the gates", style = MaterialTheme.typography.titleMedium)
+                            Text("Focus mode: block distracting apps while you study", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
                     }
                 }
             }
@@ -180,9 +209,9 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
             if (!cleared) Companion(beat, left.size, next?.task?.title)
         }
         if (m.items.isEmpty()) item { Text("No quests on this floor. Enjoy the break.", Modifier.padding(vertical = 24.dp)) }
-        items(ordered, key = { it.instanceKey }) { item ->
+        itemsIndexed(ordered, key = { _, it -> it.instanceKey }) { i, item ->
             QuestCard(ui, item, featured = item === next, boss = m.dayType == "assessment", expanded = open == item.instanceKey,
-                onToggleOpen = { open = if (open == item.instanceKey) null else item.instanceKey }, onState, onCheck, Modifier.animateItem())
+                onToggleOpen = { open = if (open == item.instanceKey) null else item.instanceKey }, onState, onCheck, Modifier.animateItem().entrance(5 + i))
         }
     }
 }

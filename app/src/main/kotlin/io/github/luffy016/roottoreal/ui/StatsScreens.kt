@@ -35,6 +35,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.luffy016.roottoreal.TodayUi
@@ -118,32 +121,54 @@ fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
     if (hall && stats != null) return TrophyHall(stats, modifier) { hall = false }
     LazyColumn(modifier.padding(horizontal = 16.dp)) {
         item {
-            androidx.compose.material3.Card(Modifier.fillMaxWidth().padding(top = 8.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(Radius.Large),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Border)) {
-                Column(Modifier.background(TorchGlow).padding(20.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    LevelBadge(level, 96)
-                    Text(rankFor(level, titles), style = MaterialTheme.typography.headlineSmall, color = Gold, modifier = Modifier.padding(top = 10.dp))
+            // Bento: the emblem is the big tile; streak and today's XP stack beside it; trophies run full width.
+            val streakNow = Streaks.current(recs, freezes)
+            val todayXp = xp.filter { it.logicalDate == today }.sumOf { it.amount }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Tile(Modifier.weight(1.4f).fillMaxHeight().entrance(0), glow = true) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        LevelBadge(level, 84)
+                        Text(rankFor(level, titles), style = MaterialTheme.typography.headlineSmall, color = Gold, modifier = Modifier.padding(top = 8.dp), maxLines = 1)
+                    }
                     XpBar(total, Modifier.padding(top = 10.dp).fillMaxWidth())
-                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StreakFlame(Streaks.current(recs, freezes), lit = doneToday)
-                        Text("Best ${Streaks.longest(recs, freezes)} days", style = MaterialTheme.typography.labelLarge, color = Muted)
-                        Text("+${xp.filter { it.logicalDate == today }.sumOf { it.amount }} today", style = MaterialTheme.typography.labelLarge, color = Gold)
+                }
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Tile(Modifier.weight(1f).fillMaxWidth().entrance(1), accent = if (doneToday && streakNow > 0) Ember.copy(alpha = 0.6f) else null) {
+                        CountingText(streakNow, MaterialTheme.typography.headlineMedium, if (doneToday) Ember else Muted)
+                        Text("day streak", style = MaterialTheme.typography.labelMedium, color = Muted)
+                        Text("best ${Streaks.longest(recs, freezes)}", style = MaterialTheme.typography.labelMedium, color = Muted)
+                    }
+                    Tile(Modifier.weight(1f).fillMaxWidth().entrance(2)) {
+                        CountingText(todayXp, MaterialTheme.typography.headlineMedium, Gold, format = { "+$it" })
+                        Text("XP today", style = MaterialTheme.typography.labelMedium, color = Muted)
                     }
                 }
             }
-            stats?.let { TrophyRow(it) { hall = true } }
+            stats?.let { Box(Modifier.entrance(3)) { TrophyRow(it) { hall = true } } }
             Text("You earn XP for finishing quests, answering practice questions and focusing. XP raises your level and rank. It shows effort, not skill.",
                 style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
-            Text("Ranks", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
-            // Next ranks to aim for: every 4 levels, from the current one.
-            (0..3).map { level + it * 4 - (level - 1) % 4 }.forEach { lv ->
-                val reached = lv <= level
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("LV $lv", style = MaterialTheme.typography.labelLarge, color = if (reached) Gold else Muted, modifier = Modifier.width(56.dp))
-                    Text(rankFor(lv, titles), style = MaterialTheme.typography.titleSmall, color = if (reached) Ink else Muted, modifier = Modifier.weight(1f))
-                    Text(if (reached) "reached" else "${Xp.xpForLevel(lv) - total} XP to go", style = MaterialTheme.typography.labelMedium, color = Muted)
+            Text("The road of ranks", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+        }
+        // Ranks as a road you scroll along, not a table: past ranks behind you, the next ones ahead.
+        item {
+            val rankLevels = (1..61 step 4).toList()
+            val here = rankLevels.indexOfLast { it <= level }.coerceAtLeast(0)
+            val road = androidx.compose.foundation.lazy.rememberLazyListState()
+            // XP loads after the first frame, so glide to your rank once it's known.
+            androidx.compose.runtime.LaunchedEffect(here) { road.animateScrollToItem(maxOf(0, here - 1)) }
+            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), state = road) {
+                items(rankLevels.size) { i ->
+                    val lv = rankLevels[i]; val reached = lv <= level; val current = i == here
+                    Tile(Modifier.width(132.dp), accent = if (current) Gold else null, glow = current, radius = Radius.Medium) {
+                        Text("LV $lv", style = MaterialTheme.typography.labelLarge, color = if (reached) Gold else Muted)
+                        Text(rankFor(lv, titles), style = MaterialTheme.typography.titleSmall, color = if (reached) Ink else Muted, maxLines = 1)
+                        Text(when { current -> "you are here"; reached -> "passed"; else -> "${Xp.xpForLevel(lv) - total} XP to go" },
+                            style = MaterialTheme.typography.labelMedium, color = Muted)
+                    }
                 }
             }
+        }
+        item {
             Text("Chronicle", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
             if (xp.isEmpty()) Text("Your deeds will be written here.", style = MaterialTheme.typography.bodySmall, color = Muted)
         }
