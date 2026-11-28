@@ -127,7 +127,8 @@ fun WorldMap(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
     val bob by rememberInfiniteTransition(label = "bob").animateFloat(-6f, 6f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "b")
     val scroll = rememberScrollState()
     val density = LocalDensity.current
-    LaunchedEffect(Unit) { with(density) { scroll.scrollTo(((TOP + ROW * here - 160f).coerceAtLeast(0f)).dp.roundToPx()) } }
+    // Wait for the first layout (maxValue > 0); scrolling earlier is clamped to 0 and the map opens at the entrance.
+    LaunchedEffect(scroll.maxValue > 0) { if (scroll.maxValue > 0) with(density) { scroll.scrollTo(((TOP + ROW * here - 160f).coerceAtLeast(0f)).dp.roundToPx()) } }
 
     Column(modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
