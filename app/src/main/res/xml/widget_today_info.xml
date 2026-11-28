@@ -6,11 +6,12 @@
     android:minHeight="110dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="110dp"
+    android:previewLayout="@layout/swigo_medium"
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
-    android:initialLayout="@layout/glance_default_loading_layout"
+    android:initialLayout="@layout/swigo_medium"
     android:previewImage="@drawable/swigo_happy"
     android:description="@string/app_name"
     android:widgetCategory="home_screen" />

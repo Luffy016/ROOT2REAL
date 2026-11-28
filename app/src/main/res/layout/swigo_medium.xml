@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/swigo_surface" android:padding="12dp" android:orientation="horizontal" android:gravity="center_vertical">
+    <FrameLayout android:id="@+id/swigo_slot" android:layout_width="112dp" android:layout_height="match_parent" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                <ImageView android:layout_width="6dp" android:layout_height="12dp" android:src="@drawable/swigo_tail_left" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/bubble" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/swigo_bubble" android:paddingStart="9dp" android:paddingEnd="9dp" android:paddingTop="6dp" android:paddingBottom="6dp" android:textSize="12.5sp" android:textStyle="bold" android:textColor="@color/swigo_bubble_text" android:maxLines="2" android:ellipsize="end" />
+            </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:orientation="horizontal">
+            <TextView android:id="@+id/l_day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10.5sp" android:textStyle="bold" android:letterSpacing="0.05" android:textAllCaps="true" android:textColor="@color/swigo_muted" android:singleLine="true" android:text="Day " />
+            <TextView android:id="@+id/day" android:layout_height="wrap_content" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/swigo_ink" android:singleLine="true" android:layout_width="0dp" android:layout_weight="1"/>
+            <TextView android:id="@+id/pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10.5sp" android:textStyle="bold" android:letterSpacing="0.05" android:textAllCaps="true" android:textColor="@color/swigo_muted" android:singleLine="true" android:text="" />
+        </LinearLayout>
+        <ProgressBar android:id="@+id/day_bar" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="7dp" android:progressDrawable="@drawable/swigo_bar" android:max="100" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/swigo_ink" android:singleLine="true" />
+            <TextView android:id="@+id/l_missions" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10.5sp" android:textStyle="bold" android:letterSpacing="0.05" android:textAllCaps="true" android:textColor="@color/swigo_muted" android:singleLine="true" android:text=" missions" />
+            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <TextView android:id="@+id/streak_lit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/swigo_chip"
+                android:drawableStart="@drawable/swigo_star" android:drawablePadding="3dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp"
+                android:textSize="11sp" android:textStyle="bold" android:textColor="@color/swigo_gold" android:singleLine="true" />
+            <TextView android:id="@+id/streak_dim" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/swigo_track"
+                android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp"
+                android:textSize="11sp" android:textStyle="bold" android:textColor="@color/swigo_muted" android:singleLine="true" android:visibility="gone" />
+        </FrameLayout>
+            <TextView android:id="@+id/l_xp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10.5sp" android:textStyle="bold" android:letterSpacing="0.05" android:textAllCaps="true" android:textColor="@color/swigo_muted" android:singleLine="true" android:text="  XP " />
+            <TextView android:id="@+id/xp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/swigo_ink" android:singleLine="true" />
+        </LinearLayout>
+        <TextView android:id="@+id/next" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="10.5sp" android:textColor="@color/swigo_muted" android:singleLine="true" android:ellipsize="end" />
+    </LinearLayout>
+</LinearLayout>

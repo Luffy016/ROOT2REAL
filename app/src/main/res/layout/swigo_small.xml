@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/swigo_surface" android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_horizontal">
+        <TextView android:id="@+id/bubble" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/swigo_bubble" android:paddingStart="9dp" android:paddingEnd="9dp" android:paddingTop="6dp" android:paddingBottom="6dp" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/swigo_bubble_text" android:maxLines="3" android:ellipsize="end" />
+        <ImageView android:layout_width="12dp" android:layout_height="6dp" android:src="@drawable/swigo_tail_down" android:importantForAccessibility="no" />
+        <FrameLayout android:id="@+id/swigo_slot" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|end">
+        <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <TextView android:id="@+id/streak_lit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/swigo_chip"
+                android:drawableStart="@drawable/swigo_star" android:drawablePadding="3dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp"
+                android:textSize="11sp" android:textStyle="bold" android:textColor="@color/swigo_gold" android:singleLine="true" />
+            <TextView android:id="@+id/streak_dim" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/swigo_track"
+                android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp"
+                android:textSize="11sp" android:textStyle="bold" android:textColor="@color/swigo_muted" android:singleLine="true" android:visibility="gone" />
+        </FrameLayout>
+    </FrameLayout>
+</FrameLayout>

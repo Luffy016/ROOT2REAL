@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="swigo_ink">#ECE6D8</color>
+    <color name="swigo_muted">#A7ADDB</color>
+    <color name="swigo_bubble_text">#171B32</color>
+    <color name="swigo_gold">#F4B85B</color>
+    <color name="swigo_cyan">#73D9DC</color>
+    <color name="swigo_track">#24FFFFFF</color>
+</resources>
