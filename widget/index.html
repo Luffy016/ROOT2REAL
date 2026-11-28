@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SWIGO — Widget Companion Prototype (ghost mascot)</title><link rel="stylesheet" href="styles.css"></head>
+<body><div class="app">
+<section class="panel">
+ <h1><small>Android widget prototype</small>SWIGO companion</h1>
+ <div><div class="lab">Widget size</div><div class="seg" id="sizes"><button data-v="small">Small 2×2</button><button data-v="medium">Medium 4×2</button><button data-v="large">Large 4×4</button></div></div>
+ <div><div class="lab">Mood</div><div class="seg" id="moods"></div></div>
+ <div class="row2"><div><div class="lab">Intensity</div><select id="inten"><option value="calm">Calm</option><option value="normal">Normal</option><option value="chaotic" selected>CHAOTIC</option></select></div>
+  <div><div class="lab">Language</div><select id="lang"><option value="en">English</option><option value="mx" selected>Mixed EN + JP</option><option value="jp">Japanese (romaji)</option></select></div>
+  <div><div class="lab">Background</div><div class="seg" id="bgs"><button data-v="dark" class="on">Dark</button><button data-v="light">Light</button></div></div></div>
+ <div class="row2"><div><div class="lab">Profanity</div><button class="sw on" id="prof" aria-label="Profanity"></button></div>
+  <div><div class="lab">Nickname</div><span class="chip" id="nick"></span></div>
+  <div><div class="lab">Head pats</div><span class="chip" id="pats">0</span></div></div>
+ <div><div class="lab">Dialogue preview</div><div class="prev" id="prev"></div></div>
+ <div class="row2"><button class="btn" id="newline">New line</button><button class="btn" id="reset">Reset demo</button></div>
+ <div class="hint">Tap SWIGO in the widget for a head pat. In the large widget, tap a mission to complete it.</div>
+</section>
+<div class="stage dark" id="stage"></div>
+</div>
+<script src="swigo-character.js"></script><script src="app.js"></script></body></html>

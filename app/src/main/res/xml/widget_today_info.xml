@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- updatePeriodMillis = 0: refreshed by the app, the reminder alarm and system events, never polled. -->
+<!-- SWIGO widget: 2x2 / 4x2 / 4x4 layouts from one provider (TodayWidget.kt). updatePeriodMillis = 0: refreshed by the app,
+     alarms and widget taps, never polled. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="180dp"
-    android:minHeight="80dp"
-    android:targetCellWidth="3"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
-    android:initialLayout="@layout/widget_today"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewImage="@drawable/swigo_happy"
     android:description="@string/app_name"
     android:widgetCategory="home_screen" />

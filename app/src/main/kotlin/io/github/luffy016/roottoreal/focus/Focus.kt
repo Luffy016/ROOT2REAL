@@ -80,6 +80,7 @@ object Focus {
         prefs(ctx).edit().putLong("id", id).putString("mode", mode.name).putLong("start", now).putLong("end", end).putStringSet("apps", clean).remove("coolStart").apply()
         endAlarm(ctx, end)
         ongoing(ctx, end, clean.size)
+        io.github.luffy016.roottoreal.TodayWidget.update(ctx) // SWIGO turns focused
     }
 
     /** Iron mode: the cooling-off clock for an emergency exit. */
@@ -96,6 +97,7 @@ object Focus {
         prefs(ctx).edit().remove("id").remove("coolStart").apply()
         val repo = (ctx.applicationContext as RtrApp).repo
         repo.endFocus(a.id, minOf(now, a.endAt), if (completed) "completed" else reason!!, ((a.endAt - a.startAt) / 60_000).toInt(), completed)
+        io.github.luffy016.roottoreal.TodayWidget.update(ctx)
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.cancel(NOTIF_ONGOING)
         if (completed && nm.areNotificationsEnabled()) nm.notify(NOTIF_DONE, Notification.Builder(ctx, Reminders.CHANNEL)

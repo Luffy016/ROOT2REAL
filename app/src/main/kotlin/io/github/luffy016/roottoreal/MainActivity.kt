@@ -68,9 +68,17 @@ enum class Tab(val label: String, val icon: ImageVector) {
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
+    /** Set by the widget's "Start session" (intent extra "focus"). */
+    private val openFocus = androidx.compose.runtime.mutableStateOf(false)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra("focus", false)) openFocus.value = true
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openFocus.value = intent.getBooleanExtra("focus", false)
         // Dark-first: light system-bar icons on our dark background.
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
@@ -78,6 +86,7 @@ class MainActivity : ComponentActivity() {
                 var tab by rememberSaveable { mutableStateOf(Tab.Today) }
                 var focus by rememberSaveable { mutableStateOf(false) }
                 var settings by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(openFocus.value) { if (openFocus.value) { focus = true; settings = false; openFocus.value = false } }
                 val importState by vm.import.collectAsState()
                 val reciteState by vm.recite.collectAsState()
                 // Back steps out of whatever is open, then returns to Today; only Back on Today leaves the app.
