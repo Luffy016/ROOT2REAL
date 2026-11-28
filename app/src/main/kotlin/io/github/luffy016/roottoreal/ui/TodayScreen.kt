@@ -142,7 +142,9 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
     var camp by rememberSaveable { mutableStateOf(false) }
     val now = io.github.luffy016.roottoreal.data.SimClock.now().atZone(ui.active.zone)
     val beat = companionBeat(m.status !is DayStatus.NotStarted, m.status is DayStatus.Maintenance, m.dayType, attempt, done, counted.size, cleared,
-        days.any { it.logicalDate == m.date.minusDays(1).toString() && it.result == "MISSED" }, now.hour)
+        days.any { it.logicalDate == m.date.minusDays(1).toString() && it.result == "MISSED" }, now.hour,
+        paused = m.status is DayStatus.Paused,
+        bossInDays = (m.status as? DayStatus.Journey)?.day?.let { d -> ((d + 1)..minOf(d + 3, total)).firstOrNull(ui.active.schedule::isGate)?.let { (it - d).toLong() } })
 
     LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -223,7 +225,7 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
                     }
                 }
             }
-            if (!cleared) Companion(beat, left.size, next?.task?.title)
+            if (!cleared || m.status is DayStatus.Paused) Companion(beat, left.size, next?.task?.title)
             if (pause == null && m.status is DayStatus.Journey) TextButton(onClick = { camp = true }) { Text("Need a break? Make camp") }
             if (camp) CampDialog(canStartToday = !doneToday, maxDays = ui.active.settings.schedule.maxPauseDays, onDismiss = { camp = false }, onCamp = onCamp)
         }

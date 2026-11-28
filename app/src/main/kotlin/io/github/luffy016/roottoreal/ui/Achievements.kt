@@ -56,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -108,7 +109,7 @@ fun rememberGameStats(repo: Repo, ui: TodayUi): GameStats? {
             focusMinutes = done.sumOf { it.plannedMin },
             ironDone = done.count { it.mode == "IRON" },
             comebacks = ordered.zipWithNext().count { (a, b) -> a.result == "MISSED" && b.result == "COMPLETE" },
-            castles = cs.count { it.state == CastleState.CONQUERED },
+            castles = cs.count { it.state.conquered },
             castleTotal = cs.size,
             rematchesWon = d.count { it.logicalDate in retryEnds && it.result == "COMPLETE" },
         )
@@ -236,6 +237,37 @@ fun GameOverlays(repo: Repo, ui: TodayUi) {
         }
     }
 
+    // Floor cleared (non-gate days): the encounter-defeated sequence, once per floor. Progress is already saved
+    // by the tick that cleared it; this is presentation only, so interrupting it never loses or repeats anything.
+    val ctx = LocalContext.current
+    val floor = (m.status as? io.github.luffy016.rtr.DayStatus.Journey)?.day
+    var floorSeen by remember { mutableStateOf(prefs.getString("floorSeen", "")) }
+    val floorCleared = floor != null && m.dayType != "assessment" && req.isNotEmpty() && req.all { it.done }
+    var floorReady by remember { mutableStateOf(false) }
+    LaunchedEffect(floorCleared, m.date) {
+        floorReady = false
+        if (floorCleared && floorSeen != m.date.toString()) {
+            io.github.luffy016.roottoreal.widget.Swigo.event(ctx, "floor:${m.date}", "celebrating", io.github.luffy016.roottoreal.widget.Swigo.FLOOR_CLEARED, 4, mapOf("floor" to "$floor"))
+            io.github.luffy016.roottoreal.TodayWidget.update(ctx)
+            delay(900) // let the quest's own completion animation finish first
+            floorReady = true
+        }
+    }
+    if (floorReady && floorCleared && floorSeen != m.date.toString()) {
+        val xpToday by repo.xpFlow().collectAsState(emptyList())
+        val earned = xpToday.filter { it.logicalDate == m.date.toString() }.sumOf { it.amount }
+        val next by androidx.compose.runtime.produceState<String?>(null, m.date) {
+            val t = repo.mission(ui.active, m.date.plusDays(1))
+            val d = (t.status as? io.github.luffy016.rtr.DayStatus.Journey)?.day
+            value = when {
+                d == null -> null
+                t.dayType == "assessment" -> "Next: floor $d is a boss gate"
+                else -> "Next: floor $d, " + (t.items.firstOrNull()?.task?.title ?: "a new floor")
+            }
+        }
+        FloorMoment(floor!!, earned, ui.active.settings.scoring.dayCompleteBonus, next) { floorSeen = m.date.toString(); prefs.edit().putString("floorSeen", floorSeen).apply() }
+    }
+
     val unlocked = ACHIEVEMENTS.filter { it.unlocked(s) }.map { it.id }.toSet()
     var seen by remember { mutableStateOf(prefs.getStringSet("ach", null)?.toSet()) }
     LaunchedEffect(unlocked) { if (seen == null) { seen = unlocked; prefs.edit().putStringSet("ach", unlocked).apply() } }
@@ -244,6 +276,9 @@ fun GameOverlays(repo: Repo, ui: TodayUi) {
     LaunchedEffect(next?.id) {
         if (next == null) return@LaunchedEffect
         visible = true; haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        // The world remembers trophies too: SWIGO reacts on the widget and the Expedition Log records the date.
+        prefs.edit().putString("achDate:${next.id}", ui.active.today().toString()).apply()
+        io.github.luffy016.roottoreal.widget.Swigo.event(ctx, "ach:${next.id}", "celebrating", io.github.luffy016.roottoreal.widget.Swigo.ACHIEVEMENT, 3, mapOf("title" to next.title))
         delay(3200); visible = false; delay(400)
         seen = seen.orEmpty() + next.id; prefs.edit().putStringSet("ach", seen).apply()
     }
@@ -266,3 +301,17 @@ fun GameOverlays(repo: Repo, ui: TodayUi) {
     }
 }
 
+/**
+ * Floor cleared: the mid-sized moment (quest float < floor < gate/level). SWIGO celebrates, the XP you really earned
+ * today counts up, and the next floor comes into view. One tap continues.
+ */
+@Composable
+fun FloorMoment(floor: Int, earnedToday: Int, dayBonus: Int, next: String?, onDone: () -> Unit) =
+    MomentScreen("Floor $floor cleared", io.github.luffy016.roottoreal.R.drawable.swigo_celebrating, onDone, accent = Emerald, button = "Onward") { pop ->
+        Text("\"YATTA! Another one down!\"", style = MaterialTheme.typography.titleMedium, color = Ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+        Box(Modifier.padding(top = 16.dp).graphicsLayer { scaleX = pop(); scaleY = pop() }) {
+            CountingText(earnedToday, MaterialTheme.typography.displaySmall, Gold, format = { "+$it XP today" })
+        }
+        Text("+$dayBonus XP floor bonus lands when the day closes", style = MaterialTheme.typography.bodySmall, color = Muted, textAlign = TextAlign.Center)
+        next?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp)) }
+    }

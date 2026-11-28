@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 
 class CompanionTest {
     private fun b(done: Int = 0, required: Int = 4, cleared: Boolean = false, dayType: String = "study", attempt: Int = 0, missed: Boolean = false,
-        hour: Int = 10, started: Boolean = true, maintenance: Boolean = false) =
-        companionBeat(started, maintenance, dayType, attempt, done, required, cleared, missed, hour)
+        hour: Int = 10, started: Boolean = true, maintenance: Boolean = false, paused: Boolean = false, boss: Long? = null) =
+        companionBeat(started, maintenance, dayType, attempt, done, required, cleared, missed, hour, paused, boss)
 
     @Test fun beatsFollowTheDay() {
         assertEquals(Beat.Waiting, b())
@@ -23,6 +23,9 @@ class CompanionTest {
         assertEquals(Beat.Rest, b(required = 0))                                                      // empty floor: no "waiting" nag
         assertEquals(Beat.NotStarted, b(started = false))
         assertEquals(Beat.Maintenance, b(maintenance = true))
+        assertEquals(Beat.Camp, b(paused = true, missed = true, hour = 22))                              // camp beats comeback/night: no guilt
+        assertEquals(Beat.BossNear, b(boss = 2))
+        assertEquals(Beat.Progress, b(boss = 2, done = 1))
     }
 
     @Test fun waitingNamesTheNextQuest() =

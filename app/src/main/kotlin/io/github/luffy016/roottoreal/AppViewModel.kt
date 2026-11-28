@@ -154,7 +154,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
-    fun endRecite() { _recite.value = null; refresh() }
+    fun endRecite() {
+        val ui = _recite.value
+        // Finished a real training session: SWIGO remembers it on the widget for a while.
+        if (ui != null && ui.answered > 0 && !ui.practice)
+            io.github.luffy016.roottoreal.widget.Swigo.event(getApplication(), "training:${_today.value?.mission?.date}", "proud",
+                io.github.luffy016.roottoreal.widget.Swigo.TRAINING_DONE, 3, mapOf("right" to "${ui.correct}/${ui.answered}"))
+        _recite.value = null; refresh()
+    }
 
     fun pick(uris: List<Uri>) = viewModelScope.launch {
         if (uris.isEmpty()) return@launch

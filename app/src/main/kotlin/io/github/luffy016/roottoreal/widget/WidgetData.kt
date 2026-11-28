@@ -25,6 +25,8 @@ data class WidgetData(
     val streakLit: Boolean,
     /** Today is a boss gate. */
     val boss: Boolean,
+    /** The castle (stage) the player is in, for the widget's place line. */
+    val stage: String?,
     val xp: Int, val level: Int, val levelXp: Int, val levelSpan: Int,
     val next: String, val missions: List<WMission>, val milestone: String?, val milestoneIn: String?,
     /** When the automatic mood next changes by the clock alone (evening, night, morning, end of celebration). */
@@ -40,7 +42,8 @@ fun tickable(item: MissionItem, checked: Set<String>): Boolean = !item.done && i
     }
 
 /** Owner-approved automatic mood; first matching rule wins. [hour] is local 0-23. */
-fun autoMood(focusing: Boolean, celebrating: Boolean, hour: Int, cleared: Boolean, doneToday: Int, missedYesterday: Boolean): String = when {
+fun autoMood(focusing: Boolean, celebrating: Boolean, hour: Int, cleared: Boolean, doneToday: Int, missedYesterday: Boolean, paused: Boolean = false): String = when {
+    paused -> "sleepy"                    // camp: never angry about a planned break
     focusing -> "focused"
     celebrating -> "celebrating"          // within an hour of clearing the day
     hour >= 23 || hour < 5 -> "sleepy"
@@ -81,9 +84,17 @@ object WidgetLoader {
         val missedYesterday = days.any { it.logicalDate == today.minusDays(1).toString() && it.result == "MISSED" }
         val focusing = Focus.active(ctx)?.running() == true
         val celebrateUntil = lastTaskAt?.plus(60 * 60_000L)?.takeIf { cleared && it > now.toInstant().toEpochMilli() }
-        val auto = autoMood(focusing, celebrateUntil != null, h, cleared, doneAny, missedYesterday)
-        val mood = Swigo.MOODS[Swigo.moodOverride(ctx).takeIf { it != "auto" } ?: auto] ?: Swigo.MOODS.getValue(auto)
-        val (line, _) = Swigo.lineFor(ctx, mood)
+        val paused = m.status is DayStatus.Paused
+        val auto = autoMood(focusing, celebrateUntil != null, h, cleared, doneAny, missedYesterday, paused)
+        // A fresh world event (castle conquered, floor cleared...) wins over the clock-driven mood until it expires.
+        val event = Swigo.activeEvent(ctx)
+        val override = Swigo.moodOverride(ctx).takeIf { it != "auto" }
+        val mood = Swigo.MOODS[override ?: event?.first ?: auto] ?: Swigo.MOODS.getValue(auto)
+        val line = when {
+            override == null && event != null -> event.second
+            override == null && paused -> Swigo.format(ctx, Swigo.CAMP, "Boss")
+            else -> Swigo.lineFor(ctx, mood).first
+        }
         val temp = Swigo.temp(ctx)
         val from = Xp.xpForLevel(level); val to = Xp.xpForLevel(level + 1)
         Swigo.remember(ctx, mood.key, level, to - total)
@@ -96,6 +107,7 @@ object WidgetLoader {
             DayStatus.NotStarted -> "Starts ${a.plan.startDate}"
         }
         val current = (status as? DayStatus.Journey)?.day ?: if (status is DayStatus.Maintenance) n + 1 else 0
+        val stage = a.roadmap.phases.firstOrNull { current in it.fromDay..it.toDay }?.title
         // Next boss gate (or the journey's end) with a day-level countdown.
         val gate = (maxOf(current, 1)..n).firstOrNull(a.schedule::isGate)
         val target = gate ?: n.takeIf { current <= n }
@@ -110,7 +122,7 @@ object WidgetLoader {
         return WidgetData(
             mood = mood, clip = temp?.let { Clips.reaction(it.clip) } ?: Clips.mood(mood.key), bubble = temp?.text ?: line,
             dayLabel = dayLabel, dayPct = if (current in 1..n) current * 100 / n else if (current > n) 100 else 0,
-            done = req.count { it.done }, count = req.size, streak = streak, streakLit = streakLit, boss = m.dayType == "assessment",
+            done = req.count { it.done }, count = req.size, streak = streak, streakLit = streakLit, boss = m.dayType == "assessment", stage = stage,
             xp = total, level = level, levelXp = total - from, levelSpan = to - from,
             next = m.items.firstOrNull { !it.done && it.state != TaskState.SKIPPED }?.task?.title ?: "All missions complete",
             missions = m.items.take(5).map { WMission(it.instanceKey, it.task.title, it.done, it.done || tickable(it, checked[it.instanceKey].orEmpty())) },
@@ -126,6 +138,6 @@ object WidgetLoader {
     private fun empty(ctx: Context): WidgetData {
         val mood = Swigo.MOODS.getValue("curious")
         return WidgetData(mood, Clips.mood("idle"), Swigo.format(ctx, Line("Nani?! No roadmap yet. Open the app!", "Huh?! No roadmap yet. Open the app!", "Nani?! Roadmap ga nai! App hiraite!"), "Boss"),
-            "—", 0, 0, 0, 0, false, false, 0, 1, 0, 100, "Add a roadmap in the app", emptyList(), null, null, null)
+            "—", 0, 0, 0, 0, false, false, null, 0, 1, 0, 100, "Add a roadmap in the app", emptyList(), null, null, null)
     }
 }

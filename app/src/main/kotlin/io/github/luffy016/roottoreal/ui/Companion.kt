@@ -44,12 +44,13 @@ enum class Beat(val pose: Int) {
     NotStarted(R.drawable.swigo_curious), Night(R.drawable.swigo_sleepy), Comeback(R.drawable.swigo_comeback),
     Retry(R.drawable.swigo_focused), Boss(R.drawable.swigo_shocked), Waiting(R.drawable.swigo_curious),
     Progress(R.drawable.swigo_happy), Cleared(R.drawable.swigo_proud), GateCleared(R.drawable.swigo_celebrating),
-    Rest(R.drawable.swigo_sleepy), Maintenance(R.drawable.swigo_proud),
+    Rest(R.drawable.swigo_sleepy), Maintenance(R.drawable.swigo_proud), Camp(R.drawable.swigo_sleepy), BossNear(R.drawable.swigo_focused),
 }
 
 /** Pure: the day's state decides the beat (unit-tested). [hour] is local 0-23. */
 fun companionBeat(started: Boolean, maintenance: Boolean, dayType: String, attempt: Int, done: Int, required: Int,
-    cleared: Boolean, missedYesterday: Boolean, hour: Int): Beat = when {
+    cleared: Boolean, missedYesterday: Boolean, hour: Int, paused: Boolean = false, bossInDays: Long? = null): Beat = when {
+    paused -> Beat.Camp                                         // a planned break: never guilt
     !started -> Beat.NotStarted
     maintenance -> Beat.Maintenance
     cleared && dayType == "assessment" -> Beat.GateCleared
@@ -59,6 +60,7 @@ fun companionBeat(started: Boolean, maintenance: Boolean, dayType: String, attem
     done == 0 && missedYesterday -> Beat.Comeback
     attempt > 0 -> Beat.Retry
     dayType == "assessment" -> Beat.Boss
+    bossInDays != null && bossInDays in 1..2 && done == 0 -> Beat.BossNear
     done == 0 -> Beat.Waiting
     else -> Beat.Progress
 }
@@ -75,4 +77,6 @@ fun companionLine(beat: Beat, left: Int, next: String?): String = when (beat) {
     Beat.GateCleared -> "BOSS!!! WE ACTUALLY DID IT!"
     Beat.Rest -> "Camp day. Even ghosts rest."
     Beat.Maintenance -> "Journey done! Now we keep it sharp, a little every day."
+    Beat.Camp -> "Resting at camp. Get well, recharge. I'll keep watch over the dungeon."
+    Beat.BossNear -> "A boss gate is close. Let's get stronger today, Boss."
 }

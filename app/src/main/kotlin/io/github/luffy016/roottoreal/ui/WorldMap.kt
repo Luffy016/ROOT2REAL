@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Forest
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.filled.Terrain
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -73,12 +74,33 @@ import io.github.luffy016.rtr.DayStatus
 import io.github.luffy016.rtr.Phase
 import kotlin.random.Random
 
-enum class CastleState { CONQUERED, CURRENT, LOST, LOCKED }
-
-/** One stage of the journey as a castle; its gate days are the boss fights. */
-data class Castle(val phase: Phase, val gates: List<Int>, val cleared: Int, val state: CastleState) {
-    val total get() = phase.toDay - phase.fromDay + 1
+/**
+ * A castle's place in the world, derived from real progress only. [code] is how the world remembers it between visits.
+ * Uncharted lies beyond the next region; Discovered is the next one; Mastered = conquered with every floor cleared.
+ */
+enum class CastleState(val code: Char) {
+    MASTERED('M'), CONQUERED('C'), LOST('X'), CURRENT('P'), DISCOVERED('D'), UNCHARTED('U');
+    val conquered get() = this == MASTERED || this == CONQUERED
+    val ahead get() = this == DISCOVERED || this == UNCHARTED
 }
+
+/** One stage of the journey as a castle; its gate days are the boss fights. [bossInDays]: next uncleared gate of the current castle. */
+data class Castle(val phase: Phase, val gates: List<Int>, val cleared: Int, val state: CastleState, val bossInDays: Long? = null) {
+    val total get() = phase.toDay - phase.fromDay + 1
+    val bossApproaching get() = state == CastleState.CURRENT && bossInDays != null && bossInDays in 0..3
+}
+
+/** What changed since the map was last seen (pure, tested): newly conquered, mastered or discovered castles. */
+fun worldChanges(memory: String, now: List<CastleState>): List<Pair<Int, CastleState>> =
+    if (memory.isEmpty()) emptyList() else now.mapIndexedNotNull { i, s ->
+        val o = memory.getOrNull(i) ?: return@mapIndexedNotNull null
+        when {
+            s == CastleState.MASTERED && o != 'M' -> i to s
+            s == CastleState.CONQUERED && o != 'C' && o != 'M' -> i to s
+            (s == CastleState.DISCOVERED || s == CastleState.CURRENT) && o == 'U' -> i to s
+            else -> null
+        }
+    }
 
 /** Journey day the learner is on: 0 before the start, durationDays + 1 once the journey is over. */
 fun currentDay(ui: TodayUi): Int = when (val s = ui.mission.status) {
@@ -93,15 +115,24 @@ fun castles(a: Active, current: Int, records: List<DayRecordEntity>): List<Castl
     val won = setOf("COMPLETE", "REST", "BEFORE_ENROLLMENT")
     val cleared = records.filter { it.result in won }.mapNotNull { it.day }.toSet()
     val phases = a.roadmap.phases.ifEmpty { listOf(Phase("journey", "The journey", 1, n)) }
-    return phases.map { p ->
+    val here = phases.indexOfFirst { current in it.fromDay..it.toDay }.let { if (it >= 0) it else if (current > n) phases.size else -1 }
+    val today = a.today()
+    return phases.mapIndexed { i, p ->
         val range = p.fromDay..p.toDay
         val gates = range.filter(a.schedule::isGate)
         val state = when {
             current in range -> CastleState.CURRENT
-            current > p.toDay -> if (gates.all { it in cleared }) CastleState.CONQUERED else CastleState.LOST
-            else -> CastleState.LOCKED
+            current > p.toDay -> when {
+                !gates.all { it in cleared } -> CastleState.LOST
+                range.all { it in cleared } -> CastleState.MASTERED
+                else -> CastleState.CONQUERED
+            }
+            i == here + 1 -> CastleState.DISCOVERED
+            else -> CastleState.UNCHARTED
         }
-        Castle(p, gates, range.count { it in cleared }, state)
+        val boss = if (state == CastleState.CURRENT) gates.firstOrNull { it >= current && it !in cleared } else null
+        Castle(p, gates, range.count { it in cleared }, state,
+            boss?.let { java.time.temporal.ChronoUnit.DAYS.between(today, a.schedule.dateOf(it, a.plan)) })
     }
 }
 
@@ -116,8 +147,23 @@ fun WorldMap(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
     val list = castles(ui.active, current, records)
     val here = list.indexOfFirst { it.state == CastleState.CURRENT }.takeIf { it >= 0 }
         ?: if (current > 0) list.lastIndex else 0
-    val conquered = list.count { it.state == CastleState.CONQUERED }
+    val conquered = list.count { it.state.conquered }
     var open by rememberSaveable { mutableStateOf<Int?>(null) }
+    // The world remembers: compare with what the map looked like last time, celebrate what changed, once.
+    val ctx = LocalContext.current
+    val worldPrefs = ctx.getSharedPreferences("ui", Context.MODE_PRIVATE)
+    val nowCode = list.map { it.state.code }.joinToString("")
+    val changes = remember(nowCode) { worldChanges(worldPrefs.getString("world", "").orEmpty(), list.map { it.state }) }
+    var shownChanges by remember(nowCode) { mutableStateOf(changes) }
+    LaunchedEffect(nowCode) {
+        changes.firstOrNull()?.let { (i, s) ->
+            val name = list[i].phase.title
+            if (s.conquered) io.github.luffy016.roottoreal.widget.Swigo.event(ctx, "castle:$i:${s.code}", "proud", io.github.luffy016.roottoreal.widget.Swigo.CASTLE_CONQUERED, 12, mapOf("castle" to name))
+            else io.github.luffy016.roottoreal.widget.Swigo.event(ctx, "region:$i", "curious", io.github.luffy016.roottoreal.widget.Swigo.REGION_FOUND, 6, mapOf("castle" to name))
+            io.github.luffy016.roottoreal.TodayWidget.update(ctx)
+        }
+        worldPrefs.edit().putString("world", nowCode).apply() // persisted before any animation: replays can't repeat it
+    }
 
     // The hero travels from the castle it was last seen at to the current one.
     val prefs = LocalContext.current.getSharedPreferences("ui", Context.MODE_PRIVATE)
@@ -139,6 +185,25 @@ fun WorldMap(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text("World map", style = MaterialTheme.typography.headlineSmall)
             Text("$conquered of ${list.size} castles conquered · tap a castle to see its floors", color = Muted, style = MaterialTheme.typography.bodySmall)
+            // SWIGO announces what changed in the world since your last visit.
+            androidx.compose.animation.AnimatedVisibility(shownChanges.isNotEmpty()) {
+                shownChanges.firstOrNull()?.let { (i, s) ->
+                    Tile(Modifier.fillMaxWidth().padding(top = 8.dp), accent = if (s.conquered) Gold else Border, radius = Radius.Medium, onClick = { shownChanges = emptyList() }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SwigoPortrait(if (s.conquered) R.drawable.swigo_celebrating else R.drawable.swigo_curious, 56.dp, float = false)
+                            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                                Text(when (s) { CastleState.MASTERED -> "Mastered!"; CastleState.CONQUERED -> "Castle conquered!"; else -> "New region discovered" },
+                                    style = MaterialTheme.typography.titleMedium, color = if (s.conquered) Gold else Ink)
+                                Text(when (s) {
+                                    CastleState.MASTERED -> "${list[i].phase.title}: every floor cleared. It shines forever now."
+                                    CastleState.CONQUERED -> "${list[i].phase.title} is yours. Its banner stays up for good."
+                                    else -> "${list[i].phase.title} comes out of the fog. Tap to keep going."
+                                }, style = MaterialTheme.typography.bodySmall, color = Muted)
+                            }
+                        }
+                    }
+                }
+            }
         }
         BoxWithConstraints(Modifier.fillMaxSize().verticalScroll(scroll)) {
             val w = maxWidth.value
@@ -158,7 +223,9 @@ fun WorldMap(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
                     val midY = (a.y + b.y) / 2
                     val path = Path().apply { moveTo(a.x, a.y); cubicTo(a.x, midY, b.x, midY, b.x, b.y) }
                     val walked = i < here
-                    drawPath(path, if (walked) Gold.copy(alpha = 0.85f) else Border, style = Stroke(
+                    val fog = list[i + 1].state == CastleState.UNCHARTED
+                    // Walked road glows; the road into the fog fades out.
+                    drawPath(path, when { walked -> Gold.copy(alpha = 0.85f); fog -> Border.copy(alpha = 0.35f); else -> Border }, style = Stroke(
                         width = (if (walked) 6f else 4f) * px, cap = StrokeCap.Round,
                         pathEffect = if (walked) null else PathEffect.dashPathEffect(floatArrayOf(10f * px, 12f * px)),
                     ))
@@ -171,7 +238,7 @@ fun WorldMap(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
             }
             list.forEachIndexed { i, c ->
                 val final = i == list.lastIndex
-                Box(Modifier.offset((cx(i) - 44f).dp, (cy(i) - 44f).dp).entrance(i)) { CastleNode(c) { open = i } }
+                Box(Modifier.offset((cx(i) - 44f).dp, (cy(i) - 44f).dp).entrance(i)) { CastleNode(c, celebrate = changes.any { it.first == i }) { open = i } }
                 Column(Modifier.offset((cx(i) - 85f).dp, (cy(i) + 50f).dp).width(170.dp)
                     .background(Background.copy(alpha = 0.85f), RoundedCornerShape(Radius.Small)).padding(horizontal = 6.dp, vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
@@ -180,19 +247,21 @@ fun WorldMap(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
                         style = MaterialTheme.typography.labelLarge, color = if (c.state == CastleState.CURRENT) Background else Gold,
                         modifier = Modifier.padding(bottom = 2.dp).background(if (c.state == CastleState.CURRENT) Gold else Background, RoundedCornerShape(Radius.Small))
                             .padding(horizontal = 8.dp, vertical = 1.dp))
-                    Text(c.phase.title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 2,
-                        color = if (c.state == CastleState.LOCKED) Muted else Ink)
+                    Text(if (c.state == CastleState.UNCHARTED) "Uncharted lands" else c.phase.title, style = MaterialTheme.typography.titleSmall,
+                        textAlign = TextAlign.Center, maxLines = 2, color = if (c.state.ahead) Muted else Ink)
                     Text(when (c.state) {
+                        CastleState.MASTERED -> "Mastered"
                         CastleState.CONQUERED -> "Conquered"
-                        CastleState.CURRENT -> "${c.cleared} of ${c.total} floors"
+                        CastleState.CURRENT -> if (c.bossApproaching) "Boss approaching" else "${c.cleared} of ${c.total} floors"
                         CastleState.LOST -> "Gate fell"
-                        CastleState.LOCKED -> "${c.total} floors"
-                    }, style = MaterialTheme.typography.labelMedium, color = stateColor(c.state))
+                        CastleState.DISCOVERED -> "${c.total} floors ahead"
+                        CastleState.UNCHARTED -> "Beyond the fog"
+                    }, style = MaterialTheme.typography.labelMedium, color = if (c.bossApproaching) Crimson else stateColor(c.state))
                     // The boss of this stage, with a countdown on the current one.
                     val boss = c.gates.lastOrNull()
-                    if (boss != null && (c.state == CastleState.CURRENT || c.state == CastleState.LOCKED)) {
-                        val inDays = java.time.temporal.ChronoUnit.DAYS.between(today, ui.active.schedule.dateOf(boss, ui.active.plan))
-                        Text("Boss: floor $boss" + if (c.state == CastleState.CURRENT) when (inDays) { 0L -> ", today"; 1L -> ", tomorrow"; else -> ", in $inDays days" } else "",
+                    if (boss != null && (c.state == CastleState.CURRENT || c.state == CastleState.DISCOVERED)) {
+                        val inDays = c.bossInDays
+                        Text("Boss: floor $boss" + if (c.state == CastleState.CURRENT && inDays != null) when (inDays) { 0L -> ", today"; 1L -> ", tomorrow"; else -> ", in $inDays days" } else "",
                             style = MaterialTheme.typography.labelMedium, color = Crimson)
                     }
                 }
@@ -228,10 +297,11 @@ fun WorldMap(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
 }
 
 private fun stateColor(s: CastleState) = when (s) {
+    CastleState.MASTERED -> Gold
     CastleState.CONQUERED -> Emerald
     CastleState.CURRENT -> Gold
     CastleState.LOST -> Crimson
-    CastleState.LOCKED -> Muted
+    CastleState.DISCOVERED, CastleState.UNCHARTED -> Muted
 }
 
 private fun bezier(ax: Float, ay: Float, bx: Float, by: Float, t: Float): Pair<Float, Float> {
@@ -241,29 +311,42 @@ private fun bezier(ax: Float, ay: Float, bx: Float, by: Float, t: Float): Pair<F
     return x to y
 }
 
+/** A castle: its look is its history. Conquered ones stay lit for good; uncharted ones sit in fog. */
 @Composable
-private fun CastleNode(c: Castle, onClick: () -> Unit) {
-    val color = stateColor(c.state)
+private fun CastleNode(c: Castle, celebrate: Boolean, onClick: () -> Unit) {
+    val color = if (c.bossApproaching) Crimson else stateColor(c.state)
     val pulseAnim = rememberInfiniteTransition(label = "pulse").animateFloat(0.25f, 0.7f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "p")
     val still = rememberReducedMotion()
     val pulse by remember { derivedStateOf { if (still) 0.5f else pulseAnim.value } } // read in draw only
-    Box(Modifier.size(88.dp).clickable(onClick = onClick).semantics { contentDescription = "${c.phase.title}, ${c.state.name.lowercase()}" },
+    // One-time reveal for a castle that changed since the last visit: a pop and a ring that spreads out.
+    val reveal = remember { Animatable(if (celebrate && !still) 0f else 1f) }
+    LaunchedEffect(celebrate) { if (celebrate && !still) reveal.animateTo(1f, tween(1400, easing = FastOutSlowInEasing)) }
+    val fog = c.state == CastleState.UNCHARTED
+    Box(Modifier.size(88.dp).clickable(onClick = onClick)
+        .graphicsLayer { val r = reveal.value; val pop = if (r < 1f) 0.7f + 0.45f * kotlin.math.sin(r * Math.PI.toFloat()) + 0.3f * r else 1f; scaleX = pop; scaleY = pop; alpha = if (fog) 0.55f else 1f }
+        .semantics { contentDescription = "${if (fog) "Uncharted castle" else c.phase.title}, ${c.state.name.lowercase()}" + if (c.bossApproaching) ", boss approaching" else "" },
         contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(88.dp)) {
-            if (c.state == CastleState.CURRENT) drawCircle(Gold.copy(alpha = pulse * 0.35f), radius = size.minDimension / 2)
-            drawCircle(Card, radius = size.minDimension / 2 - 6.dp.toPx())
+            val r = reveal.value
+            if (r < 1f) drawCircle(color.copy(alpha = 0.5f * (1f - r)), radius = size.minDimension / 2 * (0.6f + r))
+            if (c.state == CastleState.CURRENT) drawCircle(color.copy(alpha = pulse * 0.35f), radius = size.minDimension / 2)
+            drawCircle(if (c.state.conquered) DoneSurface else Card, radius = size.minDimension / 2 - 6.dp.toPx())
             val stroke = 5.dp.toPx(); val inset = 6.dp.toPx()
             val arcSize = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
-            drawArc(Border, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-            val sweep = if (c.state == CastleState.CONQUERED) 360f else 360f * c.cleared / c.total
+            drawArc(Border.copy(alpha = if (fog) 0.4f else 1f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+            val sweep = if (c.state.conquered) 360f else 360f * c.cleared / c.total
             if (sweep > 0) drawArc(color, -90f, sweep, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
         }
-        Icon(Icons.Filled.Castle, null, tint = if (c.state == CastleState.LOCKED) Muted.copy(alpha = 0.5f) else color, modifier = Modifier.size(40.dp))
+        Icon(Icons.Filled.Castle, null, tint = when { fog -> Muted.copy(alpha = 0.35f); c.state == CastleState.DISCOVERED -> Muted; else -> color }, modifier = Modifier.size(40.dp))
         when (c.state) {
+            CastleState.MASTERED -> Icon(Icons.Filled.WorkspacePremium, null, tint = Gold, modifier = Modifier.align(Alignment.TopEnd).size(26.dp)
+                .background(Background, CircleShape).padding(3.dp))
             CastleState.CONQUERED -> Icon(Icons.Filled.Flag, null, tint = Emerald, modifier = Modifier.align(Alignment.TopEnd).size(26.dp)
                 .background(Background, CircleShape).padding(3.dp))
-            CastleState.LOCKED -> Icon(Icons.Filled.Lock, null, tint = Muted, modifier = Modifier.align(Alignment.BottomEnd).size(24.dp)
+            CastleState.DISCOVERED -> Icon(Icons.Filled.Lock, null, tint = Muted, modifier = Modifier.align(Alignment.BottomEnd).size(24.dp)
                 .background(Background, CircleShape).border(1.dp, Border, CircleShape).padding(4.dp))
+            CastleState.UNCHARTED -> Text("?", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.align(Alignment.BottomEnd)
+                .size(24.dp).background(Background, CircleShape), textAlign = TextAlign.Center)
             else -> {}
         }
     }

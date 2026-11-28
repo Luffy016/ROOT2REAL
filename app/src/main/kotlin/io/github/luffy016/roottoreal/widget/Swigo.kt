@@ -99,6 +99,35 @@ object Swigo {
         prefs(ctx).edit().putString("tempClip", clip).putString("tempText", text).putLong("tempUntil", System.currentTimeMillis() + ms).apply()
     }
 
+    /**
+     * A world event SWIGO remembers for a while (castle conquered, floor cleared, achievement...). The widget shows it
+     * as a still pose with its line until it expires. [key] dedupes: the same event never fires twice, so refreshes
+     * and re-opened screens can't repeat it.
+     */
+    fun event(ctx: Context, key: String, mood: String, line: Line, hours: Int = 3, vars: Map<String, String> = emptyMap()) {
+        val p = prefs(ctx)
+        if (p.getString("eventKeys", "")!!.split('|').contains(key)) return
+        val nick = p.getString("line", null)?.split('|')?.getOrNull(2) ?: "Boss"
+        val text = vars.entries.fold(format(ctx, line, nick)) { t, (k, v) -> t.replace("{$k}", v) }
+        val keys = (listOf(key) + p.getString("eventKeys", "")!!.split('|').filter { it.isNotEmpty() }).take(200).joinToString("|")
+        p.edit().putString("eventKeys", keys).putString("eventMood", mood).putString("eventText", text)
+            .putLong("eventUntil", System.currentTimeMillis() + hours * 3_600_000L).apply()
+    }
+
+    /** The current world event, if one is still fresh: (mood key, text). */
+    fun activeEvent(ctx: Context, now: Long = System.currentTimeMillis()): Pair<String, String>? {
+        val p = prefs(ctx)
+        if (now >= p.getLong("eventUntil", 0)) return null
+        return p.getString("eventMood", "happy")!! to p.getString("eventText", "")!!
+    }
+
+    val CAMP = Line("Resting at camp. I'll keep watch, {n}.", "Resting at camp. I'll keep watch, {n}.", "Camp de yasumi. Mimamotteru yo, {n}.")
+    val FLOOR_CLEARED = Line("Floor {floor} cleared! YATTA! Rest up, {n}.", "Floor {floor} cleared! Rest up, {n}.", "Floor {floor} kuria! Yasunde ne, {n}.")
+    val CASTLE_CONQUERED = Line("{castle} is OURS! The banner flies, {n}!", "{castle} conquered! The banner is yours, {n}!", "{castle} seifuku! Hata ga tatta yo, {n}!")
+    val REGION_FOUND = Line("Nani?! A new region: {castle}!", "A new region appears: {castle}!", "Atarashii chiiki: {castle}!")
+    val TRAINING_DONE = Line("Training done! {right} right. Sugoi brain, {n}!", "Training done! {right} right. Big brain, {n}!", "Training owari! {right} seikai!")
+    val ACHIEVEMENT = Line("New trophy: {title}! Ehehe~", "New trophy: {title}!", "Atarashii trophy: {title}!")
+
     /** What the widget last showed, so a tap can react to the current mood without reloading everything. */
     fun remember(ctx: Context, mood: String, level: Int, xpLeft: Int) =
         prefs(ctx).edit().putString("shownMood", mood).putInt("shownLevel", level).putInt("shownXpLeft", xpLeft).apply()
