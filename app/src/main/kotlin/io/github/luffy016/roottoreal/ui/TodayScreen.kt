@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -93,7 +94,7 @@ fun TodayScreen(ui: TodayUi, modifier: Modifier, onState: (MissionItem, TaskStat
                     color = if (left.isEmpty() && counted.isNotEmpty()) Signal else MaterialTheme.colorScheme.onSurface)
                 dayNote?.let { Text(it, color = Amber, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp)) }
                 m.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp)) }
-                androidx.compose.material3.FilledTonalButton(onClick = onFocus, modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp)) { Text("Focus mode: block distracting apps") }
+                androidx.compose.material3.FilledTonalButton(onClick = onFocus, modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 52.dp)) { Text("Start focus mode", maxLines = 1) }
             }
             }
             if (done == 0 && m.items.isNotEmpty()) Text("Tip: tap a task to see what to do and which video to watch.",
