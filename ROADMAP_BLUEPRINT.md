@@ -36,10 +36,18 @@ If rules conflict, this order wins: safety > honesty > the user's explicit decis
 
 ## 2. The pipeline
 
-```
-A Interview → B Define success → C Baseline ──(wait for results)──→ D Gaps → E Memory artifact
-→ F Curriculum (dependencies) → G Resources (verified) → H Schedule → I Tasks + proof → J Resilience rules
-→ K Audit → EXPORT .rtr.json → user runs it in the app → gates retest → adapt (new file version)
+```mermaid
+flowchart TD
+    A["A Interview"] --> B["B Define success"] --> C["C Baseline test"]
+    C -->|"wait for real results"| D["D Gaps (from evidence)"]
+    D --> E["E Memory artifact"] --> F["F Curriculum (prerequisites first)"]
+    F --> G["G Resources (verified)"] --> H["H Schedule"] --> I["I Tasks + proof"] --> J["J Resilience rules"]
+    J --> K{"K Audit"}
+    K -->|"✗ fix"| H
+    K -->|"✓"| X[["EXPORT .rtr.json"]]
+    X --> R["User runs it in the app"] --> T{"Gate retest"}
+    T -->|"pass"| R
+    T -->|"fail or goal change"| B2["Adapt: new file version (§16.9)"] --> R
 ```
 
 | Stage | Output | Exit check | Wait for the user? |
