@@ -1,5 +1,6 @@
 package io.github.luffy016.roottoreal.data
 
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -141,6 +142,36 @@ data class XpEntity(
     val logicalDate: String,
 )
 
+/** One BLOCK//IT session (08-block-it §6). endReason: completed | ended_early | emergency_exit. */
+@Serializable
+@Entity(tableName = "focus_session", indices = [Index("startedAt")])
+data class FocusSessionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val mode: String,
+    val plannedMin: Int,
+    val startedAt: Long,
+    val plannedEndAt: Long,
+    val endedAt: Long? = null,
+    val endReason: String? = null,
+    val apps: String, // blocked packages at start, comma-separated
+    val logicalDate: String,
+)
+
+/** Blocked-app attempt: package name and time only, never screen content (FOC-07). */
+@Serializable
+@Entity(
+    tableName = "block_event",
+    foreignKeys = [ForeignKey(FocusSessionEntity::class, ["id"], ["sessionId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("sessionId")],
+)
+data class BlockEventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val sessionId: Long,
+    val packageName: String,
+    val at: Long,
+    val action: String, // blocked | bypassed
+)
+
 data class Accuracy(val answered: Int, val correct: Int)
 
 @Dao
@@ -179,6 +210,14 @@ interface RtrDao {
     @Query("UPDATE task_progress SET taskKey = :new, instanceKey = :new || substr(instanceKey, length(:old) + 1) WHERE enrollmentId = :e AND taskKey = :old")
     suspend fun rekey(e: Long, old: String, new: String)
 
+    // ---- focus ----
+    @Insert suspend fun insertFocus(f: FocusSessionEntity): Long
+    @Query("SELECT * FROM focus_session WHERE id = :id") suspend fun focus(id: Long): FocusSessionEntity?
+    @Query("UPDATE focus_session SET endedAt = :at, endReason = :reason WHERE id = :id AND endedAt IS NULL") suspend fun endFocus(id: Long, at: Long, reason: String): Int
+    @Insert suspend fun insertBlock(b: BlockEventEntity)
+    @Query("SELECT COUNT(*) FROM block_event WHERE sessionId = :id") fun blockCount(id: Long): Flow<Int>
+    @Query("SELECT * FROM focus_session ORDER BY startedAt DESC LIMIT 20") fun recentFocus(): Flow<List<FocusSessionEntity>>
+
     // ---- export / restore: whole tables ----
     @Query("SELECT * FROM roadmap_version") suspend fun allVersions(): List<RoadmapVersionEntity>
     @Query("SELECT * FROM enrollment") suspend fun allEnrollments(): List<EnrollmentEntity>
@@ -196,6 +235,12 @@ interface RtrDao {
     @Insert suspend fun putAttempts(r: List<AttemptEntity>)
     @Insert suspend fun putOverrides(r: List<OverrideEntity>)
     @Insert suspend fun putXp(r: List<XpEntity>)
+    @Query("SELECT * FROM focus_session") suspend fun allFocus(): List<FocusSessionEntity>
+    @Query("SELECT * FROM block_event") suspend fun allBlocks(): List<BlockEventEntity>
+    @Insert suspend fun putFocus(r: List<FocusSessionEntity>)
+    @Insert suspend fun putBlocks(r: List<BlockEventEntity>)
+    @Query("DELETE FROM block_event") suspend fun wipeBlocks()
+    @Query("DELETE FROM focus_session") suspend fun wipeFocus()
     @Query("DELETE FROM xp_transaction") suspend fun wipeXp()
     @Query("DELETE FROM answer_override") suspend fun wipeOverrides()
     @Query("DELETE FROM answer_attempt") suspend fun wipeAttempts()
@@ -212,9 +257,12 @@ interface RtrDao {
 
 @Database(
     entities = [RoadmapVersionEntity::class, EnrollmentEntity::class, TaskProgressEntity::class, TaskEventEntity::class,
-        DayRecordEntity::class, AttemptEntity::class, OverrideEntity::class, XpEntity::class],
-    version = 1,
+        DayRecordEntity::class, AttemptEntity::class, OverrideEntity::class, XpEntity::class,
+        FocusSessionEntity::class, BlockEventEntity::class],
+    version = 2,
     exportSchema = true,
+    // Additive only: v1 data is untouched (REL-01). Never add a destructive fallback.
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class RtrDb : RoomDatabase() {
     abstract fun dao(): RtrDao

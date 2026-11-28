@@ -8,11 +8,11 @@ It works for any subject: cybersecurity, programming, languages, exams, fitness.
 
 ## Status
 
-**v0.2: usable for personal daily execution.** It's distributed only as APKs from GitHub, never via Google Play ([ADR-0002](docs/adr/0002-distribution.md)).
+**v0.3: usable for personal daily execution.** It's distributed only as APKs from GitHub, never via Google Play ([ADR-0002](docs/adr/0002-distribution.md)).
 
 | Works now (tested) | Not yet |
 |---|---|
-| Import RTR files (single or main + parts), with plain-language errors and a copyable repair report | BLOCK//IT, journal |
+| Import RTR files (single or main + parts), with plain-language errors and a copyable repair report | Journal, Iron windows (scheduled sessions) |
 | Activation, including joining mid-way | Sequential mode, pause UI, milestones |
 | Today: daily mission, checklists, skip, carry-forward, backlog, buffer and rest days | Other quiz modes, Markdown rendering |
 | Automatic catch-up of missed days, with no background job needed | |
@@ -21,6 +21,7 @@ It works for any subject: cybersecurity, programming, languages, exams, fitness.
 | Roadmap updates that keep progress (diff preview, keep/reopen choice, renames) | |
 | Backup export and restore (one JSON file) | |
 | Daily mission reminder and home-screen widget | |
+| BLOCK//IT focus sessions: app picker, Normal/Strict/Iron modes, accessibility block screen, attempt log, focus XP | |
 
 The full list and reasons are in [ADR-0007](docs/adr/0007-lean-implementation.md).
 

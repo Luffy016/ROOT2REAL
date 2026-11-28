@@ -52,6 +52,7 @@ data class UpdatePlan(val diff: RoadmapDiff, val changedCompleted: List<String>)
     val format: String, val exportedAt: Long, val versions: List<VersionDump>, val enrollments: List<EnrollmentEntity>,
     val progress: List<TaskProgressEntity>, val events: List<TaskEventEntity>, val days: List<DayRecordEntity>,
     val attempts: List<AttemptEntity>, val overrides: List<OverrideEntity>, val xp: List<XpEntity>,
+    val focus: List<FocusSessionEntity> = emptyList(), val blocks: List<BlockEventEntity> = emptyList(),
 )
 
 class Active(val enrollment: EnrollmentEntity, val roadmap: RtrFile, val schedule: Schedule, val plan: Plan) {
@@ -292,7 +293,7 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
     suspend fun exportArchive(): String = withContext(Dispatchers.IO) {
         val versions = dao.allVersions().map { v -> VersionDump(v, File(v.dir).listFiles()!!.sortedBy { it.name }.map { it.readText() }) }
         archiveJson.encodeToString(Archive.serializer(), Archive("rtr-progress/1", System.currentTimeMillis(), versions, dao.allEnrollments(),
-            dao.allProgress(), dao.allEvents(), dao.allDays(), dao.allAttempts(), dao.allOverrides(), dao.allXp()))
+            dao.allProgress(), dao.allEvents(), dao.allDays(), dao.allAttempts(), dao.allOverrides(), dao.allXp(), dao.allFocus(), dao.allBlocks()))
     }
 
     /** Parses and checks an untrusted archive without changing anything. Throws with a readable message. */
@@ -317,12 +318,41 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
             }
         }
         db.withTransaction {
-            dao.wipeXp(); dao.wipeOverrides(); dao.wipeAttempts(); dao.wipeDays(); dao.wipeEvents(); dao.wipeProgress(); dao.wipeEnrollments(); dao.wipeVersions()
+            dao.wipeBlocks(); dao.wipeFocus(); dao.wipeXp(); dao.wipeOverrides(); dao.wipeAttempts(); dao.wipeDays(); dao.wipeEvents(); dao.wipeProgress(); dao.wipeEnrollments(); dao.wipeVersions()
             dao.putVersions(versions); dao.putEnrollments(a.enrollments); dao.putProgress(a.progress); dao.putEvents(a.events)
             dao.putDays(a.days); dao.putAttempts(a.attempts); dao.putOverrides(a.overrides); dao.putXp(a.xp)
+            dao.putFocus(a.focus); dao.putBlocks(a.blocks)
         }
         cache.clear()
     }
+
+    // ---- BLOCK//IT ----
+
+    suspend fun logicalToday(): LocalDate = active()?.today() ?: LocalDate.now()
+
+    suspend fun startFocus(f: FocusSessionEntity): Long = dao.insertFocus(f)
+
+    suspend fun logBlock(sessionId: Long, pkg: String, action: String) =
+        dao.insertBlock(BlockEventEntity(sessionId = sessionId, packageName = pkg, at = System.currentTimeMillis(), action = action))
+
+    /** Ends a session once; completed sessions of 15+ minutes earn focus XP within the daily cap (07 §2). */
+    suspend fun endFocus(id: Long, at: Long, reason: String, minutes: Int, completed: Boolean) {
+        val a = active()
+        db.withTransaction {
+            if (dao.endFocus(id, at, reason) == 0) return@withTransaction // already ended
+            val s = a?.settings?.scoring?.focusXp ?: return@withTransaction
+            if (!completed || minutes < s.minSessionMinutes) return@withTransaction
+            val today = a.today().toString()
+            val usedMin = dao.xpOn(today, "focus:") / maxOf(1, s.xp) * s.perMinutes
+            val counted = minOf(minutes, maxOf(0, s.dailyCapMinutes.coerceAtMost(1440) - usedMin))
+            val xp = counted / s.perMinutes * s.xp.coerceIn(0, 20)
+            if (xp > 0) dao.insertXp(XpEntity(enrollmentId = a.enrollment.id, sourceKey = "focus:$id", amount = xp,
+                reason = "Focus session ($minutes min)", reversesId = null, at = System.currentTimeMillis(), logicalDate = today))
+        }
+    }
+
+    fun blockCount(id: Long) = dao.blockCount(id)
+    fun recentFocus() = dao.recentFocus()
 
     // ---- statistics: read-only streams of stored records ----
     fun xpFlow() = dao.xpFlow()

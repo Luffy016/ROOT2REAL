@@ -41,7 +41,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 
 @Composable
-fun TodayScreen(ui: TodayUi, modifier: Modifier, onState: (MissionItem, TaskState) -> Unit, onCheck: (MissionItem, String) -> Unit) {
+fun TodayScreen(ui: TodayUi, modifier: Modifier, onState: (MissionItem, TaskState) -> Unit, onCheck: (MissionItem, String) -> Unit, onFocus: () -> Unit) {
     val m = ui.mission
     val total = ui.active.roadmap.roadmap!!.durationDays
     val header = when (val s = m.status) {
@@ -68,6 +68,7 @@ fun TodayScreen(ui: TodayUi, modifier: Modifier, onState: (MissionItem, TaskStat
                     Text("$done / ${counted.size} required", style = MaterialTheme.typography.labelMedium)
                 }
                 m.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp)) }
+                androidx.compose.material3.OutlinedButton(onClick = onFocus, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Start focus · BLOCK//IT") }
             }
             HorizontalDivider()
         }

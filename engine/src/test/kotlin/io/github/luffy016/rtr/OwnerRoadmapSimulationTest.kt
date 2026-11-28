@@ -12,10 +12,12 @@ import kotlin.test.assertTrue
  */
 class OwnerRoadmapSimulationTest {
     private val file = File("../private/cyber-to-germany.rtr.json")
+    private val bank = File("../private/cyber-to-germany.cheatsheet.rtr-part.json")
+    private fun sources() = listOf(file, bank).map { SourceFile(it.name, it.readText()) }
 
     private fun simulate(skipEvery: Int): Pair<List<DayRecord>, Map<String, Progress>> {
-        val r = (RtrLoader.load(listOf(SourceFile(file.name, file.readText()))) as? LoadResult.Ok)?.roadmap
-            ?: error((RtrLoader.load(listOf(SourceFile(file.name, file.readText()))) as LoadResult.Failed).findings.joinToString("\n"))
+        val r = (RtrLoader.load(sources()) as? LoadResult.Ok)?.roadmap
+            ?: error((RtrLoader.load(sources()) as LoadResult.Failed).findings.joinToString("\n"))
         val s = Schedule(r)
         val plan = Plan(LocalDate.parse(r.settings!!.profile.startDate!!))
         val progress = HashMap<String, Progress>()
@@ -39,6 +41,19 @@ class OwnerRoadmapSimulationTest {
             records += c.record
         }
         return records to progress
+    }
+
+    @Test fun cheatsheetAnswersGradeAsWritten() {
+        if (!file.exists()) return
+        val q = (RtrLoader.load(sources()) as LoadResult.Ok).roadmap.questions.associateBy { it.id }
+        val r = Answers.Rules()
+        assertTrue(Answers.evaluate(q.getValue("q-port-22"), false, Response.Text("ssh"), r, false).correct)
+        assertTrue(Answers.evaluate(q.getValue("q-port-22"), true, Response.Text("22"), r, false).correct)
+        assertTrue(!Answers.evaluate(q.getValue("q-port-22"), true, Response.Text("2222"), r, false).correct)
+        assertTrue(Answers.evaluate(q.getValue("q-subnet-hosts-26"), false, Response.Text("62"), r, false).correct)
+        assertTrue(Answers.evaluate(q.getValue("q-osi-4"), false, Response.Text("transport"), r, false).correct)
+        assertTrue(Answers.evaluate(q.getValue("q-linux-show-current-folder"), false, Response.Text("pwd"), r, false).correct)
+        assertEquals(170, q.size)
     }
 
     @Test fun perfectLearnerReachesMaintenance() {

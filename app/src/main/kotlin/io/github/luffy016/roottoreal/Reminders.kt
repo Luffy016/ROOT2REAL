@@ -106,7 +106,7 @@ class SystemEventReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val done = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
-            try { Reminders.recover(ctx); TodayWidget.update(ctx) } finally { done.finish() }
+            try { Reminders.recover(ctx); TodayWidget.update(ctx); io.github.luffy016.roottoreal.focus.Focus.restore(ctx) } finally { done.finish() }
         }
     }
 }

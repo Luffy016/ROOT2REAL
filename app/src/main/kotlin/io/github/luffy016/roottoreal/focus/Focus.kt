@@ -1,0 +1,135 @@
+package io.github.luffy016.roottoreal.focus
+
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings
+import android.provider.Telephony
+import android.telecom.TelecomManager
+import android.view.inputmethod.InputMethodManager
+import io.github.luffy016.roottoreal.MainActivity
+import io.github.luffy016.roottoreal.Reminders
+import io.github.luffy016.roottoreal.RtrApp
+import io.github.luffy016.roottoreal.data.FocusSessionEntity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+enum class FocusMode { NORMAL, STRICT, IRON }
+
+/** What the accessibility service needs per event, kept in memory-cheap SharedPreferences (08-block-it §7, concurrency). */
+data class ActiveFocus(val id: Long, val mode: FocusMode, val startAt: Long, val endAt: Long, val apps: Set<String>) {
+    fun running(now: Long = System.currentTimeMillis()) = now < endAt
+}
+
+object Focus {
+    private const val PREFS = "focus"
+    const val IRON_COOLDOWN_MS = 3 * 60_000L
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun active(ctx: Context): ActiveFocus? {
+        val p = prefs(ctx)
+        val id = p.getLong("id", 0); if (id == 0L) return null
+        return ActiveFocus(id, FocusMode.valueOf(p.getString("mode", "NORMAL")!!), p.getLong("start", 0), p.getLong("end", 0), p.getStringSet("apps", emptySet())!!)
+    }
+
+    fun chosenApps(ctx: Context): Set<String> = prefs(ctx).getStringSet("chosen", emptySet())!!
+    fun setChosenApps(ctx: Context, apps: Set<String>) = prefs(ctx).edit().putStringSet("chosen", apps).apply()
+
+    fun serviceEnabled(ctx: Context): Boolean {
+        val me = ComponentName(ctx, BlockItService::class.java)
+        val on = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+        // Entries may be stored in short (pkg/.Cls) or full (pkg/pkg.Cls) form: compare parsed components.
+        return on.split(':').any { ComponentName.unflattenFromString(it) == me }
+    }
+
+    /** Never blockable: this app, phone/emergency, SMS, settings, system UI, launchers, keyboards (08 §5). */
+    fun protectedPackages(ctx: Context): Set<String> {
+        val pm = ctx.packageManager
+        val launchers = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0).map { it.activityInfo.packageName }
+        val imes = ctx.getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName }
+        return (launchers + imes + listOfNotNull(
+            ctx.packageName, "com.android.systemui", "com.android.settings", "com.android.phone", "com.android.emergency",
+            "com.android.server.telecom", "com.google.android.dialer", "com.android.dialer",
+            ctx.getSystemService(TelecomManager::class.java)?.defaultDialerPackage,
+            Telephony.Sms.getDefaultSmsPackage(ctx),
+        )).toSet()
+    }
+
+    /** Launchable apps only, via the <queries> launcher intent (no QUERY_ALL_PACKAGES). */
+    fun pickableApps(ctx: Context): List<Pair<String, String>> {
+        val pm = ctx.packageManager
+        val prot = protectedPackages(ctx)
+        return pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), PackageManager.MATCH_ALL)
+            .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+            .filter { it.first !in prot }.distinctBy { it.first }.sortedBy { it.second.lowercase() }
+    }
+
+    suspend fun start(ctx: Context, minutes: Int, mode: FocusMode, apps: Set<String>) {
+        val repo = (ctx.applicationContext as RtrApp).repo
+        val now = System.currentTimeMillis(); val end = now + minutes * 60_000L
+        val clean = apps - protectedPackages(ctx)
+        val id = repo.startFocus(FocusSessionEntity(mode = mode.name, plannedMin = minutes, startedAt = now, plannedEndAt = end, apps = clean.joinToString(","), logicalDate = repo.logicalToday().toString()))
+        prefs(ctx).edit().putLong("id", id).putString("mode", mode.name).putLong("start", now).putLong("end", end).putStringSet("apps", clean).remove("coolStart").apply()
+        endAlarm(ctx, end)
+        ongoing(ctx, end, clean.size)
+    }
+
+    /** Iron mode: the cooling-off clock for an emergency exit. */
+    fun coolStart(ctx: Context): Long = prefs(ctx).getLong("coolStart", 0)
+    fun beginCooldown(ctx: Context) = prefs(ctx).edit().putLong("coolStart", System.currentTimeMillis()).apply()
+    fun cancelCooldown(ctx: Context) = prefs(ctx).edit().remove("coolStart").apply()
+
+    /** Ends the active session. Completed only when the planned end was reached; early ends earn no XP. */
+    suspend fun finish(ctx: Context, reason: String? = null) {
+        val a = active(ctx) ?: return
+        val now = System.currentTimeMillis()
+        val completed = now >= a.endAt
+        if (!completed && reason == null) return
+        prefs(ctx).edit().remove("id").remove("coolStart").apply()
+        val repo = (ctx.applicationContext as RtrApp).repo
+        repo.endFocus(a.id, minOf(now, a.endAt), if (completed) "completed" else reason!!, ((a.endAt - a.startAt) / 60_000).toInt(), completed)
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.cancel(NOTIF_ONGOING)
+        if (completed && nm.areNotificationsEnabled()) nm.notify(NOTIF_DONE, Notification.Builder(ctx, Reminders.CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("Focus session complete")
+            .setContentText("${(a.endAt - a.startAt) / 60_000} minutes focused").setAutoCancel(true)
+            .setContentIntent(openApp(ctx)).build())
+        ctx.getSystemService(AlarmManager::class.java).cancel(endIntent(ctx))
+    }
+
+    private const val NOTIF_ONGOING = 10
+    private const val NOTIF_DONE = 11
+    private fun openApp(ctx: Context) = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+    private fun endIntent(ctx: Context) = PendingIntent.getBroadcast(ctx, 3, Intent(ctx, FocusEndReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    /** The end alarm only posts "complete"; blocking itself stops exactly at endAt in the service (08 §4.2). */
+    fun endAlarm(ctx: Context, end: Long) =
+        ctx.getSystemService(AlarmManager::class.java).setWindow(AlarmManager.RTC_WAKEUP, end, 60_000L, endIntent(ctx))
+
+    private fun ongoing(ctx: Context, end: Long, apps: Int) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        if (!nm.areNotificationsEnabled()) return
+        nm.notify(NOTIF_ONGOING, Notification.Builder(ctx, Reminders.CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("BLOCK//IT focus")
+            .setContentText("$apps app(s) blocked").setUsesChronometer(true).setChronometerCountDown(true).setWhen(end)
+            .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(openApp(ctx)).build())
+    }
+
+    /** After reboot: re-arm the end alarm if a session is still running. */
+    fun restore(ctx: Context) { active(ctx)?.let { if (it.running()) { endAlarm(ctx, it.endAt); ongoing(ctx, it.endAt, it.apps.size) } } }
+}
+
+class FocusEndReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val done = goAsync()
+        CoroutineScope(Dispatchers.Default).launch { try { Focus.finish(ctx) } finally { done.finish() } }
+    }
+}

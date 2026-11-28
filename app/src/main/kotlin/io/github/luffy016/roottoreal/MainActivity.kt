@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.luffy016.roottoreal.ui.RtrTheme
 import io.github.luffy016.roottoreal.ui.ChampionshipScreen
 import io.github.luffy016.roottoreal.ui.EmptyState
+import io.github.luffy016.roottoreal.ui.FocusScreen
 import io.github.luffy016.roottoreal.ui.ProgressScreen
 import io.github.luffy016.roottoreal.ui.ReciteScreen
 import io.github.luffy016.roottoreal.ui.RoadmapScreen
@@ -58,6 +59,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             RtrTheme {
                 var tab by rememberSaveable { mutableStateOf(Tab.Today) }
+                var focus by rememberSaveable { mutableStateOf(false) }
                 val snack = remember { SnackbarHostState() }
                 val message by vm.message.collectAsState()
                 LaunchedEffect(message) { message?.let { snack.showSnackbar(it); vm.clearMessage() } }
@@ -91,8 +93,9 @@ class MainActivity : ComponentActivity() {
                     LifecycleResumeEffect(Unit) { vm.refresh(); onPauseOrDispose { } }
                     val m = Modifier.padding(pad)
                     if (!loaded) return@Scaffold
+                    if (focus) return@Scaffold FocusScreen(m) { focus = false; vm.refresh() }
                     when (tab) {
-                        Tab.Today -> today?.let { TodayScreen(it, m, vm::setState, vm::toggleCheck) }
+                        Tab.Today -> today?.let { TodayScreen(it, m, vm::setState, vm::toggleCheck, onFocus = { focus = true }) }
                             ?: EmptyState(m, "No roadmap active", "Import one from the Roadmap tab.")
                         Tab.Recite -> ReciteScreen(vm, recite, today != null, m)
                         Tab.Championship -> ChampionshipScreen(vm.repo, today, m)

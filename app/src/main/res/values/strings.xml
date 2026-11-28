@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">ROOT//TO//REAL</string>
+    <string name="blockit_service_label">BLOCK//IT</string>
+    <string name="blockit_service_description">During a focus session you start, BLOCK//IT sees which app you open and covers the apps you chose to block. It reads only the app name, never screen content, and nothing leaves your phone.</string>
 </resources>
