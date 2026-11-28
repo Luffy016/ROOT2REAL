@@ -174,7 +174,7 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
                         Tile(Modifier.weight(1f).fillMaxWidth().entrance(1)) {
                             LevelBadge(level, 44)
                             Text(rankFor(level, titles), style = MaterialTheme.typography.titleSmall, color = Gold, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
-                            CountingText(xpTotal, MaterialTheme.typography.labelMedium, Muted, format = { "$it XP" })
+                            CountingText(xpTotal, MaterialTheme.typography.labelMedium, Muted, format = { "${grouped(it)} XP" })
                         }
                         Tile(Modifier.weight(1f).fillMaxWidth().entrance(2), accent = if (doneToday && streak > 0) Ember.copy(alpha = 0.6f) else null) {
                             Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = if (doneToday && streak > 0) Ember else Muted, modifier = Modifier.size(26.dp))

@@ -162,7 +162,7 @@ fun WeekReportSheet(repo: Repo, ui: TodayUi, onDismiss: () -> Unit) {
             val rep = r ?: return@Column
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile(Modifier.weight(1f)) { CountingText(rep.floorsCleared, MaterialTheme.typography.headlineMedium, Emerald); Text("of ${rep.floorsTotal} floors cleared", style = MaterialTheme.typography.labelMedium, color = Muted) }
-                Tile(Modifier.weight(1f)) { CountingText(rep.xp, MaterialTheme.typography.headlineMedium, Gold, format = { "+$it" }); Text("XP this week", style = MaterialTheme.typography.labelMedium, color = Muted) }
+                Tile(Modifier.weight(1f)) { CountingText(rep.xp, MaterialTheme.typography.headlineMedium, Gold, format = { "+${grouped(it)}" }); Text("XP this week", style = MaterialTheme.typography.labelMedium, color = Muted) }
             }
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile(Modifier.weight(1f)) { CountingText(rep.streak, MaterialTheme.typography.headlineMedium, Ember); Text("day streak", style = MaterialTheme.typography.labelMedium, color = Muted) }

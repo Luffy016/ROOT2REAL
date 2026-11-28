@@ -97,7 +97,7 @@ fun XpBar(total: Int, modifier: Modifier = Modifier) {
             Box(Modifier.fillMaxWidth(p.coerceIn(0f, 1f)).height(10.dp).clip(RoundedCornerShape(Radius.Small))
                 .background(Brush.horizontalGradient(listOf(Ember, Gold))))
         }
-        Text("$total XP · ${to - total} to level ${level + 1}", style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.padding(top = 4.dp))
+        Text("${grouped(total)} XP · ${grouped(to - total)} to level ${level + 1}", style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

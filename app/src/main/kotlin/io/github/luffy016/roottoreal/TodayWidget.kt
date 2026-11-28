@@ -160,7 +160,8 @@ class TodayWidget : AppWidgetProvider() {
         }
 
         private fun RemoteViews.header(d: WidgetData) {
-            setTextViewText(R.id.day, d.dayLabel); setTextViewText(R.id.level, "LV ${d.level}")
+            // Where you are in the world: day and castle.
+            setTextViewText(R.id.day, d.dayLabel + (d.stage?.let { "  ·  $it" } ?: "")); setTextViewText(R.id.level, "LV ${d.level}")
             streak("${d.streak} day streak", d.streakLit)
         }
 
@@ -199,25 +200,25 @@ class TodayWidget : AppWidgetProvider() {
         private fun small(ctx: Context, d: WidgetData) = base(ctx, R.layout.swigo_small, d).apply { streak("${d.streak}", d.streakLit) }
 
         private fun medium(ctx: Context, d: WidgetData) = base(ctx, R.layout.swigo_medium, d).apply {
-            setTextViewText(R.id.day, d.dayLabel); setTextViewText(R.id.pct, "${d.dayPct}%")
+            setTextViewText(R.id.day, d.dayLabel); setTextViewText(R.id.pct, d.dayPctLabel)
             setProgressBar(R.id.day_bar, 100, d.dayPct, false)
-            setTextViewText(R.id.count, "${d.done} / ${d.count}"); setTextViewText(R.id.xp, "${d.xp}")
+            setTextViewText(R.id.count, "${d.done} / ${d.count}"); setTextViewText(R.id.xp, io.github.luffy016.roottoreal.ui.grouped(d.xp))
             streak("${d.streak}", d.streakLit)
             setTextViewText(R.id.next, "NEXT: ${d.next}")
         }
 
         private fun tall(ctx: Context, d: WidgetData) = base(ctx, R.layout.swigo_tall, d).apply {
             header(d)
-            setTextViewText(R.id.count, "${d.done} / ${d.count}"); setTextViewText(R.id.pct, "${d.dayPct}%")
+            setTextViewText(R.id.count, "${d.done} / ${d.count}"); setTextViewText(R.id.pct, d.dayPctLabel)
             setProgressBar(R.id.day_bar, 100, d.dayPct, false)
             missions(ctx, d, 3)
         }
 
         private fun large(ctx: Context, d: WidgetData) = base(ctx, R.layout.swigo_large, d).apply {
             header(d)
-            setTextViewText(R.id.pct, "${d.dayPct}%")
+            setTextViewText(R.id.pct, d.dayPctLabel)
             setProgressBar(R.id.day_bar, 100, d.dayPct, false)
-            setTextViewText(R.id.count, "${d.done} / ${d.count}"); setTextViewText(R.id.xp, "${d.levelXp} / ${d.levelSpan}")
+            setTextViewText(R.id.count, "${d.done} / ${d.count}"); setTextViewText(R.id.xp, "${io.github.luffy016.roottoreal.ui.grouped(d.levelXp)} / ${io.github.luffy016.roottoreal.ui.grouped(d.levelSpan)}")
             setProgressBar(R.id.xp_bar, maxOf(1, d.levelSpan), d.levelXp, false)
             missions(ctx, d, 5)
             setTextViewText(R.id.milestone, d.milestone.orEmpty())

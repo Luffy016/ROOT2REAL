@@ -20,7 +20,7 @@ data class WMission(val key: String, val title: String, val done: Boolean, val t
 /** Everything one widget update shows, read from the same records as the app (the widget never invents progress). */
 data class WidgetData(
     val mood: Mood, val clip: Clip, val bubble: String,
-    val dayLabel: String, val dayPct: Int, val done: Int, val count: Int, val streak: Int,
+    val dayLabel: String, val dayPct: Int, val dayPctLabel: String, val done: Int, val count: Int, val streak: Int,
     /** Today's first quest is done: the streak is safe for today (the flame is lit). */
     val streakLit: Boolean,
     /** Today is a boss gate. */
@@ -122,6 +122,7 @@ object WidgetLoader {
         return WidgetData(
             mood = mood, clip = temp?.let { Clips.reaction(it.clip) } ?: Clips.mood(mood.key), bubble = temp?.text ?: line,
             dayLabel = dayLabel, dayPct = if (current in 1..n) current * 100 / n else if (current > n) 100 else 0,
+            dayPctLabel = io.github.luffy016.roottoreal.ui.percentLabel(current.coerceIn(0, n), n),
             done = req.count { it.done }, count = req.size, streak = streak, streakLit = streakLit, boss = m.dayType == "assessment", stage = stage,
             xp = total, level = level, levelXp = total - from, levelSpan = to - from,
             next = m.items.firstOrNull { !it.done && it.state != TaskState.SKIPPED }?.task?.title ?: "All missions complete",
@@ -138,6 +139,6 @@ object WidgetLoader {
     private fun empty(ctx: Context): WidgetData {
         val mood = Swigo.MOODS.getValue("curious")
         return WidgetData(mood, Clips.mood("idle"), Swigo.format(ctx, Line("Nani?! No roadmap yet. Open the app!", "Huh?! No roadmap yet. Open the app!", "Nani?! Roadmap ga nai! App hiraite!"), "Boss"),
-            "—", 0, 0, 0, 0, false, false, null, 0, 1, 0, 100, "Add a roadmap in the app", emptyList(), null, null, null)
+            "—", 0, "0%", 0, 0, 0, false, false, null, 0, 1, 0, 100, "Add a roadmap in the app", emptyList(), null, null, null)
     }
 }

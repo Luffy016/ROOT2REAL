@@ -2,6 +2,8 @@ package io.github.luffy016.roottoreal.ui
 
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,15 +58,12 @@ fun ReciteScreen(vm: AppViewModel, ui: ReciteUi?, hasRoadmap: Boolean, ready: In
         OutlinedButton(onClick = vm::endRecite, Modifier.padding(top = 16.dp)) { Text("Close") }
     }
     val card = ui.card
-    if (card == null) return EmptyState(modifier, if (ui.answered == 0) "All caught up" else "Training done",
-        if (ui.answered == 0) "No questions are due right now." else "You got ${ui.correct} of ${ui.answered} right. They'll come back when it's time to remember them.") {
-        OutlinedButton(onClick = vm::endRecite, Modifier.padding(top = 16.dp)) { Text("Close") }
-    }
+    if (card == null) return TrainingDone(vm, ui, modifier)
     // Each question is dealt in from the right; the answered one slides away. Feedback updates in place.
     androidx.compose.animation.AnimatedContent(ui, contentKey = { it.index }, label = "card", transitionSpec = {
-        (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 380f)) { it / 3 } +
-            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220))) togetherWith
-            (androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(200)) { -it / 4 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)))
+        // Short and small: more time learning, less time watching.
+        (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(160)) { it / 10 } +
+            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160))) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90))
     }) { u ->
     val c = u.card ?: return@AnimatedContent
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -73,14 +72,24 @@ fun ReciteScreen(vm: AppViewModel, ui: ReciteUi?, hasRoadmap: Boolean, ready: In
             LinearProgressIndicator(progress = { left / 60f }, modifier = Modifier.fillMaxWidth(), color = if (left <= 10) Crimson else Gold)
             Text("Speed round: ${left}s left · ${u.correct} right", style = MaterialTheme.typography.labelLarge, color = Muted)
         } else LinearProgressIndicator(progress = { u.index.toFloat() / u.queue.size }, modifier = Modifier.fillMaxWidth())
-        Text("Question ${u.index + 1} of ${u.queue.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (u.endsAt == null) Text("Question ${u.index + 1} of ${u.queue.size}" + if (u.answered > 0) ", ${u.correct} right so far" else "",
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(c.prompt.replace(Regex("""\{\{([a-z0-9._-]+)\}\}"""), "[ $1 ]"), style = MaterialTheme.typography.headlineSmall)
         val fb = u.feedback
         if (fb == null) key(u.index) { Input(vm, c) } else {
-            Text(if (fb.correct) "Correct!" else if (fb.overridden) "OK, counted as correct" else "Not quite. It will come back soon.",
-                color = if (fb.correct || fb.overridden) Signal else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
-            if (!fb.correct) Text("Answer: ${fb.canonical}")
-            fb.explanation?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            // Clear verdict with SWIGO's face, the right answer when it was wrong, and the why.
+            val good = fb.correct || fb.overridden
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
+                .background((if (good) Emerald else Crimson).copy(alpha = 0.12f), androidx.compose.foundation.shape.RoundedCornerShape(Radius.Medium)).padding(10.dp)) {
+                SwigoPortrait(if (good) io.github.luffy016.roottoreal.R.drawable.swigo_happy else io.github.luffy016.roottoreal.R.drawable.swigo_disappointed, 56.dp, float = false)
+                Column(Modifier.padding(start = 8.dp).weight(1f)) {
+                    Text(when { fb.correct -> "Correct!"; fb.overridden -> "OK, counted as correct"; else -> "Not quite" },
+                        color = if (good) Emerald else Crimson, style = MaterialTheme.typography.titleMedium)
+                    if (!fb.correct) Text("Answer: ${fb.canonical}", style = MaterialTheme.typography.bodyLarge)
+                    if (!good) Text("It comes back soon, so it sticks.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+            }
+            fb.explanation?.let { Text(richText(it, Gold), style = MaterialTheme.typography.bodyMedium) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = vm::next) { Text("Next") }
                 if (fb.overridable) TextButton(onClick = vm::overrideLast) { Text("My answer was right") }
@@ -184,5 +193,31 @@ private fun TrainingStart(modifier: Modifier, ready: Int, onStart: () -> Unit, o
                 Text("Speed round", style = MaterialTheme.typography.titleSmall); Text("60 seconds, go!", style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
+    }
+}
+
+/** End of a session: SWIGO's verdict, the score, and how it compares with your usual (last 30 days of reviews). */
+@Composable
+private fun TrainingDone(vm: AppViewModel, ui: io.github.luffy016.roottoreal.ReciteUi, modifier: Modifier) {
+    if (ui.answered == 0) return EmptyState(modifier, "All caught up", "No questions are due right now.") {
+        OutlinedButton(onClick = vm::endRecite, Modifier.padding(top = 16.dp)) { Text("Close") }
+    }
+    val pct = ui.correct * 100 / ui.answered
+    val e = vm.today.collectAsState().value?.active?.enrollment?.id
+    val attempts by (e?.let { vm.repo.attemptsFlow(it) } ?: kotlinx.coroutines.flow.flowOf(emptyList())).collectAsState(emptyList())
+    val usual = remember(attempts.size) {
+        val since = java.time.LocalDate.now().minusDays(30).toString()
+        attempts.filter { it.scheduling && it.logicalDate >= since }.takeIf { it.size >= 20 }?.let { a -> a.count { it.correct } * 100 / a.size }
+    }
+    Column(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        SwigoPortrait(if (pct >= 80) io.github.luffy016.roottoreal.R.drawable.swigo_celebrating else if (pct >= 50) io.github.luffy016.roottoreal.R.drawable.swigo_proud
+            else io.github.luffy016.roottoreal.R.drawable.swigo_focused, 140.dp)
+        Text(if (pct >= 80) "Training done. Sugoi!" else "Training done", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 12.dp))
+        CountingText(pct, MaterialTheme.typography.displaySmall, Gold, format = { "$it%" })
+        Text("${ui.correct} of ${ui.answered} right" + (usual?.let { u -> when { pct > u -> ", above your usual $u%"; pct < u -> ", your usual is $u%"; else -> ", right on your usual" } } ?: ""),
+            style = MaterialTheme.typography.bodyMedium, color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text("Missed ones come back sooner; the ones you knew come back later.", style = MaterialTheme.typography.bodySmall, color = Muted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+        Button(onClick = vm::endRecite, Modifier.padding(top = 20.dp).fillMaxWidth().heightIn(min = 52.dp)) { Text("Done") }
     }
 }

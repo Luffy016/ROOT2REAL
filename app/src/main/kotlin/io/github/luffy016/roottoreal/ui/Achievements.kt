@@ -310,7 +310,7 @@ fun FloorMoment(floor: Int, earnedToday: Int, dayBonus: Int, next: String?, onDo
     MomentScreen("Floor $floor cleared", io.github.luffy016.roottoreal.R.drawable.swigo_celebrating, onDone, accent = Emerald, button = "Onward") { pop ->
         Text("\"YATTA! Another one down!\"", style = MaterialTheme.typography.titleMedium, color = Ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
         Box(Modifier.padding(top = 16.dp).graphicsLayer { scaleX = pop(); scaleY = pop() }) {
-            CountingText(earnedToday, MaterialTheme.typography.displaySmall, Gold, format = { "+$it XP today" })
+            CountingText(earnedToday, MaterialTheme.typography.displaySmall, Gold, format = { "+${grouped(it)} XP today" })
         }
         Text("+$dayBonus XP floor bonus lands when the day closes", style = MaterialTheme.typography.bodySmall, color = Muted, textAlign = TextAlign.Center)
         next?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp)) }

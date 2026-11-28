@@ -35,7 +35,7 @@ import kotlinx.coroutines.delay
 
 /** A number that counts up (or down) to its new value, so gains are felt, not just shown. */
 @Composable
-fun CountingText(value: Int, style: TextStyle, color: Color, modifier: Modifier = Modifier, format: (Int) -> String = { "$it" }) {
+fun CountingText(value: Int, style: TextStyle, color: Color, modifier: Modifier = Modifier, format: (Int) -> String = { grouped(it) }) {
     val still = rememberReducedMotion()
     val shown by animateIntAsState(value, if (still) tween(0) else tween(900, easing = FastOutSlowInEasing), label = "count")
     Text(format(shown), style = style, color = color, modifier = modifier)

@@ -139,7 +139,7 @@ fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
                         Text("best ${Streaks.longest(recs, freezes)}", style = MaterialTheme.typography.labelMedium, color = Muted)
                     }
                     Tile(Modifier.weight(1f).fillMaxWidth().entrance(2)) {
-                        CountingText(todayXp, MaterialTheme.typography.headlineMedium, Gold, format = { "+$it" })
+                        CountingText(todayXp, MaterialTheme.typography.headlineMedium, Gold, format = { "+${grouped(it)}" })
                         Text("XP today", style = MaterialTheme.typography.labelMedium, color = Muted)
                     }
                 }
@@ -162,7 +162,7 @@ fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
                     Tile(Modifier.width(132.dp), accent = if (current) Gold else null, glow = current, radius = Radius.Medium) {
                         Text("LV $lv", style = MaterialTheme.typography.labelLarge, color = if (reached) Gold else Muted)
                         Text(rankFor(lv, titles), style = MaterialTheme.typography.titleSmall, color = if (reached) Ink else Muted, maxLines = 1)
-                        Text(when { current -> "you are here"; reached -> "passed"; else -> "${Xp.xpForLevel(lv) - total} XP to go" },
+                        Text(when { current -> "you are here"; reached -> "passed"; else -> "${grouped(Xp.xpForLevel(lv) - total)} XP to go" },
                             style = MaterialTheme.typography.labelMedium, color = Muted)
                     }
                 }
@@ -223,7 +223,7 @@ fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier, onReport: () ->
             Column(Modifier.padding(top = 12.dp, bottom = 8.dp)) {
                 Text("Expedition log", style = MaterialTheme.typography.headlineSmall)
                 Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 12.dp)) {
-                    Text("$pct%", style = MaterialTheme.typography.displaySmall, color = Gold)
+                    Text(if (pct < 10) percentLabel(requiredDone, requiredKeys.size) else "$pct%", style = MaterialTheme.typography.displaySmall, color = Gold)
                     Text("of the plan done", style = MaterialTheme.typography.titleSmall, color = Muted, modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
                 }
                 LinearProgressIndicator(progress = { planProgress }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), color = Gold, trackColor = Border, drawStopIndicator = {})
@@ -236,7 +236,7 @@ fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier, onReport: () ->
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 maxItemsInEachRow = 2,
             ) {
-                StatTile("Quests done", "$requiredDone", "of ${requiredKeys.size} required", Modifier.fillMaxWidth(0.48f))
+                StatTile("Quests done", grouped(requiredDone), "of ${grouped(requiredKeys.size)} required", Modifier.fillMaxWidth(0.48f))
                 StatTile("Floors cleared", "${recs.count { it.result == DayResult.COMPLETE }}",
                     "${recs.count { it.result == DayResult.PARTIAL }} partly done", Modifier.fillMaxWidth(0.48f))
                 StatTile("Training accuracy", if (first.isEmpty()) "—" else "${first.values.count { it.correct } * 100 / first.size}%",
@@ -252,6 +252,7 @@ fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier, onReport: () ->
                     }
                 }
             }
+            ExpeditionChronicle(ui, days, attempts, recs)
             TextButton(onClick = { details = !details }) { Text(if (details) "Hide details" else "More details") }
             AnimatedVisibility(
                 visible = details,
@@ -273,5 +274,50 @@ fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier, onReport: () ->
                 Text("$word${if (d.requiredTotal > 0) " (${d.requiredDone}/${d.requiredTotal})" else ""}", style = MaterialTheme.typography.bodySmall)
             }
         }
+    }
+}
+
+/** The Expedition Log as a story: this week in one sentence, personal records, and milestones with their dates. */
+@Composable
+private fun ExpeditionChronicle(ui: TodayUi, days: List<io.github.luffy016.roottoreal.data.DayRecordEntity>, attempts: List<io.github.luffy016.roottoreal.data.AttemptEntity>, recs: List<DayRecord>) {
+    val repo = (androidx.compose.ui.platform.LocalContext.current.applicationContext as io.github.luffy016.roottoreal.RtrApp).repo
+    val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE)
+    val xp by repo.xpFlow().collectAsState(emptyList())
+    val today = ui.active.today()
+    fun within(d: String, from: LocalDate, to: LocalDate) = LocalDate.parse(d).let { it >= from && it < to }
+    val w0 = today.minusDays(7); val w1 = today.minusDays(14)
+    fun acc(from: LocalDate, to: LocalDate) = attempts.filter { it.scheduling && within(it.logicalDate, from, to) }.takeIf { it.size >= 5 }?.let { a -> a.count { it.correct } * 100 / a.size }
+    val story = weeklyStory(
+        floors = days.count { it.result == "COMPLETE" && within(it.logicalDate, w0, today) },
+        quests = xp.count { it.sourceKey.startsWith("task:") && it.amount > 0 && within(it.logicalDate, w0, today.plusDays(1)) } -
+            xp.count { it.sourceKey.startsWith("rev:") && within(it.logicalDate, w0, today.plusDays(1)) },
+        sessions = attempts.filter { it.scheduling && within(it.logicalDate, w0, today.plusDays(1)) }.map { it.logicalDate }.distinct().size,
+        accNow = acc(w0, today.plusDays(1)), accPrev = acc(w1, w0),
+        trophies = ACHIEVEMENTS.count { a -> prefs.getString("achDate:${a.id}", null)?.let { within(it, w0, today.plusDays(1)) } == true },
+    )
+    Tile(Modifier.fillMaxWidth().padding(top = 10.dp), radius = Radius.Medium) {
+        Text("This week", style = MaterialTheme.typography.titleSmall, color = Gold)
+        Text(story, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
+    }
+    // Personal records: only what can be computed exactly from stored records.
+    Text("Personal records", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 2.dp))
+    val bestDay = chronicle(xp).maxByOrNull { it.third }
+    val bestTraining = attempts.filter { it.scheduling }.groupBy { it.logicalDate }.filterValues { it.size >= 10 }
+        .mapValues { (_, a) -> a.count { it.correct } * 100 / a.size }.maxByOrNull { it.value }
+    val bestWeek = days.filter { it.result == "COMPLETE" }.groupBy { LocalDate.parse(it.logicalDate).with(java.time.DayOfWeek.MONDAY) }.maxByOrNull { it.value.size }
+    val castles = castles(ui.active, currentDay(ui), days)
+    Stat("Longest streak", "${grouped(Streaks.longest(recs, ui.active.settings.streak.freezes))} days")
+    bestDay?.let { Stat("Most productive day", "+${grouped(it.third)} XP", friendlyDate(LocalDate.parse(it.first))) }
+    bestTraining?.let { Stat("Best training day", "${it.value}%", friendlyDate(LocalDate.parse(it.key)) + ", 10 or more answers") }
+    bestWeek?.let { Stat("Best week", "${it.value.size} floors", "week of " + friendlyDate(it.key)) }
+    Stat("Castles conquered", "${castles.count { it.state.conquered }} of ${castles.size}", "${grouped(days.count { it.result == "COMPLETE" })} floors cleared in total")
+    // Milestones: conquered castles (the day their boss gate fell) and trophies, newest first.
+    val gateWins = days.filter { it.result == "COMPLETE" && it.day != null && ui.active.schedule.isGate(it.day!!) }
+        .mapNotNull { d -> ui.active.roadmap.phases.firstOrNull { d.day!! in it.fromDay..it.toDay }?.let { d.logicalDate to "Conquered ${it.title}" } }
+    val trophies = ACHIEVEMENTS.mapNotNull { a -> prefs.getString("achDate:${a.id}", null)?.let { it to "Trophy: ${a.title}" } }
+    val milestones = (gateWins + trophies).sortedByDescending { it.first }.take(12)
+    if (milestones.isNotEmpty()) {
+        Text("Milestones", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 2.dp))
+        milestones.forEach { (date, what) -> Stat(what, friendlyDate(LocalDate.parse(date))) }
     }
 }
