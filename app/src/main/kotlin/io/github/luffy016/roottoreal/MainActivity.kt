@@ -57,6 +57,13 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 
 enum class Tab(val label: String, val icon: ImageVector) {
     Today("Quests", Icons.Filled.Flag),
@@ -161,7 +168,16 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(today != null) { if (today != null && tour < 0 && !uiPrefs.getBoolean("tourDone", false)) tour = 0 }
                     LaunchedEffect(tour >= 0) { if (tour >= 0) { focus = false; settings = false } }
                     if (settings) return@Scaffold SettingsScreen(vm, today, m, onTour = { settings = false; tour = 0 }) { settings = false }
-                    when (tab) {
+                    AnimatedContent(
+                        targetState = tab,
+                        transitionSpec = {
+                            val direction = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                            (fadeIn(tween(180)) + slideInHorizontally(tween(240)) { direction * it / 16 }) togetherWith
+                                (fadeOut(tween(120)) + slideOutHorizontally(tween(180)) { -direction * it / 16 })
+                        },
+                        label = "tab transition",
+                    ) { visibleTab ->
+                    when (visibleTab) {
                         Tab.Today -> today?.let { TodayScreen(it, vm.repo, m, vm::setState, vm::toggleCheck, onFocus = { focus = true },
                             openQuest = openQuest.value, onQuestOpened = { openQuest.value = null }) }
                             ?: Welcome(m, rememberFileActions(vm))
@@ -169,6 +185,7 @@ class MainActivity : ComponentActivity() {
                         Tab.Championship -> ChampionshipScreen(vm.repo, today, m)
                         Tab.Roadmap -> RoadmapScreen(vm, importUi, today, m)
                         Tab.Progress -> ProgressScreen(vm.repo, today, m)
+                    }
                     }
                     today?.let { io.github.luffy016.roottoreal.ui.GameOverlays(vm.repo, it) }
                     if (tour >= 0) io.github.luffy016.roottoreal.ui.SwigoTour(tour, m, onTab = { tab = it }, onStep = { tour = it }, onDone = ::endTour)
