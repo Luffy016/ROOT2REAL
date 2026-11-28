@@ -38,6 +38,7 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -54,6 +55,7 @@ import io.github.luffy016.roottoreal.widget.WidgetData
 import io.github.luffy016.roottoreal.widget.WidgetLoader
 import io.github.luffy016.roottoreal.widget.tickable
 import io.github.luffy016.rtr.TaskState
+import io.github.luffy016.rtr.Xp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -85,7 +87,8 @@ class TodayWidget : GlanceAppWidgetReceiver() {
 
 private val SMALL = DpSize(110.dp, 110.dp)
 private val MEDIUM = DpSize(250.dp, 110.dp)
-private val LARGE = DpSize(250.dp, 250.dp)
+// The large layout needs ~380 dp of height; shorter 4-wide widgets (e.g. 4x3) get the medium one instead of clipping.
+private val LARGE = DpSize(250.dp, 380.dp)
 
 // Day = light wallpaper, night = dark (handoff §5).
 private val INK = DayNight(Color(0xFF171B32), Color(0xFFECE6D8))
@@ -94,7 +97,7 @@ private val BUBBLE_TEXT = DayNight(Color(0xFFF4F0E6), Color(0xFF171B32))
 private val GOLD = DayNight(Color(0xFF9A6514), Color(0xFFF4B85B))
 private val CYAN = DayNight(Color(0xFF1F9C9A), Color(0xFF73D9DC))
 private val TRACK = DayNight(Color(0x1F171B32), Color(0x24FFFFFF))
-private val ON_ACTION = DayNight(Color(0xFF171B32), Color(0xFF171B32))
+private val ON_ACTION = ColorProvider(Color(0xFF171B32))
 
 private fun style(size: TextUnit, color: ColorProvider = INK, bold: Boolean = true, strike: Boolean = false) =
     TextStyle(color = color, fontSize = size, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
@@ -126,11 +129,11 @@ private fun Content(d: WidgetData) {
     }
 }
 
-/** Tap = head pat. */
+/** Tap = head pat. Fit scaling, so SWIGO shrinks with the space it's given instead of being cut off. */
 @Composable
-private fun Swigo(d: WidgetData, width: Int) {
+private fun Swigo(d: WidgetData, modifier: GlanceModifier) {
     Image(ImageProvider(d.pose), contentDescription = "SWIGO, ${d.mood.label}. Tap for a head pat.", contentScale = ContentScale.Fit,
-        modifier = GlanceModifier.size(width.dp, (width * 398 / 480).dp).clickable(actionRunCallback<HeadPatAction>()))
+        modifier = modifier.clickable(actionRunCallback<HeadPatAction>()))
 }
 
 @Composable
@@ -169,7 +172,7 @@ private fun Small(d: WidgetData, root: GlanceModifier) {
         Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Bubble(d.bubble, 11.sp, 3)
             Image(ImageProvider(R.drawable.swigo_tail_down), null, GlanceModifier.size(12.dp, 6.dp))
-            Swigo(d, 104)
+            Swigo(d, GlanceModifier.fillMaxWidth().defaultWeight())
         }
         Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) { Chip("${d.streak}", star = true) }
     }
@@ -178,7 +181,7 @@ private fun Small(d: WidgetData, root: GlanceModifier) {
 @Composable
 private fun Medium(d: WidgetData, root: GlanceModifier) {
     Row(root, verticalAlignment = Alignment.CenterVertically) {
-        Swigo(d, 112)
+        Swigo(d, GlanceModifier.width(112.dp).fillMaxHeight())
         Spacer(GlanceModifier.width(8.dp))
         Column(GlanceModifier.defaultWeight()) {
             LeftBubble(d.bubble, 12.5.sp, 2)
@@ -208,7 +211,7 @@ private fun Large(d: WidgetData, root: GlanceModifier) {
             Chip("LV ${d.level}"); Spacer(GlanceModifier.width(6.dp)); Chip("${d.streak} day streak", star = true)
         }
         Row(GlanceModifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Swigo(d, 150)
+            Swigo(d, GlanceModifier.size(150.dp, 125.dp))
             Spacer(GlanceModifier.width(6.dp))
             Box(GlanceModifier.defaultWeight()) { LeftBubble(d.bubble, 13.5.sp, 4) }
         }
@@ -280,7 +283,7 @@ class CompleteMissionAction : ActionCallback {
                 Swigo.setTemp(context, R.drawable.swigo_curious, Line("Open the app for this one, {n}!", "Open the app for this one, {n}!", "App de yatte ne, {n}!"), Swigo.PAT_MS)
             else -> {
                 repo.setState(a, item, TaskState.COMPLETED)
-                Swigo.setTemp(context, R.drawable.swigo_celebrating, Swigo.CELEBRATE, Swigo.CELEBRATE_MS)
+                Swigo.setTemp(context, R.drawable.swigo_celebrating, Swigo.CELEBRATE, Swigo.CELEBRATE_MS, " +${Xp.forTask(item.task, a.settings.scoring)} XP")
             }
         }
         react(context, Swigo.CELEBRATE_MS)

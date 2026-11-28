@@ -126,6 +126,18 @@ object Validator {
                     }
                     else -> e("E207", "", "$where has unknown type \"${q.type}\".")
                 }
+                // Grade once, both ways: any answer shape the grader can't read fails here instead of crashing practice later.
+                val probe: Response? = when (q.type) {
+                    "recall" -> Response.Text("0")
+                    "cloze" -> Response.Blanks((q.answer["blanks"] as? JsonObject)?.keys?.associateWith { "0" }.orEmpty())
+                    "mcq" -> Response.Choices(emptySet())
+                    "truefalse" -> Response.Bool(true)
+                    "match" -> Response.Pairs(emptyMap())
+                    "order" -> Response.Order(emptyList())
+                    else -> null
+                }
+                probe?.let { Answers.evaluate(q, false, it, Answers.Rules(), true); if (q.reverse != null) Answers.evaluate(q, true, it, Answers.Rules(), true) }
+                if (q.type == "flashcard" && q.reverse != null) require(q.reverse.answer["text"] is JsonPrimitive) { "reverse needs answer.text" }
             } catch (x: Exception) {
                 e("E205", "", "$where: the answer is incomplete for type \"${q.type}\" (${x.message ?: "missing field"}).")
             }

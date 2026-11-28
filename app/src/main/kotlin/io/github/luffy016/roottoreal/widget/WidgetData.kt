@@ -53,7 +53,10 @@ fun autoMood(focusing: Boolean, celebrating: Boolean, hour: Int, cleared: Boolea
 object WidgetLoader {
     suspend fun load(ctx: Context): WidgetData {
         val repo = (ctx.applicationContext as RtrApp).repo
-        val a = repo.active() ?: return empty(ctx)
+        // Close any past days first, or the streak and "missed yesterday" stay stale until the app is opened.
+        // shortcut: not under the app's write mutex (same as CompleteMissionAction); closing is idempotent.
+        repo.catchUp(repo.active() ?: return empty(ctx))
+        val a = repo.active()!!
         val m = repo.mission(a)
         val checked = repo.checked(a.enrollment.id)
         val xpRows = repo.xpFlow().first()

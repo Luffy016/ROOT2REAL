@@ -180,8 +180,6 @@ data class BlockEventEntity(
 )
 data class RepeatEntity(val enrollmentId: Long, val startDate: String, val gateDay: Int, val length: Int, val attempt: Int)
 
-data class Accuracy(val answered: Int, val correct: Int)
-
 @Dao
 interface RtrDao {
     @Insert suspend fun insertVersion(v: RoadmapVersionEntity): Long
@@ -205,8 +203,6 @@ interface RtrDao {
     @Query("SELECT * FROM answer_attempt WHERE enrollmentId = :e ORDER BY at, id") suspend fun attempts(e: Long): List<AttemptEntity>
     @Query("SELECT * FROM answer_attempt WHERE enrollmentId = :e ORDER BY at, id") fun attemptsFlow(e: Long): Flow<List<AttemptEntity>>
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertOverride(o: OverrideEntity)
-    @Query("SELECT attemptId FROM answer_override o JOIN answer_attempt a ON a.id = o.attemptId WHERE a.enrollmentId = :e")
-    fun overridesFlow(e: Long): Flow<List<Long>>
     @Query("SELECT attemptId FROM answer_override o JOIN answer_attempt a ON a.id = o.attemptId WHERE a.enrollmentId = :e")
     suspend fun overrides(e: Long): List<Long>
 
@@ -257,8 +253,9 @@ interface RtrDao {
     @Query("DELETE FROM task_progress") suspend fun wipeProgress()
     @Query("DELETE FROM enrollment") suspend fun wipeEnrollments()
     @Query("DELETE FROM roadmap_version") suspend fun wipeVersions()
-    @Query("SELECT * FROM xp_transaction WHERE sourceKey LIKE :prefix || '%'") suspend fun xpByPrefix(prefix: String): List<XpEntity>
-    @Query("SELECT COALESCE(SUM(amount), 0) FROM xp_transaction WHERE logicalDate = :date AND sourceKey LIKE :prefix || '%'")
+    // substr, not LIKE: '_' in a task id is a LIKE wildcard and would match other tasks' XP.
+    @Query("SELECT * FROM xp_transaction WHERE substr(sourceKey, 1, length(:prefix)) = :prefix") suspend fun xpByPrefix(prefix: String): List<XpEntity>
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM xp_transaction WHERE logicalDate = :date AND substr(sourceKey, 1, length(:prefix)) = :prefix")
     suspend fun xpOn(date: String, prefix: String): Int
     @Query("SELECT * FROM xp_transaction ORDER BY at") fun xpFlow(): Flow<List<XpEntity>>
 

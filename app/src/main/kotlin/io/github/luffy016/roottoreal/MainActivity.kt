@@ -78,7 +78,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        openFocus.value = intent.getBooleanExtra("focus", false)
+        // Only on a fresh start: a recreated activity (rotation, dark mode) keeps the old intent and would reopen focus mode.
+        if (savedInstanceState == null) openFocus.value = intent.getBooleanExtra("focus", false)
         // Dark-first: light system-bar icons on our dark background.
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {

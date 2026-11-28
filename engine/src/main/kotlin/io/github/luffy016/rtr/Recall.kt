@@ -98,12 +98,6 @@ object MasteryRules {
         val overdue = s.due?.let { ChronoUnit.DAYS.between(it, today) } ?: 0
         return if (overdue > maxOf(7, s.intervalDays) && level > Mastery.FAMILIAR) Mastery.FAMILIAR else level
     }
-
-    fun weak(attempts: List<Attempt>, s: CardState): Boolean {
-        val sched = attempts.filter { it.scheduling }.takeLast(8)
-        return sched.count { it.grade == Grade.AGAIN } >= 3 || s.easeMilli <= 1500 ||
-            (attempts.size >= 2 && attempts.takeLast(2).all { it.grade == Grade.AGAIN && !it.overridden })
-    }
 }
 
 /** Daily Recite queue, RTR §12.3 and docs/06 §4.3. */

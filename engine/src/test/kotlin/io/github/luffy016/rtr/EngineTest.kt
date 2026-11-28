@@ -94,6 +94,16 @@ class EngineTest {
         assertEquals(DayStatus.Maintenance(1), s.status(LocalDate.of(2027, 1, 5), plan))
     }
 
+    @Test fun answersPracticeCantGradeAreRefusedAtImport() {
+        val day = """{"day":1,"tasks":[{"id":"a","title":"A","type":"learn","durationMinutes":5}]}"""
+        fun q(answer: String, extra: String = "") = minimal(day, ""","questions":[{"id":"q","type":"recall","prompt":"P","answer":$answer$extra}]""")
+        assertTrue("E205" in codes(q("""{"accepted":[]}""")))                                       // nothing to show as the answer
+        assertTrue("E205" in codes(q("""{"accepted":["x"],"normalization":{"caseSensitive":"yes"}}""")))
+        assertTrue("E205" in codes(q("""{"accepted":["1"],"match":"numeric","tolerance":"abc"}""")))
+        assertTrue("E205" in codes(q("""{"accepted":["x"]}""", ""","reverse":{"prompt":"R","answer":{}}""")))
+        ok(SourceFile("t", q("""{"accepted":["x"]}""", ""","reverse":{"prompt":"R","answer":{"accepted":["y"]}}""")))
+    }
+
     @Test fun failedGateReplaysTheWeekThenRetries() {
         fun t(d: Int, gate: Boolean = false) = """{"day":$d,"tasks":[{"id":"t$d","title":"T$d","type":"learn","durationMinutes":5${if (gate) ""","tags":["gate"]""" else ""}}]}"""
         val r = ok(SourceFile("t", minimal((1..3).joinToString(",") { t(it) } + "," + t(4, gate = true),

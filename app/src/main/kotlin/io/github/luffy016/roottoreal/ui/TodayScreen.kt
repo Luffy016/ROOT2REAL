@@ -209,7 +209,7 @@ private fun QuestCard(ui: TodayUi, item: MissionItem, expanded: Boolean, onToggl
                             Box(Modifier.size(8.dp).background(dot, CircleShape))
                             val tags = listOfNotNull(
                                 track, duration(t.durationMinutes), "optional".takeIf { t.priority == "optional" },
-                                "left over from ${friendlyDate(ui.active.plan.startDate.plusDays(item.originDay - 1L))}".takeIf { item.carryCount > 0 || item.state == TaskState.BACKLOG },
+                                "left over from ${friendlyDate(ui.active.schedule.dateOf(item.originDay, ui.active.plan))}".takeIf { item.carryCount > 0 || item.state == TaskState.BACKLOG },
                                 "do the earlier quest first".takeIf { item.state == TaskState.LOCKED },
                                 "skipped".takeIf { item.state == TaskState.SKIPPED },
                             )

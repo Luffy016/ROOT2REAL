@@ -221,7 +221,9 @@ class Schedule(val roadmap: RtrFile) {
         val updates = unfinished.map { item ->
             val key = Schedule.taskKeyOf(item.instanceKey)
             when {
-                repeat != null -> Progress(item.instanceKey, key, item.originDay, date, TaskState.MISSED, item.carryCount) // retried, not carried
+                // The gate's own tasks are replaced by the retry; routines and carried work follow missedDay (spec 6.4.1 rule 4).
+                repeat != null && item.originDay == repeat.gateDay && '@' !in item.instanceKey ->
+                    Progress(item.instanceKey, key, item.originDay, date, TaskState.MISSED, item.carryCount)
                 item in carry -> Progress(item.instanceKey, key, item.originDay, next, TaskState.CARRIED, item.carryCount + 1)
                 p.backlog && item.task.priority != "optional" -> Progress(item.instanceKey, key, item.originDay, date, TaskState.BACKLOG, item.carryCount)
                 else -> Progress(item.instanceKey, key, item.originDay, date, TaskState.MISSED, item.carryCount)

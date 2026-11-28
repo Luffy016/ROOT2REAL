@@ -151,8 +151,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
                     if (c.moveToFirst()) { name = c.getString(0) ?: name; if (!c.isNull(1)) size = c.getLong(1) }
                 }
-                if (size > RtrLoader.MAX_BYTES) return@withContext Result.failure(IllegalArgumentException("$name is larger than 20 MB"))
-                SourceFile(name, cr.openInputStream(uri)!!.use { it.readBytes() }.decodeToString())
+                val tooBig = Result.failure<List<SourceFile>>(IllegalArgumentException("$name is larger than 20 MB"))
+                if (size > RtrLoader.MAX_BYTES) return@withContext tooBig
+                SourceFile(name, (cr.openInputStream(uri)!!.use { it.readCapped(RtrLoader.MAX_BYTES) } ?: return@withContext tooBig).decodeToString())
             }.let { Result.success(it) }
         }
         _import.value = files.fold(
@@ -197,7 +198,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun pickRestore(uri: Uri) = viewModelScope.launch {
         runCatching {
-            val text = withContext(Dispatchers.IO) { getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.readBytes() }.decodeToString() }
+            val text = withContext(Dispatchers.IO) { getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.readCapped(200 * 1024 * 1024) } }
+                ?.decodeToString() ?: error("This file is too large to be a ROOT//TO//REAL backup.")
             repo.readArchive(text)
         }.onSuccess { _restore.value = it }.onFailure { _message.value = it.message }
     }
@@ -218,5 +220,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         _import.value = ImportUi.Idle
         refresh()
+    }
+}
+
+/** Reads at most [limit] bytes, or null if there is more: providers don't always report a size, so never trust it alone. */
+private fun java.io.InputStream.readCapped(limit: Int): ByteArray? {
+    val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(64 * 1024)
+    while (true) {
+        val n = read(buf); if (n < 0) return out.toByteArray()
+        if (out.size() + n > limit) return null
+        out.write(buf, 0, n)
     }
 }
