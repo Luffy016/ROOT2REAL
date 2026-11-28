@@ -3,6 +3,10 @@ package io.github.luffy016.roottoreal.data
 import android.content.Context
 import androidx.room.withTransaction
 import io.github.luffy016.rtr.Answers
+import io.github.luffy016.rtr.Differ
+import io.github.luffy016.rtr.RoadmapDiff
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import io.github.luffy016.rtr.Attempt
 import io.github.luffy016.rtr.CardState
 import io.github.luffy016.rtr.DayResult
@@ -37,6 +41,18 @@ import java.time.ZoneId
 data class Card(val key: String, val question: Question, val reverse: Boolean) {
     val prompt get() = if (reverse) question.reverse!!.prompt else question.prompt
 }
+
+/** Update preview: what changes, and which completed tasks changed meaning (COMPATIBILITY §6.3). */
+data class UpdatePlan(val diff: RoadmapDiff, val changedCompleted: List<String>)
+
+@Serializable data class VersionDump(val entity: RoadmapVersionEntity, val files: List<String>)
+
+/** Progress archive (04-database §9), one JSON file while there are no attachments. */
+@Serializable data class Archive(
+    val format: String, val exportedAt: Long, val versions: List<VersionDump>, val enrollments: List<EnrollmentEntity>,
+    val progress: List<TaskProgressEntity>, val events: List<TaskEventEntity>, val days: List<DayRecordEntity>,
+    val attempts: List<AttemptEntity>, val overrides: List<OverrideEntity>, val xp: List<XpEntity>,
+)
 
 class Active(val enrollment: EnrollmentEntity, val roadmap: RtrFile, val schedule: Schedule, val plan: Plan) {
     val settings: Settings get() = roadmap.settings ?: Settings()
@@ -227,6 +243,85 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
         mission(a).items.filter { it.task.completion.mode == "recite" && !it.done && it.state != TaskState.SKIPPED }
             .filter { answered >= (it.task.completion.count ?: 0) || noMore }
             .forEach { setState(a, it, TaskState.COMPLETED) }
+    }
+
+    // ---- safety copies (REL-02, VER-05) ----
+
+    /** Copies the database file; keeps the two newest copies. */
+    suspend fun backupDb(reason: String): File = withContext(Dispatchers.IO) {
+        db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+        val dir = File(ctx.filesDir, "backups").apply { mkdirs() }
+        val out = File(dir, "${System.currentTimeMillis()}-$reason.db")
+        ctx.getDatabasePath("rtr.db").copyTo(out)
+        dir.listFiles()!!.sortedByDescending { it.name }.drop(2).forEach { it.delete() }
+        out
+    }
+
+    // ---- roadmap update: new version, same enrollment, progress kept (05-engine-flows §4) ----
+
+    suspend fun planUpdate(a: Active, new: RtrFile): UpdatePlan {
+        val diff = Differ.diff(a.roadmap, new)
+        val completed = dao.progress(a.enrollment.id).filter { it.state == TaskState.COMPLETED.name }.map { it.taskKey }.toSet()
+        val renamedTo = diff.renamed.entries.associate { it.value to it.key }
+        return UpdatePlan(diff, diff.significant.filter { it in completed || renamedTo[it] in completed })
+    }
+
+    /** reopen = put significantly changed completed tasks back to available. XP is never touched (COMPATIBILITY §6.3). */
+    suspend fun applyUpdate(a: Active, files: List<SourceFile>, new: RtrFile, plan: UpdatePlan, reopen: Boolean) {
+        backupDb("pre-update")
+        val versionId = store(files, new)
+        val e = a.enrollment.id
+        val now = System.currentTimeMillis()
+        val today = a.today().toString()
+        db.withTransaction {
+            dao.setVersion(e, versionId)
+            // shortcut: XP source keys keep the old instance key, so a renamed task that is reopened and re-completed earns XP again; add an alias table if it matters.
+            plan.diff.renamed.forEach { (old, newId) -> dao.rekey(e, old, newId) }
+            if (reopen) {
+                val rows = dao.progress(e).filter { it.taskKey in plan.changedCompleted && it.state == TaskState.COMPLETED.name }
+                dao.upsertProgress(rows.map { it.copy(state = TaskState.AVAILABLE.name, updatedAt = now) })
+                dao.insertEvents(rows.map { TaskEventEntity(enrollmentId = e, instanceKey = it.instanceKey, toState = TaskState.AVAILABLE.name, cause = "migration", at = now, logicalDate = today) })
+            }
+        }
+    }
+
+    // ---- export / restore ----
+
+    private val archiveJson = Json { ignoreUnknownKeys = false }
+
+    suspend fun exportArchive(): String = withContext(Dispatchers.IO) {
+        val versions = dao.allVersions().map { v -> VersionDump(v, File(v.dir).listFiles()!!.sortedBy { it.name }.map { it.readText() }) }
+        archiveJson.encodeToString(Archive.serializer(), Archive("rtr-progress/1", System.currentTimeMillis(), versions, dao.allEnrollments(),
+            dao.allProgress(), dao.allEvents(), dao.allDays(), dao.allAttempts(), dao.allOverrides(), dao.allXp()))
+    }
+
+    /** Parses and checks an untrusted archive without changing anything. Throws with a readable message. */
+    suspend fun readArchive(text: String): Archive = withContext(Dispatchers.Default) {
+        val a = try { archiveJson.decodeFromString(Archive.serializer(), text) } catch (e: Exception) { error("This isn't a ROOT//TO//REAL backup file.") }
+        require(a.format == "rtr-progress/1") { "This backup uses format ${a.format}; this app reads rtr-progress/1." }
+        a.versions.forEach { v ->
+            val r = RtrLoader.load(v.files.mapIndexed { i, t -> SourceFile("$i.json", t) })
+            require(r is LoadResult.Ok) { "The backup contains a roadmap that doesn't validate (${v.entity.title})." }
+        }
+        a
+    }
+
+    /** Replaces all data in one transaction, after a safety copy. */
+    suspend fun restore(a: Archive) {
+        backupDb("pre-restore")
+        val versions = withContext(Dispatchers.IO) {
+            a.versions.map { v ->
+                val dir = File(ctx.filesDir, "roadmaps/${v.entity.externalId}/${v.entity.version}-r${v.entity.id}-${System.currentTimeMillis()}").apply { mkdirs() }
+                v.files.forEachIndexed { i, t -> File(dir, "$i.json").writeText(t) }
+                v.entity.copy(dir = dir.path)
+            }
+        }
+        db.withTransaction {
+            dao.wipeXp(); dao.wipeOverrides(); dao.wipeAttempts(); dao.wipeDays(); dao.wipeEvents(); dao.wipeProgress(); dao.wipeEnrollments(); dao.wipeVersions()
+            dao.putVersions(versions); dao.putEnrollments(a.enrollments); dao.putProgress(a.progress); dao.putEvents(a.events)
+            dao.putDays(a.days); dao.putAttempts(a.attempts); dao.putOverrides(a.overrides); dao.putXp(a.xp)
+        }
+        cache.clear()
     }
 
     // ---- statistics: read-only streams of stored records ----

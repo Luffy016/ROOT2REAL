@@ -132,3 +132,23 @@ class EngineTest {
         assertEquals(100, Xp.dailyScore(3, 3, 20, 20, 20, 0, 0))
     }
 }
+
+class DiffTest {
+    private fun r(days: String) = (RtrLoader.load(listOf(SourceFile("t", """{"rtr":"1.0","kind":"roadmap","roadmap":{"id":"t.t","version":"1.0.0","title":"T",
+        "authors":[{"name":"a"}],"language":"en","subject":"s","durationDays":3,"createdAt":"2026-11-28"},"days":[$days]}"""))) as LoadResult.Ok).roadmap
+
+    @Test fun classifiesChanges() {
+        val old = r("""{"day":1,"tasks":[{"id":"a","title":"Read ch. 1","type":"reading","durationMinutes":20},
+            {"id":"b","title":"B","type":"learn","durationMinutes":20},{"id":"c","title":"C","type":"learn","durationMinutes":20},
+            {"id":"old-d","title":"D","type":"learn","durationMinutes":20}]}""")
+        val new = r("""{"day":1,"tasks":[{"id":"a","title":"read ch 1","type":"reading","durationMinutes":45},
+            {"id":"b","title":"B","type":"lab","durationMinutes":20},{"id":"d","title":"D","type":"learn","durationMinutes":20,"renamedFrom":["old-d"]},
+            {"id":"e","title":"E","type":"learn","durationMinutes":20}]}""")
+        val d = Differ.diff(old, new)
+        assertEquals(listOf("a"), d.minor)        // duration + punctuation only
+        assertEquals(listOf("b"), d.significant)  // type changed
+        assertEquals(listOf("e"), d.added)
+        assertEquals(listOf("c"), d.removed)
+        assertEquals(mapOf("old-d" to "d"), d.renamed)
+    }
+}

@@ -32,6 +32,12 @@ import io.github.luffy016.roottoreal.ui.RoadmapScreen
 import io.github.luffy016.roottoreal.ui.TodayScreen
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TextButton
 import androidx.lifecycle.compose.LifecycleResumeEffect
 
 enum class Tab(val label: String, val icon: ImageVector) {
@@ -52,7 +58,21 @@ class MainActivity : ComponentActivity() {
         setContent {
             RtrTheme {
                 var tab by rememberSaveable { mutableStateOf(Tab.Today) }
-                Scaffold(bottomBar = {
+                val snack = remember { SnackbarHostState() }
+                val message by vm.message.collectAsState()
+                LaunchedEffect(message) { message?.let { snack.showSnackbar(it); vm.clearMessage() } }
+                val pendingRestore by vm.restore.collectAsState()
+                pendingRestore?.let { a ->
+                    // Irreversible for the current data (a safety copy is still taken first), so ask in full.
+                    AlertDialog(
+                        onDismissRequest = vm::cancelRestore,
+                        title = { Text("Replace all data?") },
+                        text = { Text("This replaces everything on this phone with the backup from ${java.time.Instant.ofEpochMilli(a.exportedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate()}: ${a.days.size} closed days, ${a.attempts.size} answers, ${a.xp.sumOf { it.amount }} XP. Your current data is copied to a safety backup first.") },
+                        confirmButton = { TextButton(onClick = vm::confirmRestore) { Text("Replace") } },
+                        dismissButton = { TextButton(onClick = vm::cancelRestore) { Text("Cancel") } },
+                    )
+                }
+                Scaffold(snackbarHost = { SnackbarHost(snack) }, bottomBar = {
                     NavigationBar {
                         Tab.entries.forEach {
                             NavigationBarItem(

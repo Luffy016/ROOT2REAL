@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,15 +44,21 @@ import java.time.temporal.ChronoUnit
 fun RoadmapScreen(vm: AppViewModel, importUi: ImportUi, today: TodayUi?, modifier: Modifier) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.pick(it) }
     val pick = { picker.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) }
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::export) }
+    val restorer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::pickRestore) }
+    val backup = { saver.launch("rtr-backup-${LocalDate.now()}.json") }
+    val restore = { restorer.launch(arrayOf("application/json", "application/octet-stream", "*/*")) }
     when (importUi) {
         ImportUi.Working -> Column(modifier.padding(32.dp)) { CircularProgressIndicator(); Text("Checking roadmap…") }
         is ImportUi.Failed -> Findings(importUi.findings, modifier, onBack = vm::cancelImport)
-        is ImportUi.Preview -> Preview(importUi, modifier, onCancel = vm::cancelImport, onActivate = { start, join -> vm.confirmImport(importUi, start, join) })
+        is ImportUi.Preview -> Preview(importUi, modifier, onCancel = vm::cancelImport, onActivate = { start, join -> vm.confirmImport(importUi, start, join) },
+            onUpdate = { reopen -> vm.confirmUpdate(importUi, reopen) })
         ImportUi.Idle -> if (today == null) {
             EmptyState(modifier, "No roadmap yet", "Import an RTR file (and its part files, all at once).") {
                 Button(onClick = pick, Modifier.padding(top = 16.dp)) { Text("Import roadmap") }
+                OutlinedButton(onClick = restore) { Text("Restore a backup") }
             }
-        } else DayList(today, modifier, onImport = pick)
+        } else DayList(today, modifier, onImport = pick, onBackup = backup, onRestore = restore)
     }
 }
 
@@ -86,7 +93,7 @@ private fun copy(ctx: Context, text: String) =
     (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("RTR report", text))
 
 @Composable
-private fun Preview(p: ImportUi.Preview, modifier: Modifier, onCancel: () -> Unit, onActivate: (LocalDate, Int) -> Unit) {
+private fun Preview(p: ImportUi.Preview, modifier: Modifier, onCancel: () -> Unit, onActivate: (LocalDate, Int) -> Unit, onUpdate: (Boolean) -> Unit) {
     val r = p.roadmap; val meta = r.roadmap!!
     // Same logical date the engine uses (RTR §16.1), so "day N" here matches Today.
     val today = Schedule.logicalDate(Instant.now(), ZoneId.systemDefault(), LocalTime.parse(r.settings?.profile?.dayStartsAt ?: "04:00"))
@@ -102,6 +109,25 @@ private fun Preview(p: ImportUi.Preview, modifier: Modifier, onCancel: () -> Uni
         }
         if (p.warnings.isNotEmpty()) item { Text("${p.warnings.size} warning(s)", color = Amber) }
         items(p.warnings) { Text("${it.code}: ${it.message}", style = MaterialTheme.typography.bodySmall) }
+        p.update?.let { u ->
+            item {
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                Text("Update your active roadmap", style = MaterialTheme.typography.titleMedium)
+                Text("${u.diff.added.size} added · ${u.diff.removed.size} removed · ${u.diff.significant.size} changed · ${u.diff.minor.size} small edits · ${u.diff.renamed.size} renamed")
+                Text("Your progress, XP and history are kept. Removed tasks stay in your history.", style = MaterialTheme.typography.bodySmall)
+            }
+            if (u.changedCompleted.isEmpty()) item {
+                Button(onClick = { onUpdate(false) }, Modifier.fillMaxWidth()) { Text("Update and keep progress") }
+            } else {
+                item { Text("${u.changedCompleted.size} task(s) you completed changed meaning. Keep them completed, or redo them?", color = Amber) }
+                items(u.changedCompleted) { id -> Text("• " + (p.roadmap.days.flatMap { it.tasks }.firstOrNull { it.id == id }?.title ?: id), style = MaterialTheme.typography.bodySmall) }
+                item {
+                    Button(onClick = { onUpdate(false) }, Modifier.fillMaxWidth()) { Text("Update, keep them completed") }
+                    OutlinedButton(onClick = { onUpdate(true) }, Modifier.fillMaxWidth()) { Text("Update, reopen them") }
+                }
+            }
+            item { Text("Or start fresh as a new run (old progress stays in history):", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp)) }
+        }
         item {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             if (suggested != null && suggested < today) {
@@ -120,7 +146,7 @@ private fun Preview(p: ImportUi.Preview, modifier: Modifier, onCancel: () -> Uni
 }
 
 @Composable
-private fun DayList(ui: TodayUi, modifier: Modifier, onImport: () -> Unit) {
+private fun DayList(ui: TodayUi, modifier: Modifier, onImport: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit) {
     val r = ui.active.roadmap; val n = r.roadmap!!.durationDays
     val byDay = r.days.associateBy { it.day }
     var open by rememberSaveable { mutableStateOf(-1) }
@@ -129,7 +155,11 @@ private fun DayList(ui: TodayUi, modifier: Modifier, onImport: () -> Unit) {
             Column(Modifier.padding(vertical = 12.dp)) {
                 Text(r.roadmap!!.title, style = MaterialTheme.typography.titleLarge)
                 Text("Started ${ui.active.plan.startDate} · joined on day ${ui.active.plan.joinDay}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedButton(onClick = onImport) { Text("Import another roadmap") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onImport) { Text("Import / update") }
+                    OutlinedButton(onClick = onBackup) { Text("Back up") }
+                    OutlinedButton(onClick = onRestore) { Text("Restore") }
+                }
             }
         }
         items((1..n).toList(), key = { it }) { d ->

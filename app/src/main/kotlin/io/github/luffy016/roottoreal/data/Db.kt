@@ -12,10 +12,12 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
 
 // Definitions live as the original RTR files on disk (one dir per version); only progress is in tables,
 // keyed by stable author ids so roadmap updates never rewrite it (03-architecture §5.1).
 
+@Serializable
 @Entity(tableName = "roadmap_version", indices = [Index("externalId")])
 data class RoadmapVersionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -26,6 +28,7 @@ data class RoadmapVersionEntity(
     val importedAt: Long,
 )
 
+@Serializable
 @Entity(
     tableName = "enrollment",
     foreignKeys = [ForeignKey(RoadmapVersionEntity::class, ["id"], ["versionId"], onDelete = ForeignKey.RESTRICT)],
@@ -43,6 +46,7 @@ data class EnrollmentEntity(
     val createdAt: Long,
 )
 
+@Serializable
 @Entity(
     tableName = "task_progress", primaryKeys = ["enrollmentId", "instanceKey"],
     foreignKeys = [ForeignKey(EnrollmentEntity::class, ["id"], ["enrollmentId"], onDelete = ForeignKey.CASCADE)],
@@ -61,6 +65,7 @@ data class TaskProgressEntity(
 )
 
 /** Append-only audit of every state change (TSK-04). */
+@Serializable
 @Entity(
     tableName = "task_event",
     foreignKeys = [ForeignKey(EnrollmentEntity::class, ["id"], ["enrollmentId"], onDelete = ForeignKey.CASCADE)],
@@ -76,6 +81,7 @@ data class TaskEventEntity(
     val logicalDate: String,
 )
 
+@Serializable
 @Entity(
     tableName = "day_record", primaryKeys = ["enrollmentId", "logicalDate"],
     foreignKeys = [ForeignKey(EnrollmentEntity::class, ["id"], ["enrollmentId"], onDelete = ForeignKey.CASCADE)],
@@ -90,6 +96,7 @@ data class DayRecordEntity(
     val score: Int,
 )
 
+@Serializable
 @Entity(
     tableName = "answer_attempt",
     foreignKeys = [ForeignKey(EnrollmentEntity::class, ["id"], ["enrollmentId"], onDelete = ForeignKey.CASCADE)],
@@ -109,6 +116,7 @@ data class AttemptEntity(
 )
 
 /** Separate append-only row so attempts stay immutable (05-engine-flows §5.2). */
+@Serializable
 @Entity(
     tableName = "answer_override",
     foreignKeys = [ForeignKey(AttemptEntity::class, ["id"], ["attemptId"], onDelete = ForeignKey.CASCADE)],
@@ -116,6 +124,7 @@ data class AttemptEntity(
 data class OverrideEntity(@PrimaryKey val attemptId: Long, val at: Long)
 
 /** Immutable XP ledger; UNIQUE sourceKey makes duplicate awards impossible (CH-02). */
+@Serializable
 @Entity(
     tableName = "xp_transaction",
     foreignKeys = [ForeignKey(EnrollmentEntity::class, ["id"], ["enrollmentId"], onDelete = ForeignKey.CASCADE)],
@@ -163,6 +172,38 @@ interface RtrDao {
     suspend fun overrides(e: Long): List<Long>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertXp(x: XpEntity): Long
+
+    // ---- roadmap update ----
+    @Query("UPDATE enrollment SET versionId = :versionId WHERE id = :id") suspend fun setVersion(id: Long, versionId: Long)
+    /** Re-keys progress for a renamed task; routine instances keep their @day suffix. */
+    @Query("UPDATE task_progress SET taskKey = :new, instanceKey = :new || substr(instanceKey, length(:old) + 1) WHERE enrollmentId = :e AND taskKey = :old")
+    suspend fun rekey(e: Long, old: String, new: String)
+
+    // ---- export / restore: whole tables ----
+    @Query("SELECT * FROM roadmap_version") suspend fun allVersions(): List<RoadmapVersionEntity>
+    @Query("SELECT * FROM enrollment") suspend fun allEnrollments(): List<EnrollmentEntity>
+    @Query("SELECT * FROM task_progress") suspend fun allProgress(): List<TaskProgressEntity>
+    @Query("SELECT * FROM task_event") suspend fun allEvents(): List<TaskEventEntity>
+    @Query("SELECT * FROM day_record") suspend fun allDays(): List<DayRecordEntity>
+    @Query("SELECT * FROM answer_attempt") suspend fun allAttempts(): List<AttemptEntity>
+    @Query("SELECT * FROM answer_override") suspend fun allOverrides(): List<OverrideEntity>
+    @Query("SELECT * FROM xp_transaction") suspend fun allXp(): List<XpEntity>
+    @Insert suspend fun putVersions(r: List<RoadmapVersionEntity>)
+    @Insert suspend fun putEnrollments(r: List<EnrollmentEntity>)
+    @Insert suspend fun putProgress(r: List<TaskProgressEntity>)
+    @Insert suspend fun putEvents(r: List<TaskEventEntity>)
+    @Insert suspend fun putDays(r: List<DayRecordEntity>)
+    @Insert suspend fun putAttempts(r: List<AttemptEntity>)
+    @Insert suspend fun putOverrides(r: List<OverrideEntity>)
+    @Insert suspend fun putXp(r: List<XpEntity>)
+    @Query("DELETE FROM xp_transaction") suspend fun wipeXp()
+    @Query("DELETE FROM answer_override") suspend fun wipeOverrides()
+    @Query("DELETE FROM answer_attempt") suspend fun wipeAttempts()
+    @Query("DELETE FROM day_record") suspend fun wipeDays()
+    @Query("DELETE FROM task_event") suspend fun wipeEvents()
+    @Query("DELETE FROM task_progress") suspend fun wipeProgress()
+    @Query("DELETE FROM enrollment") suspend fun wipeEnrollments()
+    @Query("DELETE FROM roadmap_version") suspend fun wipeVersions()
     @Query("SELECT * FROM xp_transaction WHERE sourceKey LIKE :prefix || '%'") suspend fun xpByPrefix(prefix: String): List<XpEntity>
     @Query("SELECT COALESCE(SUM(amount), 0) FROM xp_transaction WHERE logicalDate = :date AND sourceKey LIKE :prefix || '%'")
     suspend fun xpOn(date: String, prefix: String): Int

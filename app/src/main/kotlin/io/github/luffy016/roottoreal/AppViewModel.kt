@@ -7,7 +7,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import io.github.luffy016.roottoreal.data.Active
+import io.github.luffy016.roottoreal.data.Archive
 import io.github.luffy016.roottoreal.data.Card
+import io.github.luffy016.roottoreal.data.UpdatePlan
 import io.github.luffy016.rtr.Grade
 import io.github.luffy016.rtr.Response
 import io.github.luffy016.roottoreal.data.Repo
@@ -34,7 +36,8 @@ sealed interface ImportUi {
     data object Idle : ImportUi
     data object Working : ImportUi
     data class Failed(val findings: List<Finding>) : ImportUi
-    data class Preview(val roadmap: RtrFile, val files: List<SourceFile>, val warnings: List<Finding>) : ImportUi
+    /** update != null: same roadmap id as the active one, so it can be updated in place. */
+    data class Preview(val roadmap: RtrFile, val files: List<SourceFile>, val warnings: List<Finding>, val update: UpdatePlan? = null) : ImportUi
 }
 
 data class Feedback(val correct: Boolean, val canonical: String, val explanation: String?, val attemptId: Long, val overridable: Boolean, val overridden: Boolean = false)
@@ -150,7 +153,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _import.value = files.fold(
             onSuccess = { fs ->
                 when (val r = repo.validate(fs)) {
-                    is LoadResult.Ok -> ImportUi.Preview(r.roadmap, fs, r.findings.filter { it.severity != Severity.ERROR })
+                    is LoadResult.Ok -> {
+                        val active = _today.value?.active
+                        val plan = active?.takeIf { it.roadmap.roadmap!!.id == r.roadmap.roadmap!!.id }?.let { repo.planUpdate(it, r.roadmap) }
+                        ImportUi.Preview(r.roadmap, fs, r.findings.filter { it.severity != Severity.ERROR }, plan)
+                    }
                     is LoadResult.Failed -> ImportUi.Failed(r.findings)
                 }
             },
@@ -159,6 +166,45 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun cancelImport() { _import.value = ImportUi.Idle }
+
+    fun confirmUpdate(p: ImportUi.Preview, reopen: Boolean) = viewModelScope.launch {
+        val a = _today.value?.active ?: return@launch
+        writes.withLock { repo.applyUpdate(a, p.files, p.roadmap, p.update!!, reopen) }
+        _import.value = ImportUi.Idle
+        _message.value = "Updated to v${p.roadmap.roadmap!!.version}. Progress kept."
+        refresh()
+    }
+
+    // ---- export / restore ----
+    private val _message = MutableStateFlow<String?>(null)
+    val message = _message.asStateFlow()
+    fun clearMessage() { _message.value = null }
+    private val _restore = MutableStateFlow<Archive?>(null)
+    val restore = _restore.asStateFlow()
+
+    fun export(uri: Uri) = viewModelScope.launch {
+        _message.value = runCatching {
+            val text = writes.withLock { repo.exportArchive() }
+            withContext(Dispatchers.IO) { getApplication<Application>().contentResolver.openOutputStream(uri)!!.use { it.write(text.encodeToByteArray()) } }
+            "Backup saved."
+        }.getOrElse { "Backup failed: ${it.message}" }
+    }
+
+    fun pickRestore(uri: Uri) = viewModelScope.launch {
+        runCatching {
+            val text = withContext(Dispatchers.IO) { getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.readBytes() }.decodeToString() }
+            repo.readArchive(text)
+        }.onSuccess { _restore.value = it }.onFailure { _message.value = it.message }
+    }
+
+    fun cancelRestore() { _restore.value = null }
+
+    fun confirmRestore() = viewModelScope.launch {
+        val a = _restore.value ?: return@launch
+        _restore.value = null
+        _message.value = runCatching { writes.withLock { repo.restore(a) }; "Backup restored." }.getOrElse { "Restore failed, nothing changed: ${it.message}" }
+        refresh()
+    }
 
     fun confirmImport(p: ImportUi.Preview, startDate: LocalDate, joinDay: Int) = viewModelScope.launch {
         writes.withLock {
