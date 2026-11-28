@@ -22,9 +22,9 @@
     </ViewFlipper>
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal">
         <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2" android:orientation="vertical">
-            <View android:id="@+id/z_head" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="2" android:contentDescription="Pat SWIGO's head" />
-            <View android:id="@+id/z_pendant" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:contentDescription="SWIGO's pendant: your level" />
+            <FrameLayout android:id="@+id/z_head" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="2" android:contentDescription="Pat SWIGO's head" />
+            <FrameLayout android:id="@+id/z_pendant" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:contentDescription="SWIGO's pendant: your level" />
         </LinearLayout>
-        <View android:id="@+id/z_tail" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:contentDescription="SWIGO's tail" />
+        <FrameLayout android:id="@+id/z_tail" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:contentDescription="SWIGO's tail" />
     </LinearLayout>
 </FrameLayout>

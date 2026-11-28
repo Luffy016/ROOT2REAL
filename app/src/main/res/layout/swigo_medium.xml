@@ -15,7 +15,7 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:orientation="horizontal" android:gravity="center_vertical">
             <TextView android:id="@+id/count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/swigo_ink" android:singleLine="true" />
             <TextView android:id="@+id/l_missions" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10.5sp" android:textStyle="bold" android:letterSpacing="0.05" android:textAllCaps="true" android:textColor="@color/swigo_muted" android:singleLine="true" android:text=" missions" />
-            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
             <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
             <TextView android:id="@+id/streak_lit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/swigo_chip"
                 android:drawableStart="@drawable/swigo_star" android:drawablePadding="3dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp"
