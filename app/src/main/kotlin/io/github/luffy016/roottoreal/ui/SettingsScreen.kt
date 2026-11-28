@@ -47,6 +47,7 @@ fun SettingsScreen(vm: AppViewModel, today: TodayUi?, modifier: Modifier, onTour
             io.github.luffy016.roottoreal.Reminders.setFlag(ctx, "streakGuard", it) }
         NotifyToggle("Weekly report", "Sunday evening: your week in numbers.", io.github.luffy016.roottoreal.Reminders.weekly(ctx)) {
             io.github.luffy016.roottoreal.Reminders.setFlag(ctx, "weekly", it) }
+        if (today != null) OutlinedButton(onClick = vm::previewNotifications, Modifier.fillMaxWidth()) { Text("Preview notifications") }
         HorizontalDivider()
         Section("Home-screen widget", "SWIGO keeps you company: today's day, missions, streak and XP. Resize it for the small, medium or large layout. Tap SWIGO for a head pat.")
         OutlinedButton(onClick = { pinWidget(ctx) }, Modifier.fillMaxWidth()) { Text("Add widget to home screen") }

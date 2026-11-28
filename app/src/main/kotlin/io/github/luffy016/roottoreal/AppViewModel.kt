@@ -88,6 +88,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _message.value = runCatching { val j = writes.withLock { repo.exportArchive() }; withContext(Dispatchers.IO) { Reminders.saveBackup(getApplication(), j) }; "Backup saved to Downloads/ROOT2ROUTE." }
             .getOrElse { "Backup failed: ${it.message}" }
     }
+    fun previewNotifications() = viewModelScope.launch(Dispatchers.Default) {
+        if (!Reminders.preview(getApplication())) _message.value = "Turn on notifications for ROOT//TO//REAL first (Android settings), then try again."
+    }
     fun toggleCheck(item: MissionItem, id: String) = act { repo.toggleCheck(it, item, id) }
 
     private fun act(block: suspend (Active) -> Unit) = viewModelScope.launch {

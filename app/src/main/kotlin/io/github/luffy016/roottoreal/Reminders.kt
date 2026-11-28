@@ -13,9 +13,11 @@ import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import io.github.luffy016.roottoreal.data.WeekReport
 import io.github.luffy016.roottoreal.data.streakRecords
 import io.github.luffy016.roottoreal.data.weekReport
 import io.github.luffy016.rtr.DayStatus
+import io.github.luffy016.rtr.MissionItem
 import io.github.luffy016.rtr.Streaks
 import io.github.luffy016.rtr.TaskState
 import kotlinx.coroutines.CoroutineScope
@@ -124,12 +126,48 @@ object Reminders {
         val day = (m.status as? DayStatus.Journey)?.day ?: return
         val open = m.items.filter { !it.done && it.task.priority == "required" && it.state != TaskState.SKIPPED }
         if (open.isEmpty() || !once(ctx, "posted", a.today().toString())) return
-        val total = a.roadmap.roadmap!!.durationDays
-        val boss = m.dayType == "assessment"
+        postMorning(ctx, day, a.roadmap.roadmap!!.durationDays, m.dayType == "assessment", open)
+    }
+
+    private fun postMorning(ctx: Context, day: Int, total: Int, boss: Boolean, open: List<MissionItem>) {
         val title = if (boss) "Boss gate today, Boss! Floor $day" else "Ohayo! Floor $day of $total is open"
         val body = (if (boss) "Ooooh... this one looks serious. Clear these to conquer the gate:\n" else "\"${open.first().task.title}\" is waiting for us.\n") +
             open.joinToString("\n") { "• ${it.task.title}" }
         post(ctx, 1, CHANNEL, if (boss) R.drawable.swigo_shocked else R.drawable.swigo_curious, title, body, open(ctx))
+    }
+
+    private fun postGuard(ctx: Context, streak: Int, quest: String?) =
+        post(ctx, 2, CHANNEL_STREAK, R.drawable.swigo_angry, "BAKA! Your $streak-day streak ends at midnight",
+            "One quest is all it takes to keep it alive. \"${quest ?: "Open your quests"}\" Five minutes, Boss.", open(ctx))
+
+    private fun postReport(ctx: Context, r: WeekReport) {
+        val lines = listOfNotNull(
+            "${r.floorsCleared} of ${r.floorsTotal} floors cleared, +${"%,d".format(r.xp)} XP",
+            r.rightPct?.let { "Training: $it% right over ${r.answers} answers" },
+            "Streak: ${r.streak} days",
+            r.weak.firstOrNull()?.let { "Trickiest: $it" },
+            r.nextGate?.let { "Next boss gate: floor $it, in ${r.nextGateInDays} days" },
+        )
+        post(ctx, 4, CHANNEL_REPORT, if (r.floorsCleared >= 5) R.drawable.swigo_proud else R.drawable.swigo_focused,
+            if (r.floorsCleared >= 5) "Sugoi week, Boss! Here's your report" else "Your week with SWIGO", lines.joinToString("\n"), open(ctx, "report"))
+    }
+
+    /**
+     * Settings "Preview notifications": the morning, streak-guard and weekly notifications with today's real numbers,
+     * ignoring their clock times and once-a-day rules. Returns false when notifications are off or no plan is running.
+     */
+    suspend fun preview(ctx: Context): Boolean {
+        if (!ctx.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) return false
+        val repo = (ctx.applicationContext as RtrApp).repo
+        val a = repo.active() ?: return false
+        val m = repo.mission(a)
+        val day = (m.status as? DayStatus.Journey)?.day ?: return false
+        val required = m.items.filter { it.task.priority == "required" }.ifEmpty { m.items }
+        if (required.isNotEmpty()) postMorning(ctx, day, a.roadmap.roadmap!!.durationDays, m.dayType == "assessment", required)
+        val streak = Streaks.current(a.streakRecords(repo.daysFlow(a.enrollment.id).first(), m.items.any { it.done }), a.settings.streak.freezes)
+        postGuard(ctx, maxOf(streak, 1), m.items.firstOrNull { !it.done }?.task?.title)
+        postReport(ctx, repo.weekReport(a))
+        return true
     }
 
     /** Evening: guard the streak, or warn about tomorrow's boss gate. */
@@ -142,8 +180,7 @@ object Reminders {
         val doneToday = m.items.any { it.done }
         val streak = Streaks.current(a.streakRecords(repo.daysFlow(a.enrollment.id).first(), doneToday), a.settings.streak.freezes)
         if (!doneToday && streak > 0 && once(ctx, "guard", today.toString())) {
-            post(ctx, 2, CHANNEL_STREAK, R.drawable.swigo_angry, "BAKA! Your $streak-day streak ends at midnight",
-                "One quest is all it takes to keep it alive. \"${m.items.firstOrNull { !it.done }?.task?.title ?: "Open your quests"}\" Five minutes, Boss.", open(ctx))
+            postGuard(ctx, streak, m.items.firstOrNull { !it.done }?.task?.title)
             return
         }
         val tomorrow = repo.mission(a, today.plusDays(1))
@@ -161,16 +198,7 @@ object Reminders {
         val week = a.today().toString()
         if (autoBackup(ctx) && once(ctx, "backupWeek", week)) runCatching { saveBackup(ctx, repo.exportArchive()) }
         if (!weekly(ctx) || !once(ctx, "reportWeek", week)) return
-        val r = repo.weekReport(a)
-        val lines = listOfNotNull(
-            "${r.floorsCleared} of ${r.floorsTotal} floors cleared, +${r.xp} XP",
-            r.rightPct?.let { "Training: $it% right over ${r.answers} answers" },
-            "Streak: ${r.streak} days",
-            r.weak.firstOrNull()?.let { "Trickiest: $it" },
-            r.nextGate?.let { "Next boss gate: floor $it, in ${r.nextGateInDays} days" },
-        )
-        post(ctx, 4, CHANNEL_REPORT, if (r.floorsCleared >= 5) R.drawable.swigo_proud else R.drawable.swigo_focused,
-            if (r.floorsCleared >= 5) "Sugoi week, Boss! Here's your report" else "Your week with SWIGO", lines.joinToString("\n"), open(ctx, "report"))
+        postReport(ctx, repo.weekReport(a))
     }
 
     /** Writes the backup to Downloads/ROOT2ROUTE (visible to the user, survives uninstall); keeps the newest four. */
