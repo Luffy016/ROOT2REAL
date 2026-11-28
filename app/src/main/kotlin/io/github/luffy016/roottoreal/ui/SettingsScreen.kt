@@ -25,7 +25,7 @@ import io.github.luffy016.roottoreal.TodayUi
 
 /** Everything that isn't daily use lives here, so the main tabs stay simple. */
 @Composable
-fun SettingsScreen(vm: AppViewModel, today: TodayUi?, modifier: Modifier, onClose: () -> Unit) {
+fun SettingsScreen(vm: AppViewModel, today: TodayUi?, modifier: Modifier, onTour: () -> Unit = {}, onClose: () -> Unit) {
     val files = rememberFileActions(vm)
     val ctx = LocalContext.current
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -37,10 +37,8 @@ fun SettingsScreen(vm: AppViewModel, today: TodayUi?, modifier: Modifier, onClos
         ReminderRow()
         HorizontalDivider()
         Section("Home-screen widget", "SWIGO keeps you company: today's day, missions, streak and XP. Resize it for the small, medium or large layout. Tap SWIGO for a head pat.")
-        OutlinedButton(onClick = {
-            val mgr = ctx.getSystemService(android.appwidget.AppWidgetManager::class.java)
-            if (mgr.isRequestPinAppWidgetSupported) mgr.requestPinAppWidget(android.content.ComponentName(ctx, io.github.luffy016.roottoreal.TodayWidget::class.java), null, null)
-        }, Modifier.fillMaxWidth()) { Text("Add widget to home screen") }
+        OutlinedButton(onClick = { pinWidget(ctx) }, Modifier.fillMaxWidth()) { Text("Add widget to home screen") }
+        if (today != null) OutlinedButton(onClick = onTour, Modifier.fillMaxWidth()) { Text("Replay SWIGO's tour") }
         SwigoSettings()
         HorizontalDivider()
         Section("Your data", "Everything stays on this phone. Save a backup file now and then, especially before changing phones.")

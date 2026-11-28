@@ -27,8 +27,10 @@ class ReactionTest {
         assertEquals("sleepy", r(mood = "sleepy", combo = 5))
     }
 
-    @Test fun everyClipHasEightFrames() {
-        listOf("happy", "angry", "frustrated", "sleepy", "focused", "proud", "celebrating", "comeback", "curious", "idle").forEach { Clips.mood(it) }
-        listOf("pat", "love", "dizzy", "tail", "nope", "pendant", "undo", "sleepy", "curious", "celebrate").forEach { Clips.reaction(it) }
+    @Test fun restingSwigoIsStillAndReactionsMove() {
+        listOf("happy", "angry", "frustrated", "sleepy", "focused", "proud", "celebrating", "comeback", "curious", "idle")
+            .forEach { assertEquals(Speed.STILL, Clips.mood(it).speed) }       // no constant animation at rest
+        listOf("pat", "love", "dizzy", "tail", "nope", "pendant", "undo", "sleepy", "curious", "celebrate")
+            .forEach { assertEquals(Clip.SLOTS, Clips.reaction(it).frames.size) }
     }
 }

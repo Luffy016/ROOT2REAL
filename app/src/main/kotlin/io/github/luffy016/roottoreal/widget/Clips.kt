@@ -11,14 +11,14 @@ import kotlin.math.roundToInt
 /** One frame: a pose drawable nudged by (dx, dy) dp, which is how SWIGO bobs and trembles without extra images. */
 data class Frame(val pose: Int, val dx: Int = 0, val dy: Int = 0)
 
-/** Frame interval is fixed per layout (ViewFlipper's interval can't be changed safely from RemoteViews). */
+/** Frame interval is fixed per layout (ViewFlipper's interval can't be changed safely from RemoteViews). STILL = one image, no animation. */
 enum class Speed(val layout: Int) {
-    FAST(R.layout.swigo_char_fast), MID(R.layout.swigo_char_mid), SLOW(R.layout.swigo_char_slow), SLEEPY(R.layout.swigo_char_sleepy)
+    STILL(R.layout.swigo_char_still), FAST(R.layout.swigo_char_fast), MID(R.layout.swigo_char_mid), SLOW(R.layout.swigo_char_slow)
 }
 
-/** A 16-frame loop the launcher plays on its own (ViewFlipper autoStart), so SWIGO moves without the app running. */
+/** A still pose, or a 16-frame loop the launcher plays on its own (ViewFlipper autoStart) while SWIGO reacts. */
 data class Clip(val frames: List<Frame>, val speed: Speed) {
-    init { require(frames.size == SLOTS) { "a clip has exactly $SLOTS frames" } }
+    init { require(if (speed == Speed.STILL) frames.size == 1 else frames.size == SLOTS) { "a clip is 1 still frame or $SLOTS moving frames" } }
 
     companion object { const val SLOTS = 16 }
 }
@@ -49,19 +49,21 @@ object Clips {
         Clip(s.map { t -> Frame(tilt.getValue(t), 0, -(8 - 4 * abs(t))) }, Speed.MID)
     }
 
-    /** Idle loop for each mood. */
-    fun mood(key: String): Clip = when (key) {
-        "happy" -> bob(R.drawable.swigo_happy, null)                                  // sunglasses: no blink
-        "angry" -> tremble(R.drawable.swigo_angry, R.drawable.swigo_angry_b, Speed.MID, 2)
-        "frustrated" -> tremble(R.drawable.swigo_frustrated, R.drawable.swigo_frustrated_b)
-        "sleepy" -> bob(R.drawable.swigo_sleepy, null, Speed.SLEEPY, 5)
-        "focused" -> bob(R.drawable.swigo_focused, R.drawable.swigo_focused_b, Speed.SLOW, 4)
-        "proud" -> bob(R.drawable.swigo_proud, R.drawable.swigo_proud_b)
-        "celebrating" -> sway
-        "comeback" -> bob(R.drawable.swigo_comeback, R.drawable.swigo_comeback_b, Speed.MID, 9)
-        "curious" -> bob(R.drawable.swigo_curious, R.drawable.swigo_curious_b)
-        else -> bob(R.drawable.swigo_idle, R.drawable.swigo_idle_b)
-    }
+    private fun still(pose: Int) = Clip(listOf(Frame(pose)), Speed.STILL)
+
+    /** At rest SWIGO holds her mood's pose: no animation, so the home screen stays smooth. She moves when she reacts. */
+    fun mood(key: String): Clip = still(when (key) {
+        "happy" -> R.drawable.swigo_happy
+        "angry" -> R.drawable.swigo_angry
+        "frustrated" -> R.drawable.swigo_frustrated
+        "sleepy" -> R.drawable.swigo_sleepy
+        "focused" -> R.drawable.swigo_focused
+        "proud" -> R.drawable.swigo_proud
+        "celebrating" -> R.drawable.swigo_celebrating
+        "comeback" -> R.drawable.swigo_comeback
+        "curious" -> R.drawable.swigo_curious
+        else -> R.drawable.swigo_idle
+    })
 
     /** Short reaction loops, shown for a few seconds after a tap. */
     fun reaction(key: String): Clip = when (key) {
@@ -70,9 +72,9 @@ object Clips {
         "dizzy" -> tremble(R.drawable.swigo_shocked, R.drawable.swigo_shocked_b, Speed.FAST, 4)
         "tail" -> tremble(R.drawable.swigo_shocked, null, Speed.FAST, 4)
         "nope" -> tremble(R.drawable.swigo_angry, R.drawable.swigo_angry_b, Speed.FAST)
-        "pendant" -> bob(R.drawable.swigo_proud, R.drawable.swigo_proud_b, Speed.MID, 5)
+        "pendant" -> bob(R.drawable.swigo_proud, null, Speed.MID, 5)
         "undo" -> bob(R.drawable.swigo_disappointed, R.drawable.swigo_disappointed_b, Speed.SLOW, 3)
-        "sleepy" -> bob(R.drawable.swigo_sleepy, null, Speed.SLEEPY, 3)
+        "sleepy" -> bob(R.drawable.swigo_sleepy, null, Speed.SLOW, 3)
         "curious" -> bob(R.drawable.swigo_curious, R.drawable.swigo_curious_b, Speed.MID)
         else -> sway                                                                     // celebrate, alldone, streak
     }
@@ -89,7 +91,7 @@ object Clips {
             rv.setImageViewResource(FRAME_IDS[i], f.pose)
             rv.setViewPadding(FRAME_IDS[i], dp(MARGIN + f.dx), dp(MARGIN + f.dy), dp(MARGIN - f.dx), dp(MARGIN - f.dy))
         }
-        rv.setContentDescription(R.id.swigo_flip, description)
+        rv.setContentDescription(if (clip.speed == Speed.STILL) R.id.f0 else R.id.swigo_flip, description)
         return rv
     }
 }

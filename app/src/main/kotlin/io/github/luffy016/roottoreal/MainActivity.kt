@@ -93,6 +93,10 @@ class MainActivity : ComponentActivity() {
                 var tab by rememberSaveable { mutableStateOf(Tab.Today) }
                 var focus by rememberSaveable { mutableStateOf(false) }
                 var settings by rememberSaveable { mutableStateOf(false) }
+                // SWIGO's tour: -1 = not showing; runs once after the first roadmap, replayable from Settings.
+                val uiPrefs = remember { getSharedPreferences("ui", MODE_PRIVATE) }
+                var tour by rememberSaveable { mutableStateOf(-1) }
+                fun endTour() { tour = -1; uiPrefs.edit().putBoolean("tourDone", true).apply() }
                 LaunchedEffect(openFocus.value) { if (openFocus.value) { focus = true; settings = false; openFocus.value = false } }
                 LaunchedEffect(openQuest.value) { if (openQuest.value != null) { tab = Tab.Today; focus = false; settings = false } }
                 val importState by vm.import.collectAsState()
@@ -149,7 +153,9 @@ class MainActivity : ComponentActivity() {
                     if (focus) return@Scaffold FocusScreen(m) { focus = false; vm.refresh() }
                     // An import started from Settings shows its check and preview on top of everything.
                     if (importUi != ImportUi.Idle) return@Scaffold RoadmapScreen(vm, importUi, today, m)
-                    if (settings) return@Scaffold SettingsScreen(vm, today, m) { settings = false }
+                    LaunchedEffect(today != null) { if (today != null && tour < 0 && !uiPrefs.getBoolean("tourDone", false)) tour = 0 }
+                    LaunchedEffect(tour >= 0) { if (tour >= 0) { focus = false; settings = false } }
+                    if (settings) return@Scaffold SettingsScreen(vm, today, m, onTour = { settings = false; tour = 0 }) { settings = false }
                     when (tab) {
                         Tab.Today -> today?.let { TodayScreen(it, vm.repo, m, vm::setState, vm::toggleCheck, onFocus = { focus = true },
                             openQuest = openQuest.value, onQuestOpened = { openQuest.value = null }) }
@@ -160,6 +166,7 @@ class MainActivity : ComponentActivity() {
                         Tab.Progress -> ProgressScreen(vm.repo, today, m)
                     }
                     today?.let { io.github.luffy016.roottoreal.ui.GameOverlays(vm.repo, it) }
+                    if (tour >= 0) io.github.luffy016.roottoreal.ui.SwigoTour(tour, m, onTab = { tab = it }, onStep = { tour = it }, onDone = ::endTour)
                 }
             }
         }

@@ -14,19 +14,20 @@ const PARTS = star(22, 150, 1) + star(40, 40, .8) + star(170, 130, 1.1) + star(1
 // mood: [expression, accent, extras]. extras: shades, parts, po (pendant glow), blink (eyes shut), rot (degrees), squish.
 const BASE = {
   happy: ["happy", "#F4B85B", { shades: 1 }], angry: ["angry", "#ff8a5b", {}], frustrated: ["furious", "#ff4455", {}],
-  sleepy: ["sleepy", "#6376C9", { po: .15 }], focused: ["focused", "#73D9DC", {}], proud: ["proud", "#F4B85B", { parts: 1 }],
-  celebrating: ["celebrate", "#F4B85B", { parts: 1, po: .55 }], comeback: ["happy", "#73D9DC", { parts: 1 }],
+  sleepy: ["sleepy", "#6376C9", { po: .15 }], focused: ["focused", "#73D9DC", {}], proud: ["proud", "#F4B85B", { parts: 1, shades: 1 }],
+  celebrating: ["celebrate", "#F4B85B", { parts: 1, po: .55, shades: 1 }], comeback: ["happy", "#73D9DC", { parts: 1, shades: 1 }],
   curious: ["curious", "#6376C9", {}], pat: ["pat", "#8ff0e4", { po: .55 }],
   // reaction-only poses
   shocked: ["shocked", "#73D9DC", {}], disappointed: ["disappointed", "#6376C9", {}], idle: ["idle", "#73D9DC", {}],
 };
 const POSES = { ...BASE };
 // Blink frames (eyes shut) for every pose whose eyes are visible and open.
-for (const k of ["angry", "frustrated", "focused", "proud", "comeback", "curious", "pat", "shocked", "disappointed", "idle"])
+// (Poses in sunglasses have no blink: the eyes are hidden.)
+for (const k of ["angry", "curious", "pat", "shocked", "disappointed"])
   POSES[k + "_b"] = [BASE[k][0], BASE[k][1], { ...BASE[k][2], blink: 1 }];
 POSES.pat_squish = ["pat", "#8ff0e4", { po: .55, squish: 1 }];
 // Celebration sway (a full spin would clip the tail at the frame edge).
-[-16, -8, 8, 16].forEach((r, i) => { POSES["celebrating_r" + (i + 1)] = ["celebrate", "#F4B85B", { parts: 1, po: .55, rot: r }]; });
+[-16, -8, 8, 16].forEach((r, i) => { POSES["celebrating_r" + (i + 1)] = ["celebrate", "#F4B85B", { parts: 1, po: .55, rot: r, shades: 1 }]; });
 
 const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 for (const [name, [expr0, accent, x]] of Object.entries(POSES)) {
