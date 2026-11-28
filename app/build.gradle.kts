@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -15,9 +17,19 @@ android {
         applicationId = "io.github.luffy016.roottoreal"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 6
+        versionName = "0.6.0"
         buildConfigField("int", "PREVIEW_DAYS", "0")
+    }
+    // Release key lives outside the repo; its path and passwords come from local.properties (git-ignored).
+    val local = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+    signingConfigs {
+        local.getProperty("rtr.keystore")?.let { path ->
+            create("release") {
+                storeFile = file(path); storePassword = local.getProperty("rtr.storePassword")
+                keyAlias = local.getProperty("rtr.keyAlias"); keyPassword = local.getProperty("rtr.keyPassword")
+            }
+        }
     }
     buildTypes {
         // Side-by-side install whose clock runs ahead and auto-plays the past days: shows the app after weeks of use.
@@ -28,7 +40,9 @@ android {
             buildConfigField("int", "PREVIEW_DAYS", "61")
         }
         release {
-            isMinifyEnabled = true
+            signingConfig = signingConfigs.findByName("release")
+            // No R8: reflection-based serialization would only fail at import time on device; size is not a concern for a sideloaded app.
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

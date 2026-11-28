@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="launcher_background">#10141D</color>
     <color name="swigo_ink">#171B32</color>
     <color name="swigo_muted">#5A6190</color>
     <color name="swigo_bubble_text">#F4F0E6</color>
