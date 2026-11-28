@@ -35,6 +35,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -85,9 +86,6 @@ private fun StatTile(label: String, value: String, note: String, modifier: Modif
     }
 }
 
-private fun records(rows: List<io.github.luffy016.roottoreal.data.DayRecordEntity>) =
-    rows.map { DayRecord(LocalDate.parse(it.logicalDate), it.day, DayResult.valueOf(it.result), it.requiredDone, it.requiredTotal) }
-
 /** XP grouped by day, newest first (last 60 days). */
 internal fun chronicle(xp: List<io.github.luffy016.roottoreal.data.XpEntity>): List<Triple<String, String, Int>> =
     xp.groupBy { it.logicalDate }.entries.sortedByDescending { it.key }.take(60).map { (date, rows) ->
@@ -107,8 +105,10 @@ internal fun chronicle(xp: List<io.github.luffy016.roottoreal.data.XpEntity>): L
 @Composable
 fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
     if (ui == null) return EmptyState(modifier, "No hero yet", "Your level and rank start when you add a roadmap.")
-    val xp by repo.xpFlow().collectAsState(emptyList())
-    val days by repo.daysFlow(ui.active.enrollment.id).collectAsState(emptyList())
+    val xpRows by repo.xpFlow().collectAsState(null)
+    val dayRows by repo.daysFlow(ui.active.enrollment.id).collectAsState(null)
+    val xp = xpRows ?: return Box(modifier.fillMaxSize())
+    val days = dayRows ?: return Box(modifier.fillMaxSize())
     val total = xp.sumOf { it.amount }
     val level = Xp.level(total)
     val titles = ui.active.settings.scoring.levelTitles
@@ -211,7 +211,7 @@ fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier, onReport: () ->
         }.groupingBy { it }.eachCount()
     }
     val totalCards = r.questions.sumOf { if (it.reverse != null) 2L else 1L }
-    val recs = records(days)
+    val recs = days.map { DayRecord(LocalDate.parse(it.logicalDate), it.day, DayResult.valueOf(it.result), it.requiredDone, it.requiredTotal) }
     var details by remember { mutableStateOf(false) }
     val mastered = (mastery[Mastery.MASTERED] ?: 0) + (mastery[Mastery.PROFICIENT] ?: 0)
     LazyColumn(modifier.padding(horizontal = 16.dp)) {
@@ -252,7 +252,8 @@ fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier, onReport: () ->
                     }
                 }
             }
-            ExpeditionChronicle(ui, days, attempts, recs)
+            // Streak records as on Hero: today counts once a quest is done, so "longest" never trails the live streak.
+            ExpeditionChronicle(ui, days, attempts, ui.active.streakRecords(days, ui.mission.items.any { it.done }))
             TextButton(onClick = { details = !details }) { Text(if (details) "Hide details" else "More details") }
             AnimatedVisibility(
                 visible = details,
@@ -285,10 +286,12 @@ private fun ExpeditionChronicle(ui: TodayUi, days: List<io.github.luffy016.roott
     val xp by repo.xpFlow().collectAsState(emptyList())
     val today = ui.active.today()
     fun within(d: String, from: LocalDate, to: LocalDate) = LocalDate.parse(d).let { it >= from && it < to }
-    val w0 = today.minusDays(7); val w1 = today.minusDays(14)
+    val w0 = today.minusDays(6); val w1 = today.minusDays(13) // this week = today and the 6 days before it
     fun acc(from: LocalDate, to: LocalDate) = attempts.filter { it.scheduling && within(it.logicalDate, from, to) }.takeIf { it.size >= 5 }?.let { a -> a.count { it.correct } * 100 / a.size }
     val story = weeklyStory(
-        floors = days.count { it.result == "COMPLETE" && within(it.logicalDate, w0, today) },
+        // Closed days, plus today once every required quest is done (its record is only written when the day closes).
+        floors = days.count { it.result == "COMPLETE" && within(it.logicalDate, w0, today) } +
+            (if (ui.mission.items.filter { it.task.priority == "required" }.let { r -> r.isNotEmpty() && r.all { it.done } }) 1 else 0),
         quests = xp.count { it.sourceKey.startsWith("task:") && it.amount > 0 && within(it.logicalDate, w0, today.plusDays(1)) } -
             xp.count { it.sourceKey.startsWith("rev:") && within(it.logicalDate, w0, today.plusDays(1)) },
         sessions = attempts.filter { it.scheduling && within(it.logicalDate, w0, today.plusDays(1)) }.map { it.logicalDate }.distinct().size,

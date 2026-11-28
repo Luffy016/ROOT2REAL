@@ -142,7 +142,9 @@ private const val TOP = 70f    // dp above the first castle
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorldMap(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
-    val records by vm.repo.daysFlow(ui.active.enrollment.id).collectAsState(emptyList())
+    // Wait for the real records: deriving castles from a half-loaded list would make the world "remember" a false state.
+    val loaded by vm.repo.daysFlow(ui.active.enrollment.id).collectAsState(null)
+    val records = loaded ?: return Box(modifier.fillMaxSize())
     val current = currentDay(ui)
     val list = castles(ui.active, current, records)
     val here = list.indexOfFirst { it.state == CastleState.CURRENT }.takeIf { it >= 0 }

@@ -54,6 +54,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -96,8 +97,11 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
     onJournal: (String, Int) -> Unit = { _, _ -> }, onCamp: (Boolean, Int) -> Unit = { _, _ -> }, onBreakCamp: () -> Unit = {}) {
     val m = ui.mission
     val total = ui.active.roadmap.roadmap!!.durationDays
-    val xp by repo.xpFlow().collectAsState(emptyList())
-    val days by repo.daysFlow(ui.active.enrollment.id).collectAsState(emptyList())
+    // null until loaded: no "LV 1, 0 XP" flash while the records arrive.
+    val xpRows by repo.xpFlow().collectAsState(null)
+    val dayRows by repo.daysFlow(ui.active.enrollment.id).collectAsState(null)
+    val xp = xpRows ?: return Box(modifier.fillMaxSize())
+    val days = dayRows ?: return Box(modifier.fillMaxSize())
     val xpTotal = xp.sumOf { it.amount }
     val doneToday = m.items.any { it.done }
     val streak = Streaks.current(ui.active.streakRecords(days, doneToday), ui.active.settings.streak.freezes)

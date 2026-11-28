@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -36,9 +35,11 @@ import kotlinx.coroutines.delay
 /** A number that counts up (or down) to its new value, so gains are felt, not just shown. */
 @Composable
 fun CountingText(value: Int, style: TextStyle, color: Color, modifier: Modifier = Modifier, format: (Int) -> String = { grouped(it) }) {
+    // Starts at the real value (no count-up on every open); counts only when the value changes while on screen.
     val still = rememberReducedMotion()
-    val shown by animateIntAsState(value, if (still) tween(0) else tween(900, easing = FastOutSlowInEasing), label = "count")
-    Text(format(shown), style = style, color = color, modifier = modifier)
+    val anim = remember { Animatable(value.toFloat()) }
+    LaunchedEffect(value) { if (still) anim.snapTo(value.toFloat()) else anim.animateTo(value.toFloat(), tween(900, easing = FastOutSlowInEasing)) }
+    Text(format(anim.value.toInt()), style = style, color = color, modifier = modifier)
 }
 
 /**
