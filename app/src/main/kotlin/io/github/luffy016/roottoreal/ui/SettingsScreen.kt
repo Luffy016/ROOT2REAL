@@ -1,6 +1,11 @@
 package io.github.luffy016.roottoreal.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +38,8 @@ fun SettingsScreen(vm: AppViewModel, today: TodayUi?, modifier: Modifier, onTour
             Text("Settings", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             TextButton(onClick = onClose) { Text("Done") }
         }
+        LookPicker()
+        HorizontalDivider()
         Section("Reminders", "A daily notification telling you today's tasks are ready.")
         ReminderRow()
         HorizontalDivider()
@@ -97,4 +104,36 @@ private fun Choices(options: List<Pair<String, String>>, selected: String, onPic
             androidx.compose.material3.FilterChip(selected = k == selected, onClick = { onPick(k) }, label = { Text(label) })
         }
     }
+}
+
+/** Three looks with a live preview each, plus text size. Tapping applies at once, so you can compare on real screens. */
+@Composable
+private fun LookPicker() {
+    val ctx = LocalContext.current
+    val current = Looks.look
+    Section("Look", "Pick the one that feels calm to you. You can switch any time.")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Looks.all.forEach { l ->
+            val selected = l == current
+            Column(Modifier.weight(1f)
+                .border(if (selected) 2.dp else 1.dp, if (selected) l.highlight else Border, androidx.compose.foundation.shape.RoundedCornerShape(Radius.Medium))
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.Medium))
+                .selectable(selected, role = androidx.compose.ui.semantics.Role.RadioButton) { Looks.choose(ctx, l = l) }
+                .background(l.bg).padding(10.dp)) {
+                // Mini screen: a panel, a highlight bar and a line of text in the look's own colours.
+                Column(Modifier.fillMaxWidth().background(l.card, androidx.compose.foundation.shape.RoundedCornerShape(Radius.Small)).padding(8.dp)) {
+                    Text("Floor 63", color = l.ink, style = MaterialTheme.typography.labelLarge)
+                    androidx.compose.foundation.layout.Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).background(l.border, androidx.compose.foundation.shape.RoundedCornerShape(2.dp))) {
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.6f).height(4.dp).background(l.highlight, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
+                    }
+                    Text("+120 XP", color = l.highlight, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+                }
+                Text(l.name, color = l.ink, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                Text(if (selected) "In use" else "Tap to try", color = l.muted, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+    Text(current.blurb, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+    Text("Text size", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
+    Choices(Looks.textScales.map { (scale, label) -> scale.toString() to label }, Looks.textScale.toString()) { Looks.choose(ctx, scale = it.toFloat()) }
 }

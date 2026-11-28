@@ -145,7 +145,7 @@ fun MomentScreen(title: String, pose: Int, onDone: () -> Unit, accent: Color = G
     }
     val sparks = remember { List(48) { Spark(Random.nextFloat(), Random.nextFloat() * 0.5f, 0.6f + Random.nextFloat() * 0.6f, 2f + Random.nextFloat() * 3.5f, listOf(Gold, Ember, Amber, Emerald)[it % 4]) } }
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF2A2036), Background))), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Glow, Background))), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val t = burst.value // read in draw only
                 rotate(t * 30f, center) {

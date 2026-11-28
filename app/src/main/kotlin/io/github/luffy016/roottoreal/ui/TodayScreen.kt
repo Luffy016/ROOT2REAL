@@ -166,7 +166,7 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
             // Day cleared: the middle level of feedback (quest = float, day = this banner, gate = full-screen moment).
             AnimatedVisibility(cleared, enter = fadeIn() + slideInVertically { -it / 2 }, exit = fadeOut() + slideOutVertically()) {
                 Card(shape = RoundedCornerShape(Radius.Medium), border = BorderStroke(1.dp, Emerald),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F2A21))) {
+                    colors = CardDefaults.cardColors(containerColor = DoneSurface)) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         SwigoPortrait(R.drawable.swigo_proud, 64.dp, float = false)
                         Column(Modifier.padding(start = 8.dp)) {

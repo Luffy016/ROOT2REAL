@@ -86,9 +86,14 @@ class MainActivity : ComponentActivity() {
             openFocus.value = intent.getBooleanExtra("focus", false)
             openQuest.value = intent.getStringExtra("quest")
         }
-        // Dark-first: light system-bar icons on our dark background.
-        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        io.github.luffy016.roottoreal.ui.Looks.load(this)
         setContent {
+            // System-bar icons follow the look: light icons on dark looks, dark icons on Daylight.
+            val dark = io.github.luffy016.roottoreal.ui.Looks.look.dark
+            LaunchedEffect(dark) {
+                val t = android.graphics.Color.TRANSPARENT
+                if (dark) enableEdgeToEdge(SystemBarStyle.dark(t), SystemBarStyle.dark(t)) else enableEdgeToEdge(SystemBarStyle.light(t, t), SystemBarStyle.light(t, t))
+            }
             RtrTheme {
                 var tab by rememberSaveable { mutableStateOf(Tab.Today) }
                 var focus by rememberSaveable { mutableStateOf(false) }
