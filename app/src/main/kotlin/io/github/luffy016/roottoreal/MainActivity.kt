@@ -27,6 +27,17 @@ import io.github.luffy016.roottoreal.ui.RtrTheme
 import io.github.luffy016.roottoreal.ui.ChampionshipScreen
 import io.github.luffy016.roottoreal.ui.EmptyState
 import io.github.luffy016.roottoreal.ui.FocusScreen
+import io.github.luffy016.roottoreal.ui.SettingsScreen
+import io.github.luffy016.roottoreal.ui.Welcome
+import io.github.luffy016.roottoreal.ui.rememberFileActions
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import io.github.luffy016.roottoreal.ui.ProgressScreen
 import io.github.luffy016.roottoreal.ui.ReciteScreen
 import io.github.luffy016.roottoreal.ui.RoadmapScreen
@@ -43,10 +54,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 
 enum class Tab(val label: String, val icon: ImageVector) {
     Today("Today", Icons.Filled.Home),
-    Recite("Recite", Icons.Filled.Refresh),
-    Championship("Champ", Icons.Filled.Star),
-    Roadmap("Roadmap", Icons.Filled.DateRange),
-    Progress("Progress", Icons.Filled.List),
+    Recite("Practice", Icons.Filled.Refresh),
+    Championship("Rewards", Icons.Filled.Star),
+    Roadmap("Plan", Icons.Filled.DateRange),
+    Progress("Stats", Icons.Filled.List),
 }
 
 class MainActivity : ComponentActivity() {
@@ -60,6 +71,7 @@ class MainActivity : ComponentActivity() {
             RtrTheme {
                 var tab by rememberSaveable { mutableStateOf(Tab.Today) }
                 var focus by rememberSaveable { mutableStateOf(false) }
+                var settings by rememberSaveable { mutableStateOf(false) }
                 val snack = remember { SnackbarHostState() }
                 val message by vm.message.collectAsState()
                 LaunchedEffect(message) { message?.let { snack.showSnackbar(it); vm.clearMessage() } }
@@ -74,7 +86,12 @@ class MainActivity : ComponentActivity() {
                         dismissButton = { TextButton(onClick = vm::cancelRestore) { Text("Cancel") } },
                     )
                 }
-                Scaffold(snackbarHost = { SnackbarHost(snack) }, bottomBar = {
+                Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = {
+                    if (!focus && !settings) Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("ROOT//TO//REAL", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { settings = true }) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
+                    }
+                }, bottomBar = {
                     NavigationBar {
                         Tab.entries.forEach {
                             NavigationBarItem(
@@ -89,15 +106,19 @@ class MainActivity : ComponentActivity() {
                     val loaded by vm.loaded.collectAsState()
                     val importUi by vm.import.collectAsState()
                     val recite by vm.recite.collectAsState()
+                    val ready by vm.ready.collectAsState()
                     // Day closing catches up whenever the app comes back (RTR §16.5); no background job needed.
                     LifecycleResumeEffect(Unit) { vm.refresh(); onPauseOrDispose { } }
                     val m = Modifier.padding(pad)
                     if (!loaded) return@Scaffold
                     if (focus) return@Scaffold FocusScreen(m) { focus = false; vm.refresh() }
+                    // An import started from Settings shows its check and preview on top of everything.
+                    if (importUi != ImportUi.Idle) return@Scaffold RoadmapScreen(vm, importUi, today, m)
+                    if (settings) return@Scaffold SettingsScreen(vm, today, m) { settings = false }
                     when (tab) {
                         Tab.Today -> today?.let { TodayScreen(it, m, vm::setState, vm::toggleCheck, onFocus = { focus = true }) }
-                            ?: EmptyState(m, "No roadmap active", "Import one from the Roadmap tab.")
-                        Tab.Recite -> ReciteScreen(vm, recite, today != null, m)
+                            ?: Welcome(m, rememberFileActions(vm))
+                        Tab.Recite -> ReciteScreen(vm, recite, today != null, ready, m)
                         Tab.Championship -> ChampionshipScreen(vm.repo, today, m)
                         Tab.Roadmap -> RoadmapScreen(vm, importUi, today, m)
                         Tab.Progress -> ProgressScreen(vm.repo, today, m)

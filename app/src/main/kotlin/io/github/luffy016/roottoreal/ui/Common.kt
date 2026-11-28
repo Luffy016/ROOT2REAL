@@ -23,3 +23,13 @@ fun EmptyState(modifier: Modifier = Modifier, title: String, body: String, actio
         action?.invoke()
     }
 }
+
+/** "2 h", "1 h 30 min", "30 min": no "120m" for people to decode. */
+fun duration(minutes: Int): String = when {
+    minutes < 60 -> "$minutes min"
+    minutes % 60 == 0 -> "${minutes / 60} h"
+    else -> "${minutes / 60} h ${minutes % 60} min"
+}
+
+/** "Sat, Nov 28" */
+fun friendlyDate(d: java.time.LocalDate): String = d.format(java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d", java.util.Locale.getDefault()))

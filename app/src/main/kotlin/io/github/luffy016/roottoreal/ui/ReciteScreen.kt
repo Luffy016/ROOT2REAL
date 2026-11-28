@@ -41,29 +41,31 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 @Composable
-fun ReciteScreen(vm: AppViewModel, ui: ReciteUi?, hasRoadmap: Boolean, modifier: Modifier) {
-    if (!hasRoadmap) return EmptyState(modifier, "No roadmap active", "Recall cards come from your roadmap's questions.")
-    if (ui == null) return EmptyState(modifier, "Daily Recite", "Answer today's due and new cards.") {
-        Button(onClick = vm::startRecite, Modifier.padding(top = 16.dp)) { Text("Start") }
+fun ReciteScreen(vm: AppViewModel, ui: ReciteUi?, hasRoadmap: Boolean, ready: Int, modifier: Modifier) {
+    if (!hasRoadmap) return EmptyState(modifier, "Nothing to practise yet", "Practice questions come with your roadmap.")
+    if (ui == null) return EmptyState(modifier, if (ready == 0) "All caught up" else "$ready questions ready",
+        "Quick questions about what you've studied. Ones you miss come back sooner; ones you know well come back less often, so a few minutes a day is enough.") {
+        if (ready > 0) Button(onClick = vm::startRecite, Modifier.padding(top = 16.dp)) { Text("Start practice") }
+        else Text("New questions unlock as you reach the days that teach them.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp))
     }
     val card = ui.card
-    if (card == null) return EmptyState(modifier, if (ui.answered == 0) "Nothing due" else "Session done",
-        if (ui.answered == 0) "No cards are due or unlocked right now." else "${ui.correct} / ${ui.answered} correct on first answer.") {
+    if (card == null) return EmptyState(modifier, if (ui.answered == 0) "All caught up" else "Done for now",
+        if (ui.answered == 0) "No questions are due right now." else "You got ${ui.correct} of ${ui.answered} right. See you tomorrow.") {
         OutlinedButton(onClick = vm::endRecite, Modifier.padding(top = 16.dp)) { Text("Close") }
     }
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LinearProgressIndicator(progress = { ui.index.toFloat() / ui.queue.size }, modifier = Modifier.fillMaxWidth())
-        Text("${ui.index + 1} / ${ui.queue.size}", style = DataStyle)
+        Text("Question ${ui.index + 1} of ${ui.queue.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(card.prompt.replace(Regex("""\{\{([a-z0-9._-]+)\}\}"""), "[ $1 ]"), style = MaterialTheme.typography.headlineSmall)
         val fb = ui.feedback
         if (fb == null) key(ui.index) { Input(vm, card) } else {
-            Text(if (fb.correct) "Correct" else if (fb.overridden) "Counted as correct" else "Not quite",
+            Text(if (fb.correct) "Correct!" else if (fb.overridden) "OK, counted as correct" else "Not quite. It will come back soon.",
                 color = if (fb.correct || fb.overridden) Signal else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
             if (!fb.correct) Text("Answer: ${fb.canonical}")
             fb.explanation?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = vm::next) { Text("Next") }
-                if (fb.overridable) TextButton(onClick = vm::overrideLast) { Text("I was right") }
+                if (fb.overridable) TextButton(onClick = vm::overrideLast) { Text("My answer was right") }
             }
         }
         TextButton(onClick = vm::endRecite) { Text("End session") }
@@ -130,9 +132,9 @@ private fun Input(vm: AppViewModel, card: Card) {
             var shown by remember { mutableStateOf(false) }
             if (!shown) Button(onClick = { shown = true }) { Text("Show answer") } else {
                 Text(a["text"]!!.jsonPrimitive.content, style = MaterialTheme.typography.titleMedium)
-                Text("How well did you recall it?", style = MaterialTheme.typography.labelMedium)
+                Text("How well did you remember it?", style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(Grade.AGAIN to "Again", Grade.HARD to "Hard", Grade.GOOD to "Good", Grade.EASY to "Easy").forEach { (g, l) ->
+                    listOf(Grade.AGAIN to "Forgot", Grade.HARD to "Hard", Grade.GOOD to "Got it", Grade.EASY to "Easy").forEach { (g, l) ->
                         OutlinedButton(onClick = { vm.grade(g) }) { Text(l) }
                     }
                 }

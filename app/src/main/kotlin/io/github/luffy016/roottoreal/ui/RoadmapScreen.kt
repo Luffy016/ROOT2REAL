@@ -41,6 +41,8 @@ import io.github.luffy016.roottoreal.ImportUi
 import io.github.luffy016.roottoreal.TodayUi
 import io.github.luffy016.rtr.Finding
 import io.github.luffy016.rtr.Occurrences
+import io.github.luffy016.rtr.DayStatus
+import androidx.compose.runtime.collectAsState
 import io.github.luffy016.rtr.Severity
 import io.github.luffy016.rtr.Schedule
 import java.time.Instant
@@ -51,23 +53,44 @@ import java.time.temporal.ChronoUnit
 
 @Composable
 fun RoadmapScreen(vm: AppViewModel, importUi: ImportUi, today: TodayUi?, modifier: Modifier) {
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.pick(it) }
-    val pick = { picker.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) }
-    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::export) }
-    val restorer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::pickRestore) }
-    val backup = { saver.launch("rtr-backup-${LocalDate.now()}.json") }
-    val restore = { restorer.launch(arrayOf("application/json", "application/octet-stream", "*/*")) }
+    val files = rememberFileActions(vm)
     when (importUi) {
-        ImportUi.Working -> Column(modifier.padding(32.dp)) { CircularProgressIndicator(); Text("Checking roadmap…") }
+        ImportUi.Working -> Column(modifier.padding(32.dp)) { CircularProgressIndicator(); Text("Checking your roadmap…") }
         is ImportUi.Failed -> Findings(importUi.findings, modifier, onBack = vm::cancelImport)
         is ImportUi.Preview -> Preview(importUi, modifier, onCancel = vm::cancelImport, onActivate = { start, join -> vm.confirmImport(importUi, start, join) },
             onUpdate = { reopen -> vm.confirmUpdate(importUi, reopen) })
-        ImportUi.Idle -> if (today == null) {
-            EmptyState(modifier, "No roadmap yet", "Import an RTR file (and its part files, all at once).") {
-                Button(onClick = pick, Modifier.padding(top = 16.dp)) { Text("Import roadmap") }
-                OutlinedButton(onClick = restore) { Text("Restore a backup") }
-            }
-        } else DayList(today, modifier, onImport = pick, onBackup = backup, onRestore = restore)
+        ImportUi.Idle -> if (today == null) Welcome(modifier, files) else PlanList(vm, today, modifier)
+    }
+}
+
+/** System file pickers for import, backup and restore, shared by the Plan tab and Settings. */
+class FileActions(val import: () -> Unit, val backup: () -> Unit, val restore: () -> Unit)
+
+@Composable
+fun rememberFileActions(vm: AppViewModel): FileActions {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.pick(it) }
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::export) }
+    val restorer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::pickRestore) }
+    return FileActions(
+        import = { picker.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) },
+        backup = { saver.launch("rtr-backup-${LocalDate.now()}.json") },
+        restore = { restorer.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
+    )
+}
+
+/** First run: what the app does, in three steps. */
+@Composable
+fun Welcome(modifier: Modifier, files: FileActions) {
+    Column(modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Welcome to ROOT//TO//REAL", style = MaterialTheme.typography.headlineSmall)
+        Text("Turn a study plan into a simple daily to-do list.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        listOf(
+            "1. Add your plan" to "Pick your roadmap file (and its parts, all at once).",
+            "2. Do today's tasks" to "Each day shows only what's due today. Tick tasks off as you go.",
+            "3. Practise and focus" to "Answer a few quick cards a day, and block distracting apps while you study.",
+        ).forEach { (t, b) -> Column { Text(t, style = MaterialTheme.typography.titleMedium); Text(b, style = MaterialTheme.typography.bodyMedium) } }
+        Button(onClick = files.import, Modifier.fillMaxWidth()) { Text("Add my roadmap") }
+        OutlinedButton(onClick = files.restore, Modifier.fillMaxWidth()) { Text("Restore a backup") }
     }
 }
 
@@ -76,8 +99,8 @@ private fun Findings(findings: List<Finding>, modifier: Modifier, onBack: () -> 
     val ctx = LocalContext.current
     LazyColumn(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            Text("This roadmap can't be imported", style = MaterialTheme.typography.titleLarge)
-            Text("${findings.count { it.severity == Severity.ERROR }} problem(s). Copy the report into the tool that made the file and ask it to fix only these.")
+            Text("This file can't be added yet", style = MaterialTheme.typography.titleLarge)
+            Text("We found ${findings.count { it.severity == Severity.ERROR }} problem(s) in it. If an AI tool or someone else made the file, copy the report below and send it back to them. It explains exactly what to fix.")
             Button(onClick = { copy(ctx, report(findings)) }) { Text("Copy report") }
             OutlinedButton(onClick = onBack) { Text("Back") }
         }
@@ -113,8 +136,8 @@ private fun Preview(p: ImportUi.Preview, modifier: Modifier, onCancel: () -> Uni
             Text(meta.title, style = MaterialTheme.typography.headlineSmall)
             meta.subtitle?.let { Text(it) }
             Text("by ${meta.authors.joinToString { it.name }} · v${meta.version} · ${meta.durationDays} days · ${meta.subject}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("${r.tracks.size} tracks · ${r.phases.size} phases · $tasks tasks · ${r.routines.size} routines · ${r.questions.size} questions")
-            meta.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            Text("$tasks tasks over ${meta.durationDays} days${if (r.questions.isNotEmpty()) " · ${r.questions.size} practice questions" else ""}")
+            meta.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 6, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
         }
         if (p.warnings.isNotEmpty()) item { Text("${p.warnings.size} warning(s)", color = Amber) }
         items(p.warnings) { Text("${it.code}: ${it.message}", style = MaterialTheme.typography.bodySmall) }
@@ -155,34 +178,46 @@ private fun Preview(p: ImportUi.Preview, modifier: Modifier, onCancel: () -> Uni
 }
 
 @Composable
-private fun DayList(ui: TodayUi, modifier: Modifier, onImport: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit) {
+private fun PlanList(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
     val r = ui.active.roadmap; val n = r.roadmap!!.durationDays
     val byDay = r.days.associateBy { it.day }
-    var open by rememberSaveable { mutableStateOf(-1) }
-    LazyColumn(modifier.padding(horizontal = 16.dp)) {
+    val records by vm.repo.daysFlow(ui.active.enrollment.id).collectAsState(emptyList())
+    val result = records.associate { it.day to it.result }
+    val current = (ui.mission.status as? DayStatus.Journey)?.day ?: 0
+    var open by rememberSaveable { mutableStateOf(current) }
+    // Start the list at today instead of day 1.
+    val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, current - 1))
+    val completed = records.count { it.result == "COMPLETE" }
+    LazyColumn(modifier.padding(horizontal = 16.dp), state = list) {
         item {
             Column(Modifier.padding(vertical = 12.dp)) {
                 Text(r.roadmap!!.title, style = MaterialTheme.typography.titleLarge)
-                Text("Started ${ui.active.plan.startDate} · joined on day ${ui.active.plan.joinDay}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                ReminderRow()
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onImport) { Text("Import / update") }
-                    OutlinedButton(onClick = onBackup) { Text("Back up") }
-                    OutlinedButton(onClick = onRestore) { Text("Restore") }
-                }
+                Text("$completed of $n days completed · tap a day to see its tasks", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         items((1..n).toList(), key = { it }) { d ->
             val day = byDay[d]
             val phase = r.phases.firstOrNull { d in it.fromDay..it.toDay }
-            if (phase != null && phase.fromDay == d) Text(phase.title.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp))
+            if (phase != null && phase.fromDay == d) Text(phase.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp))
             val date = ui.active.plan.startDate.plusDays((d - 1).toLong())
-            Column(Modifier.fillMaxWidth().clickable { open = if (open == d) -1 else d }.padding(vertical = 8.dp)) {
-                Text("%03d  ·  %s  ·  %s".format(d, date, day?.title ?: day?.tasks?.firstOrNull()?.title ?: ""), style = MaterialTheme.typography.bodyMedium)
-                if (open == d) {
-                    day?.tasks?.forEach { Text("• ${it.title} (${it.durationMinutes}m)", style = MaterialTheme.typography.bodySmall) }
-                    r.routines.filter { d in Occurrences.daysFor(it, n) }.forEach { Text("↻ ${it.title}", style = MaterialTheme.typography.bodySmall) }
+            val (mark, color) = when {
+                d == current -> "Today" to Signal
+                result[d] == "COMPLETE" || result[d] == "REST" -> "Done" to MaterialTheme.colorScheme.onSurfaceVariant
+                result[d] == "PARTIAL" -> "Partly done" to Amber
+                result[d] == "MISSED" -> "Missed" to Amber
+                result[d] == "BEFORE_ENROLLMENT" -> "Before you joined" to MaterialTheme.colorScheme.onSurfaceVariant
+                else -> "" to MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Column(Modifier.fillMaxWidth().clickable { open = if (open == d) -1 else d }.padding(vertical = 10.dp)) {
+                Row {
+                    Text("Day $d · ${friendlyDate(date)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+                        color = if (d == current) Signal else MaterialTheme.colorScheme.onSurface)
+                    Text(mark, style = MaterialTheme.typography.labelMedium, color = color)
                 }
+                if (open == d) {
+                    day?.tasks?.forEach { Text("• ${it.title} (${duration(it.durationMinutes)})", style = MaterialTheme.typography.bodySmall) }
+                    r.routines.filter { d in Occurrences.daysFor(it, n) }.forEach { Text("• ${it.title} (every day)", style = MaterialTheme.typography.bodySmall) }
+                } else day?.tasks?.firstOrNull()?.let { Text(it.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
             }
             HorizontalDivider()
         }
@@ -190,7 +225,7 @@ private fun DayList(ui: TodayUi, modifier: Modifier, onImport: () -> Unit, onBac
 }
 
 @Composable
-private fun ReminderRow() {
+fun ReminderRow() {
     val ctx = LocalContext.current
     var on by remember { mutableStateOf(Reminders.enabled(ctx)) }
     var at by remember { mutableStateOf(Reminders.time(ctx)) }
@@ -202,10 +237,6 @@ private fun ReminderRow() {
         TextButton(onClick = {
             TimePickerDialog(ctx, { _, h, m -> at = LocalTime.of(h, m); Reminders.set(ctx, on, at) }, at.hour, at.minute, true).show()
         }) { Text(at.toString()) }
-        TextButton(onClick = {
-            val mgr = ctx.getSystemService(android.appwidget.AppWidgetManager::class.java)
-            if (mgr.isRequestPinAppWidgetSupported) mgr.requestPinAppWidget(android.content.ComponentName(ctx, io.github.luffy016.roottoreal.TodayWidget::class.java), null, null)
-        }) { Text("+ Widget") }
         Switch(checked = on, onCheckedChange = { want ->
             if (want && Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                 permission.launch(Manifest.permission.POST_NOTIFICATIONS)

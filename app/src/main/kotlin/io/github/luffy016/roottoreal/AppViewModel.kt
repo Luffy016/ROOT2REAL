@@ -52,6 +52,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _today = MutableStateFlow<TodayUi?>(null)
     val today = _today.asStateFlow()
+    private val _ready = MutableStateFlow(0)
+    /** Practice cards available right now, shown before starting a session. */
+    val ready = _ready.asStateFlow()
     private val _loaded = MutableStateFlow(false)
     val loaded = _loaded.asStateFlow()
     private val _import = MutableStateFlow<ImportUi>(ImportUi.Idle)
@@ -68,6 +71,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val a = repo.active()!!
             _today.value = TodayUi(a, repo.mission(a), repo.checked(a.enrollment.id))
             TodayWidget.refresh(getApplication())
+            _ready.value = repo.reciteQueue(a).size
             Reminders.rememberDayStart(getApplication(), a.enrollment.dayStartMin)
             _loaded.value = true
         }
