@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import android.Manifest
@@ -201,7 +202,7 @@ internal fun FloorList(vm: AppViewModel, ui: TodayUi, range: IntRange, modifier:
     // Start the map at today's floor instead of the entrance.
     val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = if (current in range) current - range.first else 0)
     // Current floor glows softly so it's easy to find while scrolling.
-    val glow by androidx.compose.animation.core.rememberInfiniteTransition(label = "glow").animateFloat(
+    val glow = androidx.compose.animation.core.rememberInfiniteTransition(label = "glow").animateFloat(
         0.35f, 0.9f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1200), androidx.compose.animation.core.RepeatMode.Reverse), label = "g")
     LazyColumn(modifier.padding(horizontal = 16.dp), state = list) {
         items(range.toList(), key = { it }) { d ->
@@ -226,7 +227,8 @@ internal fun FloorList(vm: AppViewModel, ui: TodayUi, range: IntRange, modifier:
                 Box(Modifier.width(40.dp).heightIn(min = 64.dp), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.width(2.dp).fillMaxHeight().background(Border))
                     Box(Modifier.padding(top = 14.dp).size(if (d == current) 26.dp else 20.dp)
-                        .background(if (d == current) Gold.copy(alpha = glow) else Card, androidx.compose.foundation.shape.CircleShape)
+                        // Glow read in the draw phase only, so the list item isn't recomposed every frame.
+                        .drawBehind { drawCircle(if (d == current) Gold.copy(alpha = glow.value) else Card) }
                         .border(2.dp, nodeColor, androidx.compose.foundation.shape.CircleShape),
                         contentAlignment = Alignment.Center) {
                         when {
@@ -236,7 +238,7 @@ internal fun FloorList(vm: AppViewModel, ui: TodayUi, range: IntRange, modifier:
                     }
                 }
                 Column(Modifier.weight(1f).padding(start = 12.dp, top = 10.dp, bottom = 10.dp)
-                    .then(if (d == current) Modifier.background(CardRaised, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).border(1.dp, Gold, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(12.dp) else Modifier)) {
+                    .then(if (d == current) Modifier.background(CardRaised, androidx.compose.foundation.shape.RoundedCornerShape(Radius.Medium)).border(1.dp, Gold, androidx.compose.foundation.shape.RoundedCornerShape(Radius.Medium)).padding(12.dp) else Modifier)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Floor $d · ${friendlyDate(date)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f),
                             color = if (d == current) Gold else Ink)

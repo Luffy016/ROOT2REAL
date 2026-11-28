@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Visual QA of the widget layouts; preview build only. -->
+        <activity android:name=".WidgetGallery" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+    </application>
+</manifest>

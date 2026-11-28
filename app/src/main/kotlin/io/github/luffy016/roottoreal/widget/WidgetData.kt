@@ -23,6 +23,8 @@ data class WidgetData(
     val dayLabel: String, val dayPct: Int, val done: Int, val count: Int, val streak: Int,
     /** Today's first quest is done: the streak is safe for today (the flame is lit). */
     val streakLit: Boolean,
+    /** Today is a boss gate. */
+    val boss: Boolean,
     val xp: Int, val level: Int, val levelXp: Int, val levelSpan: Int,
     val next: String, val missions: List<WMission>, val milestone: String?, val milestoneIn: String?,
     /** When the automatic mood next changes by the clock alone (evening, night, morning, end of celebration). */
@@ -99,7 +101,7 @@ object WidgetLoader {
         val target = gate ?: n.takeIf { current <= n }
         val milestone = target?.let { d ->
             val phase = a.roadmap.phases.firstOrNull { d in it.fromDay..it.toDay }?.title
-            (if (gate != null) "Boss gate · Floor $d" else "Journey's end · Floor $d") + (phase?.let { " · $it" } ?: "")
+            if (gate != null) "Boss gate on floor $d" else "Journey's end, floor $d"
         }
         val milestoneIn = target?.let { d ->
             val date = a.schedule.dateOf(d, a.plan)
@@ -108,7 +110,7 @@ object WidgetLoader {
         return WidgetData(
             mood = mood, clip = temp?.let { Clips.reaction(it.clip) } ?: Clips.mood(mood.key), bubble = temp?.text ?: line,
             dayLabel = dayLabel, dayPct = if (current in 1..n) current * 100 / n else if (current > n) 100 else 0,
-            done = req.count { it.done }, count = req.size, streak = streak, streakLit = streakLit,
+            done = req.count { it.done }, count = req.size, streak = streak, streakLit = streakLit, boss = m.dayType == "assessment",
             xp = total, level = level, levelXp = total - from, levelSpan = to - from,
             next = m.items.firstOrNull { !it.done && it.state != TaskState.SKIPPED }?.task?.title ?: "All missions complete",
             missions = m.items.take(5).map { WMission(it.instanceKey, it.task.title, it.done, it.done || tickable(it, checked[it.instanceKey].orEmpty())) },
@@ -124,6 +126,6 @@ object WidgetLoader {
     private fun empty(ctx: Context): WidgetData {
         val mood = Swigo.MOODS.getValue("curious")
         return WidgetData(mood, Clips.mood("idle"), Swigo.format(ctx, Line("Nani?! No roadmap yet. Open the app!", "Huh?! No roadmap yet. Open the app!", "Nani?! Roadmap ga nai! App hiraite!"), "Boss"),
-            "—", 0, 0, 0, 0, false, 0, 1, 0, 100, "Add a roadmap in the app", emptyList(), null, null, null)
+            "—", 0, 0, 0, 0, false, false, 0, 1, 0, 100, "Add a roadmap in the app", emptyList(), null, null, null)
     }
 }

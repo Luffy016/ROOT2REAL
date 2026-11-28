@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,7 +61,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.luffy016.roottoreal.R
@@ -197,10 +195,10 @@ fun TrophyHall(s: GameStats, modifier: Modifier, onClose: () -> Unit) {
 @Composable
 fun TrophyRow(s: GameStats, onOpen: () -> Unit) {
     val got = ACHIEVEMENTS.filter { it.unlocked(s) }
-    Card(Modifier.fillMaxWidth().padding(top = 12.dp).clickable(onClick = onOpen), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Border)) {
+    Card(Modifier.fillMaxWidth().padding(top = 12.dp).clickable(onClick = onOpen), shape = RoundedCornerShape(Radius.Medium), border = BorderStroke(1.dp, Border)) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("TROPHY HALL", style = MaterialTheme.typography.labelSmall, color = Gold)
+                Text("Trophy hall", style = MaterialTheme.typography.titleSmall, color = Gold)
                 Text("${got.size} of ${ACHIEVEMENTS.size} unlocked", style = MaterialTheme.typography.titleMedium)
             }
             got.takeLast(3).forEach { Box(Modifier.padding(start = 6.dp)) { Badge(it, s, 40) } }
@@ -225,6 +223,19 @@ fun GameOverlays(repo: Repo, ui: TodayUi) {
         seenLevel = s.level; prefs.edit().putInt("level", s.level).apply()
     }
 
+    // A boss gate cleared today gets its own moment, once per gate day.
+    val m = ui.mission
+    val req = m.items.filter { it.task.priority == "required" }
+    val gateDay = (m.status as? io.github.luffy016.rtr.DayStatus.Journey)?.day
+    var gateSeen by remember { mutableStateOf(prefs.getString("gateSeen", "")) }
+    if (m.dayType == "assessment" && gateDay != null && req.isNotEmpty() && req.all { it.done } && gateSeen != m.date.toString()) {
+        val phases = ui.active.roadmap.phases
+        val stage = phases.firstOrNull { gateDay in it.fromDay..it.toDay }
+        GateMoment(stage?.title ?: "Floor $gateDay", gateDay, stage?.let { st -> phases.firstOrNull { it.fromDay == st.toDay + 1 }?.title }) {
+            gateSeen = m.date.toString(); prefs.edit().putString("gateSeen", gateSeen).apply()
+        }
+    }
+
     val unlocked = ACHIEVEMENTS.filter { it.unlocked(s) }.map { it.id }.toSet()
     var seen by remember { mutableStateOf(prefs.getStringSet("ach", null)?.toSet()) }
     LaunchedEffect(unlocked) { if (seen == null) { seen = unlocked; prefs.edit().putStringSet("ach", unlocked).apply() } }
@@ -239,11 +250,11 @@ fun GameOverlays(repo: Repo, ui: TodayUi) {
     Box(Modifier.fillMaxSize().padding(12.dp), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(visible && next != null, enter = slideInVertically { -it * 2 }, exit = slideOutVertically { -it * 2 } + fadeOut()) {
             next?.let { a ->
-                Card(shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Gold), colors = CardDefaults.cardColors(containerColor = CardRaised)) {
+                Card(shape = RoundedCornerShape(Radius.Large), border = BorderStroke(1.dp, Gold), colors = CardDefaults.cardColors(containerColor = CardRaised)) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Image(painterResource(R.drawable.mascot), null, Modifier.size(44.dp))
+                        SwigoPortrait(R.drawable.swigo_proud, 48.dp, float = false)
                         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                            Text("ACHIEVEMENT UNLOCKED", style = MaterialTheme.typography.labelSmall, color = Gold)
+                            Text("Achievement unlocked", style = MaterialTheme.typography.labelLarge, color = Gold)
                             Text(a.title, style = MaterialTheme.typography.titleMedium)
                             Text(a.desc, style = MaterialTheme.typography.bodySmall, color = Muted)
                         }

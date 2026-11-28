@@ -1,6 +1,9 @@
 package io.github.luffy016.roottoreal.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -43,14 +46,10 @@ import kotlinx.serialization.json.jsonPrimitive
 @Composable
 fun ReciteScreen(vm: AppViewModel, ui: ReciteUi?, hasRoadmap: Boolean, ready: Int, modifier: Modifier) {
     if (!hasRoadmap) return EmptyState(modifier, "Nothing to practise yet", "Practice questions come with your roadmap.")
-    if (ui == null) return EmptyState(modifier, if (ready == 0) "All caught up" else "$ready questions ready",
-        "Quick questions about what you've studied. Ones you miss come back sooner; ones you know well come back less often, so a few minutes a day is enough.") {
-        if (ready > 0) Button(onClick = vm::startRecite, Modifier.padding(top = 16.dp)) { Text("Start practice") }
-        else Text("New questions unlock as you reach the days that teach them.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp))
-    }
+    if (ui == null) return TrainingStart(modifier, ready, vm::startRecite)
     val card = ui.card
-    if (card == null) return EmptyState(modifier, if (ui.answered == 0) "All caught up" else "Done for now",
-        if (ui.answered == 0) "No questions are due right now." else "You got ${ui.correct} of ${ui.answered} right. See you tomorrow.") {
+    if (card == null) return EmptyState(modifier, if (ui.answered == 0) "All caught up" else "Training done",
+        if (ui.answered == 0) "No questions are due right now." else "You got ${ui.correct} of ${ui.answered} right. They'll come back when it's time to remember them.") {
         OutlinedButton(onClick = vm::endRecite, Modifier.padding(top = 16.dp)) { Text("Close") }
     }
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -145,3 +144,16 @@ private fun Input(vm: AppViewModel, card: Card) {
 }
 
 private fun <T> List<T>.toMutableStateList() = mutableStateListOf<T>().also { it.addAll(this) }
+
+/** Before a session: SWIGO, how many questions and roughly how long, one button. */
+@Composable
+private fun TrainingStart(modifier: Modifier, ready: Int, onStart: () -> Unit) {
+    Column(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        SwigoPortrait(if (ready > 0) io.github.luffy016.roottoreal.R.drawable.swigo_focused else io.github.luffy016.roottoreal.R.drawable.swigo_proud, 140.dp)
+        Text(if (ready > 0) "$ready questions ready" else "All caught up", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 12.dp))
+        Text(if (ready > 0) "About ${maxOf(1, (ready * 15 + 59) / 60)} min. The ones you miss come back sooner, the ones you know come back later."
+            else "New questions unlock as you reach the floors that teach them.",
+            style = MaterialTheme.typography.bodyMedium, color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+        if (ready > 0) Button(onClick = onStart, Modifier.padding(top = 20.dp).fillMaxWidth().heightIn(min = 52.dp)) { Text("Start training") }
+    }
+}

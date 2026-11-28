@@ -21,6 +21,7 @@
                 android:drawableStart="@drawable/swigo_star" android:drawablePadding="3dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp"
                 android:textSize="11sp" android:textStyle="bold" android:textColor="@color/swigo_gold" android:singleLine="true" />
             <TextView android:id="@+id/streak_dim" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/swigo_track"
+                android:drawableStart="@drawable/swigo_star_dim" android:drawablePadding="3dp"
                 android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp"
                 android:textSize="11sp" android:textStyle="bold" android:textColor="@color/swigo_muted" android:singleLine="true" android:visibility="gone" />
         </FrameLayout>

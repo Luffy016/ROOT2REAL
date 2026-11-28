@@ -93,23 +93,26 @@ fun SwigoTour(step: Int, modifier: Modifier, onTab: (Tab) -> Unit, onStep: (Int)
     // Typewriter text; a tap on the card shows the rest at once.
     var shown by remember(step) { mutableIntStateOf(0) }
     LaunchedEffect(step) { while (shown < stop.text.length) { delay(16); shown++ } }
-    val float by rememberInfiniteTransition(label = "swigo").animateFloat(-6f, 6f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "float")
 
     Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Background.copy(alpha = 0.92f)))), contentAlignment = Alignment.BottomCenter) {
         Card(
             Modifier.fillMaxWidth().padding(12.dp).clickable(remember { MutableInteractionSource() }, null) { shown = stop.text.length },
-            shape = RoundedCornerShape(24.dp), border = BorderStroke(1.dp, Gold.copy(alpha = 0.6f)),
+            shape = RoundedCornerShape(Radius.Large), border = BorderStroke(1.dp, Gold.copy(alpha = 0.6f)),
             colors = CardDefaults.cardColors(containerColor = CardRaised),
         ) {
             Column(Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
                     AnimatedContent(stop.pose, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "pose") { pose ->
-                        Image(painterResource(pose), contentDescription = "SWIGO", modifier = Modifier.size(104.dp).offset(y = float.dp))
+                        SwigoPortrait(pose, 104.dp, description = "SWIGO")
                     }
                     Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                        Text("SWIGO", style = MaterialTheme.typography.labelSmall, color = Gold)
-                        Text(stop.text.take(shown), style = MaterialTheme.typography.bodyLarge, color = Ink,
-                            modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite })
+                        Text("SWIGO", style = MaterialTheme.typography.titleSmall, color = Gold)
+                        // The full text, invisible, holds the card's height so it doesn't grow while typing.
+                        Box(Modifier.padding(top = 4.dp)) {
+                            Text(stop.text, style = MaterialTheme.typography.bodyLarge, color = Color.Transparent)
+                            Text(stop.text.take(shown), style = MaterialTheme.typography.bodyLarge, color = Ink,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        }
                     }
                 }
                 if (stop.widgetButton) OutlinedButton(onClick = { pinWidget(ctx) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {

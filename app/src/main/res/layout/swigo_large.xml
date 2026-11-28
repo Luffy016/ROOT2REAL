@@ -9,6 +9,7 @@
                 android:drawableStart="@drawable/swigo_star" android:drawablePadding="3dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp"
                 android:textSize="11sp" android:textStyle="bold" android:textColor="@color/swigo_gold" android:singleLine="true" />
             <TextView android:id="@+id/streak_dim" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/swigo_track"
+                android:drawableStart="@drawable/swigo_star_dim" android:drawablePadding="3dp"
                 android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp"
                 android:textSize="11sp" android:textStyle="bold" android:textColor="@color/swigo_muted" android:singleLine="true" android:visibility="gone" />
         </FrameLayout>
@@ -19,6 +20,10 @@
                 <ImageView android:layout_width="6dp" android:layout_height="12dp" android:src="@drawable/swigo_tail_left" android:importantForAccessibility="no" />
                 <TextView android:id="@+id/bubble" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/swigo_bubble" android:paddingStart="9dp" android:paddingEnd="9dp" android:paddingTop="6dp" android:paddingBottom="6dp" android:textSize="13.5sp" android:textStyle="bold" android:textColor="@color/swigo_bubble_text" android:maxLines="4" android:ellipsize="end" />
             </LinearLayout></LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <TextView android:id="@+id/l_journey" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="10.5sp" android:textStyle="bold" android:textColor="@color/swigo_muted" android:singleLine="true" android:text="Journey" />
+        <TextView android:id="@+id/pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10.5sp" android:textStyle="bold" android:textColor="@color/swigo_muted" android:singleLine="true" />
     </LinearLayout>
     <ProgressBar android:id="@+id/day_bar" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="7dp" android:progressDrawable="@drawable/swigo_bar" android:max="100" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
@@ -64,11 +69,9 @@
             <TextView android:id="@+id/m4_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:paddingEnd="8dp" android:paddingTop="6dp" android:paddingBottom="6dp"
                 android:textSize="11.5sp" android:textColor="@color/swigo_ink" android:singleLine="true" android:ellipsize="end" />
         </LinearLayout>
-    <TextView android:id="@+id/milestone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textSize="10.5sp" android:textStyle="bold" android:textColor="@color/swigo_muted" android:singleLine="true" android:ellipsize="end" />
-    <LinearLayout android:id="@+id/countdown_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-        <TextView android:id="@+id/l_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10.5sp" android:textStyle="bold" android:letterSpacing="0.05" android:textAllCaps="true" android:textColor="@color/swigo_muted" android:singleLine="true" android:text="Countdown" />
-        <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
-        <TextView android:id="@+id/countdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/swigo_ink" android:singleLine="true" />
+    <LinearLayout android:id="@+id/countdown_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:orientation="horizontal">
+        <TextView android:id="@+id/milestone" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/swigo_muted" android:singleLine="true" android:ellipsize="end" />
+        <TextView android:id="@+id/countdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/swigo_ink" android:singleLine="true" />
     </LinearLayout>
     <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">

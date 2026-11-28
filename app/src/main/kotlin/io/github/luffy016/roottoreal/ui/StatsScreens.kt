@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.luffy016.roottoreal.TodayUi
 import io.github.luffy016.roottoreal.data.Repo
 import io.github.luffy016.roottoreal.data.streakRecords
@@ -41,17 +42,34 @@ import java.time.LocalDate
 
 @Composable
 private fun Stat(label: String, value: String, note: String? = null) {
-    androidx.compose.material3.Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 2.dp))
-            note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.titleSmall)
+            note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
         }
+        // Numbers in the body face: the carved display face is for places and moments, not data.
+        Text(value, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp), modifier = Modifier.padding(start = 12.dp))
     }
+    HorizontalDivider(color = Border)
 }
 
 private fun records(rows: List<io.github.luffy016.roottoreal.data.DayRecordEntity>) =
     rows.map { DayRecord(LocalDate.parse(it.logicalDate), it.day, DayResult.valueOf(it.result), it.requiredDone, it.requiredTotal) }
+
+/** XP grouped by day, newest first (last 60 days). */
+internal fun chronicle(xp: List<io.github.luffy016.roottoreal.data.XpEntity>): List<Triple<String, String, Int>> =
+    xp.groupBy { it.logicalDate }.entries.sortedByDescending { it.key }.take(60).map { (date, rows) ->
+        fun n(prefix: String) = rows.count { it.sourceKey.startsWith(prefix) && it.amount > 0 }
+        fun plural(k: Int, one: String, many: String) = if (k == 1) "1 $one" else "$k $many"
+        val parts = listOfNotNull(
+            n("task:").takeIf { it > 0 }?.let { plural(it, "quest", "quests") },
+            n("ans:").takeIf { it > 0 }?.let { plural(it, "right answer", "right answers") },
+            n("focus:").takeIf { it > 0 }?.let { plural(it, "focus session", "focus sessions") },
+            "floor cleared".takeIf { n("day:") > 0 },
+            rows.count { it.sourceKey.startsWith("rev:") }.takeIf { it > 0 }?.let { plural(it, "quest reopened", "quests reopened") },
+        )
+        Triple(date, parts.joinToString(", ").replaceFirstChar { it.uppercase() }, rows.sumOf { it.amount })
+    }
 
 /** XP and streaks only: motivation, never progress or mastery (07 §1). */
 @Composable
@@ -71,7 +89,7 @@ fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
     if (hall && stats != null) return TrophyHall(stats, modifier) { hall = false }
     LazyColumn(modifier.padding(horizontal = 16.dp)) {
         item {
-            androidx.compose.material3.Card(Modifier.fillMaxWidth().padding(top = 8.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+            androidx.compose.material3.Card(Modifier.fillMaxWidth().padding(top = 8.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(Radius.Large),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Border)) {
                 Column(Modifier.background(TorchGlow).padding(20.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     LevelBadge(level, 96)
@@ -87,7 +105,7 @@ fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
             stats?.let { TrophyRow(it) { hall = true } }
             Text("You earn XP for finishing quests, answering practice questions and focusing. XP raises your level and rank. It shows effort, not skill.",
                 style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
-            Text("RANKS", style = MaterialTheme.typography.labelSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+            Text("Ranks", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
             // Next ranks to aim for: every 4 levels, from the current one.
             (0..3).map { level + it * 4 - (level - 1) % 4 }.forEach { lv ->
                 val reached = lv <= level
@@ -97,13 +115,17 @@ fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
                     Text(if (reached) "reached" else "${Xp.xpForLevel(lv) - total} XP to go", style = MaterialTheme.typography.labelMedium, color = Muted)
                 }
             }
-            Text("CHRONICLE", style = MaterialTheme.typography.labelSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+            Text("Chronicle", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
             if (xp.isEmpty()) Text("Your deeds will be written here.", style = MaterialTheme.typography.bodySmall, color = Muted)
         }
-        items(xp.reversed().take(100), key = { it.id }) { x ->
-            Row(Modifier.padding(vertical = 5.dp)) {
-                Text(x.reason, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                Text("${if (x.amount >= 0) "+" else ""}${x.amount} XP", style = MaterialTheme.typography.labelMedium, color = if (x.amount >= 0) Gold else Muted)
+        // One line per day instead of one per answer: "Thu, Jan 28: 4 quests, 20 answers, floor cleared  +268 XP".
+        items(chronicle(xp), key = { it.first }) { (date, line, sum) ->
+            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(friendlyDate(LocalDate.parse(date)), style = MaterialTheme.typography.titleSmall)
+                    Text(line, style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+                Text("${if (sum >= 0) "+" else ""}$sum XP", style = MaterialTheme.typography.labelLarge, color = if (sum >= 0) Gold else Muted)
             }
         }
     }
@@ -140,20 +162,29 @@ fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
     val mastered = (mastery[Mastery.MASTERED] ?: 0) + (mastery[Mastery.PROFICIENT] ?: 0)
     LazyColumn(modifier.padding(horizontal = 16.dp)) {
         item {
-            // Three headline numbers in plain words; everything else is one tap away.
-            Stat("Plan finished", "${if (requiredKeys.isEmpty()) 0 else requiredDone * 100 / requiredKeys.size}%", "$requiredDone of ${requiredKeys.size} tasks done${dayNow?.let { " · day $it of $n" } ?: ""}")
-            Stat("Days fully done", "${recs.count { it.result == DayResult.COMPLETE }}",
-                "${recs.count { it.result == DayResult.PARTIAL }} partly done · ${recs.count { it.result == DayResult.MISSED }} missed")
-            Stat("Practice", if (first.isEmpty()) "Not started" else "${first.values.count { it.correct } * 100 / first.size}% right",
-                if (attempts.isEmpty()) "Try the Practice tab" else "$mastered of $totalCards questions remembered well")
+            // The expedition: how far through the plan, then two honest numbers. Everything else is one tap away.
+            val pct = if (requiredKeys.isEmpty()) 0 else requiredDone * 100 / requiredKeys.size
+            Column(Modifier.padding(top = 12.dp, bottom = 8.dp)) {
+                Text("Expedition log", style = MaterialTheme.typography.headlineSmall)
+                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 12.dp)) {
+                    Text("$pct%", style = MaterialTheme.typography.displaySmall, color = Gold)
+                    Text("of the plan done", style = MaterialTheme.typography.titleSmall, color = Muted, modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
+                }
+                LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), color = Gold, trackColor = Border, drawStopIndicator = {})
+                Text("$requiredDone of ${requiredKeys.size} tasks${dayNow?.let { ", floor $it of $n" } ?: ""}", style = MaterialTheme.typography.bodySmall, color = Muted,
+                    modifier = Modifier.padding(top = 6.dp))
+            }
+            Stat("Floors fully cleared", "${recs.count { it.result == DayResult.COMPLETE }}",
+                "${recs.count { it.result == DayResult.PARTIAL }} partly done, ${recs.count { it.result == DayResult.MISSED }} missed")
+            Stat("Training", if (first.isEmpty()) "Not started" else "${first.values.count { it.correct } * 100 / first.size}% right",
+                if (attempts.isEmpty()) "Try the Training tab" else "$mastered of $totalCards questions remembered well")
             TextButton(onClick = { details = !details }) { Text(if (details) "Hide details" else "More details") }
             if (details) {
                 Stat("Left-over tasks", "${progress.count { it.state == "BACKLOG" }}", "tasks you didn't finish; they wait for a catch-up day")
                 Stat("How well you remember", "${mastery[Mastery.MASTERED] ?: 0} solid",
                     "Good: ${mastery[Mastery.PROFICIENT] ?: 0} · Getting there: ${mastery[Mastery.FAMILIAR] ?: 0} · Still learning: ${mastery[Mastery.LEARNING] ?: 0} · Not tried yet: ${totalCards - mastery.values.sum()}")
                 Stat("Answers given", "${attempts.size}")
-                HorizontalDivider()
-                Text("DAY BY DAY", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 12.dp))
+                Text("Day by day", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
             }
         }
         if (details) items(days.reversed(), key = { it.logicalDate }) { d ->

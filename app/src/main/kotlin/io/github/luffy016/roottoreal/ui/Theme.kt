@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.luffy016.roottoreal.R
 
@@ -28,6 +29,9 @@ val Emerald = Color(0xFF34D399)  // cleared / done
 val Amber = Color(0xFFFBBF24)    // left over / attention
 val Crimson = Color(0xFFF43F5E)  // boss gate / danger
 val Signal = Emerald             // kept name: "done" colour used across screens
+
+/** Corner radii, one per level of hierarchy: controls and chips, cards and rows, the one hero panel per screen. */
+object Radius { val Small = 10.dp; val Medium = 16.dp; val Large = 24.dp }
 
 /** Subtle torchlight glow behind hero cards. */
 val TorchGlow = Brush.verticalGradient(listOf(Color(0xFF2A2036), Card))

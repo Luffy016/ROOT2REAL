@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -27,6 +28,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.luffy016.roottoreal.R
 import kotlin.math.sin
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -91,8 +93,8 @@ fun XpBar(total: Int, modifier: Modifier = Modifier) {
     val target = (total - from).toFloat() / (to - from)
     val p by animateFloatAsState(target, tween(700, easing = FastOutSlowInEasing), label = "xp")
     Column(modifier) {
-        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Border)) {
-            Box(Modifier.fillMaxWidth(p.coerceIn(0f, 1f)).height(10.dp).clip(RoundedCornerShape(5.dp))
+        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(Radius.Small)).background(Border)) {
+            Box(Modifier.fillMaxWidth(p.coerceIn(0f, 1f)).height(10.dp).clip(RoundedCornerShape(Radius.Small))
                 .background(Brush.horizontalGradient(listOf(Ember, Gold))))
         }
         Text("$total XP · ${to - total} to level ${level + 1}", style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.padding(top = 4.dp))
@@ -106,7 +108,9 @@ fun StreakFlame(days: Int, lit: Boolean = true) {
         contentDescription = "$days-day streak" + if (lit) "" else ", not yet kept today"
     }) {
         Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = if (days > 0 && lit) Ember else Muted, modifier = Modifier.size(20.dp))
-        Text("$days-day streak", style = MaterialTheme.typography.labelLarge, color = if (days > 0 && lit) Ink else Muted, modifier = Modifier.padding(start = 4.dp))
+        // Not colour alone: the words say the streak still needs today's quest.
+        Text(if (days > 0 && !lit) "$days-day streak: tick a quest" else "$days-day streak", style = MaterialTheme.typography.labelLarge,
+            color = if (days > 0 && lit) Ink else Muted, modifier = Modifier.padding(start = 4.dp))
     }
 }
 
@@ -125,45 +129,61 @@ fun HeroBanner(total: Int, streak: Int, titles: List<String>, lit: Boolean = tru
     }
 }
 
-/** Full-screen celebration: rotating torch rays, falling embers, the mascot, and the new level popping in. */
+/**
+ * A big moment, full screen: SWIGO, a carved title and a short payoff. Used for level-ups and conquered gates only
+ * (quests and floors get smaller feedback), so it stays special. Sparks fall once; with animations off nothing moves.
+ */
 @Composable
-fun LevelUpScreen(level: Int, rank: String, newRank: Boolean, onDone: () -> Unit) {
+fun MomentScreen(title: String, pose: Int, onDone: () -> Unit, accent: Color = Gold, button: String = "Onward", content: @Composable (pop: () -> Float) -> Unit) {
     val haptics = LocalHapticFeedback.current
-    val pop = remember { Animatable(0f) }
+    val still = rememberReducedMotion()
+    val pop = remember { Animatable(if (still) 1f else 0f) }
+    val burst = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow))
+        if (!still) { launch { burst.animateTo(1f, tween(3200, easing = LinearEasing)) }; pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow)) }
     }
-    val time = rememberInfiniteTransition(label = "lv")
-    val spin by time.animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)), label = "spin")
-    val fall by time.animateFloat(0f, 1f, infiniteRepeatable(tween(4_000, easing = LinearEasing)), label = "fall")
-    val bob by time.animateFloat(-10f, 10f, infiniteRepeatable(tween(1_300), RepeatMode.Reverse), label = "bob")
-    val embers = remember { List(70) { Spark(Random.nextFloat(), Random.nextFloat(), 0.5f + Random.nextFloat(), 2f + Random.nextFloat() * 4f, listOf(Gold, Ember, Amber, Emerald)[it % 4]) } }
+    val sparks = remember { List(48) { Spark(Random.nextFloat(), Random.nextFloat() * 0.5f, 0.6f + Random.nextFloat() * 0.6f, 2f + Random.nextFloat() * 3.5f, listOf(Gold, Ember, Amber, Emerald)[it % 4]) } }
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF2A2036), Background))), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                rotate(spin, center) {
-                    for (i in 0 until 12) drawArc(Gold.copy(alpha = 0.07f), i * 30f, 12f, true,
+                val t = burst.value // read in draw only
+                rotate(t * 30f, center) {
+                    for (i in 0 until 12) drawArc(accent.copy(alpha = 0.07f), i * 30f, 12f, true,
                         topLeft = Offset(center.x - size.maxDimension, center.y - size.maxDimension), size = Size(size.maxDimension * 2, size.maxDimension * 2))
                 }
-                embers.forEach { e ->
-                    val y = ((fall * e.speed + e.phase) % 1f) * size.height
-                    val x = e.x * size.width + sin((fall * 6.283f * 2) + e.phase * 10) * 18f
-                    drawCircle(e.color.copy(alpha = 0.8f), radius = e.r, center = Offset(x, y))
+                if (t < 1f) sparks.forEach { e ->
+                    val y = (e.phase + t * e.speed) * size.height
+                    val x = e.x * size.width + sin(t * 12f + e.phase * 10) * 14f
+                    drawCircle(e.color.copy(alpha = 0.85f * (1f - t)), radius = e.r, center = Offset(x, y))
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
-                Image(painterResource(R.drawable.mascot), contentDescription = null, modifier = Modifier.size(140.dp).offset(y = bob.dp))
-                Text("LEVEL UP!", style = MaterialTheme.typography.displaySmall, color = Gold, modifier = Modifier.padding(top = 8.dp))
-                Box(Modifier.padding(vertical = 20.dp).scale(pop.value)) { LevelBadge(level, 120) }
-                Text(if (newRank) "New rank unlocked" else "Rank", style = MaterialTheme.typography.labelSmall, color = if (newRank) Emerald else Muted)
-                Text(rank, style = MaterialTheme.typography.headlineMedium, color = Ink, textAlign = TextAlign.Center)
-                Text("Every quest you clear makes you stronger. Keep climbing.", style = MaterialTheme.typography.bodyMedium, color = Muted,
-                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
-                Button(onClick = onDone, modifier = Modifier.padding(top = 28.dp).fillMaxWidth().heightIn(min = 52.dp)) { Text("Onward") }
+                SwigoPortrait(pose, 150.dp)
+                Text(title, style = MaterialTheme.typography.displaySmall, color = accent, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+                content { pop.value }
+                Button(onClick = onDone, modifier = Modifier.padding(top = 28.dp).fillMaxWidth().heightIn(min = 52.dp)) { Text(button) }
             }
         }
     }
+}
+
+@Composable
+fun LevelUpScreen(level: Int, rank: String, newRank: Boolean, onDone: () -> Unit) = MomentScreen("Level up", R.drawable.swigo_celebrating, onDone) { pop ->
+    Box(Modifier.padding(vertical = 20.dp).graphicsLayer { scaleX = pop(); scaleY = pop() }) { LevelBadge(level, 120) }
+    Text(if (newRank) "New rank: $rank" else rank, style = MaterialTheme.typography.headlineMedium, color = if (newRank) Emerald else Ink, textAlign = TextAlign.Center)
+    Text("Every quest you clear makes you stronger. Keep climbing.", style = MaterialTheme.typography.bodyMedium, color = Muted,
+        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+}
+
+/** A boss gate conquered: the biggest moment on the road, after level-ups. */
+@Composable
+fun GateMoment(stage: String, floor: Int, nextStage: String?, onDone: () -> Unit) = MomentScreen("Area cleared", R.drawable.swigo_celebrating, onDone, accent = Emerald) { pop ->
+    Text(stage, style = MaterialTheme.typography.headlineSmall, color = Ink, textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 16.dp).graphicsLayer { alpha = pop().coerceIn(0f, 1f) })
+    Text("Boss gate on floor $floor conquered." + (nextStage?.let { " The road to $it is open." } ?: ""), style = MaterialTheme.typography.bodyLarge,
+        color = Muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+    Text("\"BOSS!!! WE ACTUALLY DID IT!\"", style = MaterialTheme.typography.titleMedium, color = Gold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
 }
 
 private class Spark(val x: Float, val phase: Float, val speed: Float, val r: Float, val color: Color)

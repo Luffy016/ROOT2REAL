@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -124,7 +126,10 @@ fun WorldMap(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
         travel.animateTo(here.toFloat(), tween(1800, easing = FastOutSlowInEasing))
         prefs.edit().putInt("map_castle", here).apply()
     }
-    val bob by rememberInfiniteTransition(label = "bob").animateFloat(-6f, 6f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "b")
+    // Read only in the draw layer (graphicsLayer), so the map isn't recomposed every frame.
+    val bob = rememberInfiniteTransition(label = "bob").animateFloat(-6f, 6f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "b")
+    val still = rememberReducedMotion()
+    val today = ui.active.today()
     val scroll = rememberScrollState()
     val density = LocalDensity.current
     // Wait for the first layout (maxValue > 0); scrolling earlier is clamped to 0 and the map opens at the entrance.
@@ -165,10 +170,16 @@ fun WorldMap(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
                 Icon(icon, null, tint = Border, modifier = Modifier.offset((w - cx(i) - 18f).dp, (cy(i) + ROW / 2 - 18f).dp).size(36.dp))
             }
             list.forEachIndexed { i, c ->
+                val final = i == list.lastIndex
                 Box(Modifier.offset((cx(i) - 44f).dp, (cy(i) - 44f).dp)) { CastleNode(c) { open = i } }
                 Column(Modifier.offset((cx(i) - 85f).dp, (cy(i) + 50f).dp).width(170.dp)
-                    .background(Background.copy(alpha = 0.85f), RoundedCornerShape(12.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+                    .background(Background.copy(alpha = 0.85f), RoundedCornerShape(Radius.Small)).padding(horizontal = 6.dp, vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Where am I, and where am I going (the last castle).
+                    if (c.state == CastleState.CURRENT || final) Text(if (c.state == CastleState.CURRENT) "You are here" else "Destination",
+                        style = MaterialTheme.typography.labelLarge, color = if (c.state == CastleState.CURRENT) Background else Gold,
+                        modifier = Modifier.padding(bottom = 2.dp).background(if (c.state == CastleState.CURRENT) Gold else Background, RoundedCornerShape(Radius.Small))
+                            .padding(horizontal = 8.dp, vertical = 1.dp))
                     Text(c.phase.title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 2,
                         color = if (c.state == CastleState.LOCKED) Muted else Ink)
                     Text(when (c.state) {
@@ -177,6 +188,13 @@ fun WorldMap(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
                         CastleState.LOST -> "Gate fell"
                         CastleState.LOCKED -> "${c.total} floors"
                     }, style = MaterialTheme.typography.labelMedium, color = stateColor(c.state))
+                    // The boss of this stage, with a countdown on the current one.
+                    val boss = c.gates.lastOrNull()
+                    if (boss != null && (c.state == CastleState.CURRENT || c.state == CastleState.LOCKED)) {
+                        val inDays = java.time.temporal.ChronoUnit.DAYS.between(today, ui.active.schedule.dateOf(boss, ui.active.plan))
+                        Text("Boss: floor $boss" + if (c.state == CastleState.CURRENT) when (inDays) { 0L -> ", today"; 1L -> ", tomorrow"; else -> ", in $inDays days" } else "",
+                            style = MaterialTheme.typography.labelMedium, color = Crimson)
+                    }
                 }
             }
             // The mascot stands beside the castle it's at, flying along the road when it moves on.
@@ -185,7 +203,8 @@ fun WorldMap(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
                 val i = t.toInt().coerceAtMost(maxOf(0, list.lastIndex - 1)); val f = t - i
                 val (mx, my) = if (list.size == 1) cx(0) to cy(0) else bezier(cx(i), cy(i), cx(i + 1), cy(i + 1), f)
                 Image(painterResource(R.drawable.mascot), contentDescription = "You",
-                    modifier = Modifier.offset((mx + if (i % 2 == 0) 34f else -110f).dp, (my - 86f + bob).dp).size(76.dp))
+                    modifier = Modifier.offset((mx + if (i % 2 == 0) 34f else -110f).dp, (my - 86f).dp).size(76.dp)
+                        .graphicsLayer { translationY = if (still) 0f else bob.value * this.density })
             }
         }
     }
@@ -225,7 +244,9 @@ private fun bezier(ax: Float, ay: Float, bx: Float, by: Float, t: Float): Pair<F
 @Composable
 private fun CastleNode(c: Castle, onClick: () -> Unit) {
     val color = stateColor(c.state)
-    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(0.25f, 0.7f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "p")
+    val pulseAnim = rememberInfiniteTransition(label = "pulse").animateFloat(0.25f, 0.7f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "p")
+    val still = rememberReducedMotion()
+    val pulse by remember { derivedStateOf { if (still) 0.5f else pulseAnim.value } } // read in draw only
     Box(Modifier.size(88.dp).clickable(onClick = onClick).semantics { contentDescription = "${c.phase.title}, ${c.state.name.lowercase()}" },
         contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(88.dp)) {

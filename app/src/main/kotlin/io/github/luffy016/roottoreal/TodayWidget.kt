@@ -11,7 +11,9 @@ import android.os.Build
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
+import android.graphics.Typeface
 import android.text.style.StrikethroughSpan
+import android.text.style.StyleSpan
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
@@ -94,6 +96,11 @@ class TodayWidget : AppWidgetProvider() {
             }
         }
 
+        /** All four layouts for the preview build's widget gallery (visual QA without touching the home screen). */
+        internal suspend fun previews(ctx: Context): List<Pair<String, RemoteViews>> = WidgetLoader.load(ctx).let { d ->
+            listOf("2x2" to small(ctx, d), "4x2" to medium(ctx, d), "4x3" to tall(ctx, d), "4x4" to large(ctx, d))
+        }
+
         // ---- intents ----
         private fun open(ctx: Context, code: Int, extras: Intent.() -> Unit = {}) = PendingIntent.getActivity(ctx, code,
             Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP).apply(extras),
@@ -134,13 +141,21 @@ class TodayWidget : AppWidgetProvider() {
 
         /** Box ticks or unticks the quest; the title opens it in the app. */
         private fun RemoteViews.missions(ctx: Context, d: WidgetData, rows: Int) {
+            // Gate days: the list is the boss.
+            setTextViewText(R.id.l_missions, if (d.boss) "Boss gate " else "Missions ")
+            setTextColor(R.id.l_missions, ctx.getColor(if (d.boss) R.color.swigo_crimson else R.color.swigo_muted))
+            val next = d.missions.firstOrNull { !it.done }?.key
             ROWS.take(rows).forEachIndexed { i, (ids, title) ->
                 val (row, box, check) = ids
                 val m = d.missions.getOrNull(i)
                 setViewVisibility(row, if (m == null) View.GONE else View.VISIBLE)
                 if (m == null) return@forEachIndexed
                 setImageViewResource(check, if (m.done) R.drawable.swigo_box_on else R.drawable.swigo_box_off)
-                setTextViewText(title, if (m.done) SpannableString(m.title).apply { setSpan(StrikethroughSpan(), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) } else m.title)
+                // Done: struck through. Next to do: bold, so the next encounter stands out.
+                setTextViewText(title, SpannableString(m.title).apply {
+                    if (m.done) setSpan(StrikethroughSpan(), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    if (m.key == next) setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                })
                 setTextColor(title, ctx.getColor(if (m.done) R.color.swigo_muted else R.color.swigo_ink))
                 setContentDescription(box, (if (m.done) "Untick " else "Tick ") + m.title)
                 val openQuest = open(ctx, 300 + i) { putExtra("quest", m.key) }
@@ -169,11 +184,12 @@ class TodayWidget : AppWidgetProvider() {
 
         private fun large(ctx: Context, d: WidgetData) = base(ctx, R.layout.swigo_large, d).apply {
             header(d)
+            setTextViewText(R.id.pct, "${d.dayPct}%")
             setProgressBar(R.id.day_bar, 100, d.dayPct, false)
             setTextViewText(R.id.count, "${d.done} / ${d.count}"); setTextViewText(R.id.xp, "${d.levelXp} / ${d.levelSpan}")
             setProgressBar(R.id.xp_bar, maxOf(1, d.levelSpan), d.levelXp, false)
             missions(ctx, d, 5)
-            setTextViewText(R.id.milestone, d.milestone?.let { "NEXT MILESTONE: $it" }.orEmpty())
+            setTextViewText(R.id.milestone, d.milestone.orEmpty())
             setViewVisibility(R.id.countdown_row, if (d.milestone == null) View.GONE else View.VISIBLE)
             setTextViewText(R.id.countdown, d.milestoneIn.orEmpty())
             setOnClickPendingIntent(R.id.a_session, open(ctx, 401) { putExtra("focus", true) })
