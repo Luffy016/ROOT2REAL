@@ -65,6 +65,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refresh() = viewModelScope.launch {
         writes.withLock {
+            if (BuildConfig.PREVIEW_DAYS > 0) PreviewSeed.run(getApplication(), repo)
             val a0 = repo.active()
             if (a0 == null) { _today.value = null; _loaded.value = true; return@withLock }
             repo.catchUp(a0)

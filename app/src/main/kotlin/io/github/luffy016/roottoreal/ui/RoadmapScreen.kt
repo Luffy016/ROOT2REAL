@@ -140,7 +140,7 @@ private fun copy(ctx: Context, text: String) =
 private fun Preview(p: ImportUi.Preview, modifier: Modifier, onCancel: () -> Unit, onActivate: (LocalDate, Int) -> Unit, onUpdate: (Boolean) -> Unit) {
     val r = p.roadmap; val meta = r.roadmap!!
     // Same logical date the engine uses (RTR §16.1), so "day N" here matches Today.
-    val today = Schedule.logicalDate(Instant.now(), ZoneId.systemDefault(), LocalTime.parse(r.settings?.profile?.dayStartsAt ?: "04:00"))
+    val today = Schedule.logicalDate(io.github.luffy016.roottoreal.data.SimClock.now(), ZoneId.systemDefault(), LocalTime.parse(r.settings?.profile?.dayStartsAt ?: "04:00"))
     val suggested = r.settings?.profile?.startDate?.let(LocalDate::parse)
     val tasks = r.days.sumOf { it.tasks.size }
     LazyColumn(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

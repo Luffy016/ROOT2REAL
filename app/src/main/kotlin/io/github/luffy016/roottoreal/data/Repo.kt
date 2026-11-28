@@ -55,10 +55,16 @@ data class UpdatePlan(val diff: RoadmapDiff, val changedCompleted: List<String>)
     val focus: List<FocusSessionEntity> = emptyList(), val blocks: List<BlockEventEntity> = emptyList(),
 )
 
+/** The app's clock. Preview builds run it ahead (and pin it while seeding); real builds use the device time. */
+object SimClock {
+    @Volatile var pinned: Instant? = null
+    fun now(): Instant = pinned ?: Instant.now().plus(java.time.Duration.ofDays(io.github.luffy016.roottoreal.BuildConfig.PREVIEW_DAYS.toLong()))
+}
+
 class Active(val enrollment: EnrollmentEntity, val roadmap: RtrFile, val schedule: Schedule, val plan: Plan) {
     val settings: Settings get() = roadmap.settings ?: Settings()
     val zone: ZoneId get() = ZoneId.of(enrollment.zoneId)
-    fun today(now: Instant = Instant.now()): LocalDate = Schedule.logicalDate(now, zone, plan.dayStartsAt)
+    fun today(now: Instant = SimClock.now()): LocalDate = Schedule.logicalDate(now, zone, plan.dayStartsAt)
 }
 
 class Repo(private val ctx: Context, private val db: RtrDb) {

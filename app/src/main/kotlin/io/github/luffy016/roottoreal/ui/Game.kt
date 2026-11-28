@@ -93,10 +93,9 @@ fun HeroBanner(total: Int, streak: Int, titles: List<String>) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         LevelBadge(level)
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(rankFor(level, titles), style = MaterialTheme.typography.titleLarge, color = Gold, modifier = Modifier.weight(1f))
-                StreakFlame(streak)
-            }
+            // Stacked, not side by side: long rank names wrapped mid-word next to the streak.
+            Text(rankFor(level, titles), style = MaterialTheme.typography.titleLarge, color = Gold, maxLines = 1)
+            StreakFlame(streak)
             XpBar(total, Modifier.padding(top = 6.dp))
         }
     }

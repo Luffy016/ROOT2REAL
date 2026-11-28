@@ -17,8 +17,16 @@ android {
         targetSdk = 36
         versionCode = 3
         versionName = "0.3.0"
+        buildConfigField("int", "PREVIEW_DAYS", "0")
     }
     buildTypes {
+        // Side-by-side install whose clock runs ahead and auto-plays the past days: shows the app after weeks of use.
+        create("preview") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+            buildConfigField("int", "PREVIEW_DAYS", "61")
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -28,7 +36,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
