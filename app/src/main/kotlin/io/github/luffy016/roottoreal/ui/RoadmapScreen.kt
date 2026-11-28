@@ -6,6 +6,8 @@ import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -208,7 +210,10 @@ private fun PlanList(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
                 result[d] == "BEFORE_ENROLLMENT" -> "Before you joined" to MaterialTheme.colorScheme.onSurfaceVariant
                 else -> "" to MaterialTheme.colorScheme.onSurfaceVariant
             }
-            Column(Modifier.fillMaxWidth().clickable { open = if (open == d) -1 else d }.padding(vertical = 10.dp)) {
+            val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+            Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                .then(if (d == current) Modifier.background(CardRaised, shape).border(1.dp, Signal, shape) else Modifier)
+                .clickable { open = if (open == d) -1 else d }.padding(horizontal = if (d == current) 12.dp else 0.dp, vertical = 10.dp)) {
                 Row {
                     Text("Day $d · ${friendlyDate(date)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
                         color = if (d == current) Signal else MaterialTheme.colorScheme.onSurface)

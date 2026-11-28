@@ -3,6 +3,9 @@ package io.github.luffy016.roottoreal.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -70,9 +73,11 @@ fun TodayScreen(ui: TodayUi, modifier: Modifier, onState: (MissionItem, TaskStat
         else -> null
     }
 
-    LazyColumn(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    LazyColumn(modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Column(Modifier.padding(vertical = 16.dp)) {
+            androidx.compose.material3.Card(shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
+            Column(Modifier.padding(20.dp)) {
                 Text(friendlyDate(m.date), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                 Text(header, style = MaterialTheme.typography.headlineMedium)
                 listOfNotNull(phase, m.title).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
@@ -80,22 +85,23 @@ fun TodayScreen(ui: TodayUi, modifier: Modifier, onState: (MissionItem, TaskStat
                 }
                 if (counted.isNotEmpty()) {
                     Spacer(Modifier.padding(6.dp))
-                    LinearProgressIndicator(progress = { done.toFloat() / counted.size }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = status })
+                    LinearProgressIndicator(progress = { done.toFloat() / counted.size },
+                        modifier = Modifier.fillMaxWidth().height(8.dp).semantics { contentDescription = status },
+                        trackColor = Border, strokeCap = androidx.compose.ui.graphics.StrokeCap.Round, gapSize = 0.dp, drawStopIndicator = {})
                 }
                 Text(status, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp),
                     color = if (left.isEmpty() && counted.isNotEmpty()) Signal else MaterialTheme.colorScheme.onSurface)
                 dayNote?.let { Text(it, color = Amber, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp)) }
                 m.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp)) }
-                androidx.compose.material3.OutlinedButton(onClick = onFocus, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Focus mode: block distracting apps") }
-                if (done == 0 && m.items.isNotEmpty()) Text("Tip: tap a task to see what to do and which video to watch.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                androidx.compose.material3.FilledTonalButton(onClick = onFocus, modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp)) { Text("Focus mode: block distracting apps") }
             }
-            HorizontalDivider()
+            }
+            if (done == 0 && m.items.isNotEmpty()) Text("Tip: tap a task to see what to do and which video to watch.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
         }
         if (m.items.isEmpty()) item { Text("Nothing scheduled today. Enjoy the break.", Modifier.padding(vertical = 24.dp)) }
         items(m.items, key = { it.instanceKey }) { item ->
             TaskRow(ui, item, expanded = open == item.instanceKey, onToggleOpen = { open = if (open == item.instanceKey) null else item.instanceKey }, onState, onCheck)
-            HorizontalDivider()
         }
     }
 }
@@ -112,16 +118,20 @@ private fun TaskRow(ui: TodayUi, item: MissionItem, expanded: Boolean, onToggleO
         else -> item.state != TaskState.LOCKED
     }
     val track = ui.active.roadmap.tracks.firstOrNull { it.id == t.track }?.title
-    Column(Modifier.fillMaxWidth().clickable(onClick = onToggleOpen).padding(vertical = 8.dp)) {
+    val dot = ui.active.roadmap.tracks.firstOrNull { it.id == t.track }?.color
+        ?.let { runCatching { androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(it)) }.getOrNull() } ?: Muted
+    androidx.compose.material3.Card(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = if (item.done) Background else Card)) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onToggleOpen).padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(
                 checked = item.done,
                 enabled = item.done || canComplete,
                 onCheckedChange = { onState(item, if (item.done) TaskState.AVAILABLE else TaskState.COMPLETED) },
             )
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(top = 4.dp)) {
                 Text(
-                    t.title,
+                    t.title, style = MaterialTheme.typography.titleSmall,
                     textDecoration = if (item.done) TextDecoration.LineThrough else null,
                     color = if (item.state == TaskState.SKIPPED) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 )
@@ -133,8 +143,11 @@ private fun TaskRow(ui: TodayUi, item: MissionItem, expanded: Boolean, onToggleO
                     "do the earlier task first".takeIf { item.state == TaskState.LOCKED },
                     "skipped".takeIf { item.state == TaskState.SKIPPED },
                 )
-                Text(tags.joinToString(" · "), style = MaterialTheme.typography.labelSmall,
-                    color = if (item.carryCount > 0) Amber else MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+                    androidx.compose.foundation.layout.Box(Modifier.size(8.dp).background(dot, androidx.compose.foundation.shape.CircleShape))
+                    Text(tags.joinToString(" · "), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 6.dp),
+                        color = if (item.carryCount > 0) Amber else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         if (expanded) {
@@ -147,6 +160,7 @@ private fun TaskRow(ui: TodayUi, item: MissionItem, expanded: Boolean, onToggleO
             }
             Details(item, checks, links, onState, onCheck)
         }
+    }
     }
 }
 
