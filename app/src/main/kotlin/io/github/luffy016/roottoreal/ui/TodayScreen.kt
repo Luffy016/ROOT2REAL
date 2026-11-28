@@ -138,8 +138,6 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
     val next = m.items.firstOrNull { !it.done && it.state != TaskState.SKIPPED && it.state != TaskState.LOCKED && it.task.priority == "required" }
         ?: m.items.firstOrNull { !it.done && it.state != TaskState.SKIPPED && it.state != TaskState.LOCKED }
     val ordered = listOfNotNull(next) + m.items.filter { it !== next }
-    val journal by repo.journalFlow(ui.active.enrollment.id).collectAsState(emptyList())
-    val todayNote = journal.firstOrNull { it.logicalDate == m.date.toString() }
     val pause by androidx.compose.runtime.produceState<io.github.luffy016.roottoreal.data.PauseEntity?>(null, ui) { value = repo.activePause(ui.active, ui.active.today()) }
     var camp by rememberSaveable { mutableStateOf(false) }
     val now = io.github.luffy016.roottoreal.data.SimClock.now().atZone(ui.active.zone)
@@ -228,14 +226,11 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
             if (!cleared) Companion(beat, left.size, next?.task?.title)
             if (pause == null && m.status is DayStatus.Journey) TextButton(onClick = { camp = true }) { Text("Need a break? Make camp") }
             if (camp) CampDialog(canStartToday = !doneToday, maxDays = ui.active.settings.schedule.maxPauseDays, onDismiss = { camp = false }, onCamp = onCamp)
-            // Journal: SWIGO asks once the floor is cleared, or in the evening after some work.
-            if (m.status is DayStatus.Journey && (cleared || (now.hour >= 18 && doneToday) || todayNote != null))
-                Box(Modifier.padding(top = 4.dp)) { JournalCard(todayNote, cleared, onJournal) }
         }
         if (m.items.isEmpty()) item { Text("No quests on this floor. Enjoy the break.", Modifier.padding(vertical = 24.dp)) }
         itemsIndexed(ordered, key = { _, it -> it.instanceKey }) { i, item ->
             QuestCard(ui, item, featured = item === next, boss = m.dayType == "assessment", expanded = open == item.instanceKey,
-                onToggleOpen = { open = if (open == item.instanceKey) null else item.instanceKey }, onState, onCheck, Modifier.animateItem().entrance(5 + i))
+                onToggleOpen = { open = if (open == item.instanceKey) null else item.instanceKey }, onState, onCheck, Modifier.animateItem().entrance(4 + i))
         }
     }
 }

@@ -191,7 +191,6 @@ fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier, onReport: () ->
     if (ui == null) return EmptyState(modifier, "No stats yet", "Your progress shows up here once you've started.")
     val e = ui.active.enrollment.id
     val progress by repo.progressFlow(e).collectAsState(emptyList())
-    val journal by repo.journalFlow(e).collectAsState(emptyList())
     val days by repo.daysFlow(e).collectAsState(emptyList())
     val attempts by repo.attemptsFlow(e).collectAsState(emptyList())
     val r = ui.active.roadmap; val n = r.roadmap!!.durationDays
@@ -265,10 +264,6 @@ fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier, onReport: () ->
                 Stat("Answers given", "${attempts.size}")
                 Text("Day by day", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
             }
-        }
-        item {
-            Text("Journal", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp))
-            JournalList(journal)
         }
         if (details) items(days.reversed(), key = { it.logicalDate }) { d ->
             val word = mapOf("COMPLETE" to "done", "PARTIAL" to "partly done", "MISSED" to "missed", "REST" to "rest", "PAUSED" to "paused",

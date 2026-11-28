@@ -1,6 +1,8 @@
 package io.github.luffy016.roottoreal.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -177,5 +179,29 @@ fun WeekReportSheet(repo: Repo, ui: TodayUi, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium, color = Crimson)
             }
         }
+    }
+}
+
+/** The Journal: its own place (next to Settings), so Quests stays about today's quests. */
+@Composable
+fun JournalScreen(repo: Repo, ui: TodayUi?, modifier: Modifier, onSave: (String, Int) -> Unit, onClose: () -> Unit) {
+    androidx.activity.compose.BackHandler(onBack = onClose)
+    val entries by (ui?.let { repo.journalFlow(it.active.enrollment.id) } ?: kotlinx.coroutines.flow.flowOf(emptyList())).collectAsState(emptyList())
+    androidx.compose.foundation.lazy.LazyColumn(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                Text("Journal", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = onClose) { Text("Done") }
+            }
+            Text("One line a day: how it felt, what you learned. It helps on hard days to see how far you've come.",
+                style = MaterialTheme.typography.bodySmall, color = Muted)
+            if (ui != null) {
+                val today = ui.mission.date.toString()
+                val cleared = ui.mission.items.filter { it.task.priority == "required" }.let { r -> r.isNotEmpty() && r.all { it.done } }
+                Box(Modifier.padding(vertical = 12.dp)) { JournalCard(entries.firstOrNull { it.logicalDate == today }, cleared, onSave) }
+                Text("Earlier", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            }
+        }
+        item { JournalList(entries.filter { it.logicalDate != ui?.mission?.date?.toString() }) }
     }
 }

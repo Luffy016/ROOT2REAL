@@ -41,11 +41,14 @@ fun CountingText(value: Int, style: TextStyle, color: Color, modifier: Modifier 
     Text(format(shown), style = style, color = color, modifier = modifier)
 }
 
-/** Rises and fades in once, [index] steps after the screen opens: one orchestrated entrance, not per-tap noise. */
-fun Modifier.entrance(index: Int): Modifier = composed {
+/**
+ * Rises and fades in once, [index] steps after the screen opens: one orchestrated entrance, not per-tap noise.
+ * Only the first few positions animate; anything scrolled into view later appears at once (no waiting while scrolling).
+ */
+fun Modifier.entrance(index: Int): Modifier = if (index > 6) this else composed {
     val still = rememberReducedMotion()
     val p = remember { Animatable(if (still) 1f else 0f) }
-    LaunchedEffect(Unit) { if (!still) { delay(index * 55L); p.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow)) } }
+    LaunchedEffect(Unit) { if (!still) { delay(index * 40L); p.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) } }
     graphicsLayer { alpha = p.value.coerceIn(0f, 1f); translationY = (1f - p.value) * 28.dp.toPx() }
 }
 

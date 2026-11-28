@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -109,6 +110,7 @@ class MainActivity : ComponentActivity() {
                 var tab by rememberSaveable { mutableStateOf(Tab.Today) }
                 var focus by rememberSaveable { mutableStateOf(false) }
                 var settings by rememberSaveable { mutableStateOf(false) }
+                var journal by rememberSaveable { mutableStateOf(false) }
                 // SWIGO's tour: -1 = not showing; runs once after the first roadmap, replayable from Settings.
                 val uiPrefs = remember { getSharedPreferences("ui", MODE_PRIVATE) }
                 var tour by rememberSaveable { mutableStateOf(-1) }
@@ -142,9 +144,10 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = {
-                    if (!focus && !settings) Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!focus && !settings && !journal) Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("ROOT//TO//REAL", style = MaterialTheme.typography.titleLarge, color = io.github.luffy016.roottoreal.ui.Gold, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { settings = true }) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
+                        IconButton(onClick = { journal = true; settings = false }) { Icon(Icons.Filled.EditNote, contentDescription = "Journal") }
+                        IconButton(onClick = { settings = true; journal = false }) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
                     }
                 }, bottomBar = {
                     NavigationBar {
@@ -171,6 +174,7 @@ class MainActivity : ComponentActivity() {
                     if (importUi != ImportUi.Idle) return@Scaffold RoadmapScreen(vm, importUi, today, m)
                     LaunchedEffect(today != null) { if (today != null && tour < 0 && !uiPrefs.getBoolean("tourDone", false)) tour = 0 }
                     LaunchedEffect(tour >= 0) { if (tour >= 0) { focus = false; settings = false } }
+                    if (journal) return@Scaffold io.github.luffy016.roottoreal.ui.JournalScreen(vm.repo, today, m, onSave = vm::saveJournal) { journal = false }
                     if (settings) return@Scaffold SettingsScreen(vm, today, m, onTour = { settings = false; tour = 0 }) { settings = false }
                     AnimatedContent(
                         targetState = tab,
