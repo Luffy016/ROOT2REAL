@@ -19,6 +19,7 @@ import io.github.luffy016.rtr.MissionItem
 import io.github.luffy016.rtr.Plan
 import io.github.luffy016.rtr.Progress
 import io.github.luffy016.rtr.Question
+import io.github.luffy016.rtr.Repeat
 import io.github.luffy016.rtr.ReciteQueue
 import io.github.luffy016.rtr.Response
 import io.github.luffy016.rtr.RtrFile
@@ -53,6 +54,7 @@ data class UpdatePlan(val diff: RoadmapDiff, val changedCompleted: List<String>)
     val progress: List<TaskProgressEntity>, val events: List<TaskEventEntity>, val days: List<DayRecordEntity>,
     val attempts: List<AttemptEntity>, val overrides: List<OverrideEntity>, val xp: List<XpEntity>,
     val focus: List<FocusSessionEntity> = emptyList(), val blocks: List<BlockEventEntity> = emptyList(),
+    val repeats: List<RepeatEntity> = emptyList(),
 )
 
 /** The app's clock. Preview builds run it ahead (and pin it while seeding); real builds use the device time. */
@@ -110,7 +112,8 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
     suspend fun active(): Active? {
         val e = dao.active() ?: return null
         val r = roadmap(e.versionId)
-        val plan = Plan(LocalDate.parse(e.startDate), e.joinDay, dayStartsAt = LocalTime.of(e.dayStartMin / 60, e.dayStartMin % 60))
+        val repeats = dao.repeats(e.id).map { Repeat(LocalDate.parse(it.startDate), it.gateDay, it.length, it.attempt) }
+        val plan = Plan(LocalDate.parse(e.startDate), e.joinDay, dayStartsAt = LocalTime.of(e.dayStartMin / 60, e.dayStartMin % 60), repeats = repeats)
         return Active(e, r, Schedule(r), plan)
     }
 
@@ -122,7 +125,8 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
         dao.progress(e).associate { it.instanceKey to it.checked.split(',').filter(String::isNotEmpty).toSet() }
 
     /** Closes every unclosed logical date before today, one transaction each (RTR §16.5). */
-    suspend fun catchUp(a: Active) {
+    suspend fun catchUp(a0: Active) {
+        var a = a0
         val today = a.today()
         var d = a.enrollment.lastClosedDate?.let { LocalDate.parse(it).plusDays(1) } ?: a.plan.startDate
         while (d < today) {
@@ -141,8 +145,10 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
                 if (c.record.result == DayResult.COMPLETE)
                     dao.insertXp(XpEntity(enrollmentId = a.enrollment.id, sourceKey = "day:${a.enrollment.id}:$date", amount = a.settings.scoring.dayCompleteBonus.coerceIn(0, 200),
                         reason = "Day complete", reversesId = null, at = now, logicalDate = date.toString()))
+                c.repeat?.let { dao.insertRepeat(RepeatEntity(a.enrollment.id, it.start.toString(), it.gateDay, it.length, it.attempt)) }
                 dao.setLastClosed(a.enrollment.id, date.toString())
             }
+            if (c.repeat != null) a = active()!! // later dates now fall on the retry
             d = d.plusDays(1)
         }
     }
@@ -299,7 +305,7 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
     suspend fun exportArchive(): String = withContext(Dispatchers.IO) {
         val versions = dao.allVersions().map { v -> VersionDump(v, File(v.dir).listFiles()!!.sortedBy { it.name }.map { it.readText() }) }
         archiveJson.encodeToString(Archive.serializer(), Archive("rtr-progress/1", System.currentTimeMillis(), versions, dao.allEnrollments(),
-            dao.allProgress(), dao.allEvents(), dao.allDays(), dao.allAttempts(), dao.allOverrides(), dao.allXp(), dao.allFocus(), dao.allBlocks()))
+            dao.allProgress(), dao.allEvents(), dao.allDays(), dao.allAttempts(), dao.allOverrides(), dao.allXp(), dao.allFocus(), dao.allBlocks(), dao.allRepeats()))
     }
 
     /** Parses and checks an untrusted archive without changing anything. Throws with a readable message. */
@@ -324,10 +330,10 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
             }
         }
         db.withTransaction {
-            dao.wipeBlocks(); dao.wipeFocus(); dao.wipeXp(); dao.wipeOverrides(); dao.wipeAttempts(); dao.wipeDays(); dao.wipeEvents(); dao.wipeProgress(); dao.wipeEnrollments(); dao.wipeVersions()
+            dao.wipeRepeats(); dao.wipeBlocks(); dao.wipeFocus(); dao.wipeXp(); dao.wipeOverrides(); dao.wipeAttempts(); dao.wipeDays(); dao.wipeEvents(); dao.wipeProgress(); dao.wipeEnrollments(); dao.wipeVersions()
             dao.putVersions(versions); dao.putEnrollments(a.enrollments); dao.putProgress(a.progress); dao.putEvents(a.events)
             dao.putDays(a.days); dao.putAttempts(a.attempts); dao.putOverrides(a.overrides); dao.putXp(a.xp)
-            dao.putFocus(a.focus); dao.putBlocks(a.blocks)
+            dao.putFocus(a.focus); dao.putBlocks(a.blocks); dao.putRepeats(a.repeats)
         }
         cache.clear()
     }
@@ -365,6 +371,7 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
     fun daysFlow(e: Long) = dao.daysFlow(e)
     fun attemptsFlow(e: Long) = dao.attemptsFlow(e)
     fun progressFlow(e: Long) = dao.progressFlow(e)
+    fun focusFlow() = dao.focusFlow()
 }
 
 private fun Progress.toEntity(e: Long, now: Long, checked: String) =

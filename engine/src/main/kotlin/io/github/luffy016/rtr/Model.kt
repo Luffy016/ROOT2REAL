@@ -70,6 +70,7 @@ data class Settings(
     val schedule: ScheduleSettings = ScheduleSettings(),
     val dayCompletion: DayCompletion = DayCompletion(),
     val missedDay: MissedDay = MissedDay(),
+    val missedGate: MissedGate = MissedGate(),
     val streak: StreakSettings = StreakSettings(),
     val quiz: QuizSettings = QuizSettings(),
     val scoring: Scoring = Scoring(),
@@ -95,6 +96,8 @@ data class MissedDay(
     val carryExpiresAfterDays: Int = 3,
     val backlog: Boolean = true,
 )
+/** A gate day (a task tagged "gate") not completed: replay the [repeatDays] days before it, then retry. 0 = off. */
+@Serializable data class MissedGate(val repeatDays: Int = 0, val maxRepeats: Int = 2)
 @Serializable data class StreakSettings(val freezes: Freezes? = null)
 @Serializable data class Freezes(val earnEveryDays: Int, val max: Int)
 @Serializable

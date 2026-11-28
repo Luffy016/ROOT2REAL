@@ -94,6 +94,32 @@ class EngineTest {
         assertEquals(DayStatus.Maintenance(1), s.status(LocalDate.of(2027, 1, 5), plan))
     }
 
+    @Test fun failedGateReplaysTheWeekThenRetries() {
+        fun t(d: Int, gate: Boolean = false) = """{"day":$d,"tasks":[{"id":"t$d","title":"T$d","type":"learn","durationMinutes":5${if (gate) ""","tags":["gate"]""" else ""}}]}"""
+        val r = ok(SourceFile("t", minimal((1..3).joinToString(",") { t(it) } + "," + t(4, gate = true),
+            ""","settings":{"missedGate":{"repeatDays":2,"maxRepeats":1},"missedDay":{"carryForward":"required"}}""")))
+        val s = Schedule(r)
+        val start = LocalDate.of(2027, 1, 1)
+        fun done(vararg keys: String) = keys.associateWith { Progress(it, Schedule.taskKeyOf(it), 0, start, TaskState.COMPLETED) }
+        val gateDate = start.plusDays(3)
+        val c = s.close(gateDate, Plan(start), done("t1", "t2", "t3"))
+        val rep = Repeat(start.plusDays(4), gateDay = 4, length = 2, attempt = 1)
+        assertEquals(rep, c.repeat)
+        assertEquals(TaskState.MISSED, c.updates.single().state) // not carried: the retry replaces it
+        val plan = Plan(start, repeats = listOf(rep))
+        assertEquals(DayStatus.Journey(2, 1), s.status(start.plusDays(4), plan))
+        assertEquals(DayStatus.Journey(3, 1), s.status(start.plusDays(5), plan))
+        assertEquals(DayStatus.Journey(4, 1), s.status(start.plusDays(6), plan))
+        assertEquals(DayStatus.Journey(5), s.status(start.plusDays(7), plan)) // later days shifted by 3
+        assertEquals(start.plusDays(7), s.dateOf(5, plan))
+        assertEquals(listOf("t2~r1"), s.mission(start.plusDays(4), plan, done("t1", "t2", "t3")).items.map { it.instanceKey })
+        assertEquals("t2", Schedule.taskKeyOf("t2~r1"))
+        // Last retry used: failing again moves on.
+        assertEquals(null, s.close(start.plusDays(6), plan, emptyMap()).repeat)
+        // Passing the gate never repeats.
+        assertEquals(null, s.close(gateDate, Plan(start), done("t1", "t2", "t3", "t4")).repeat)
+    }
+
     @Test fun lockedUntilDependencyDone() {
         val s = Schedule(ok(ex("minimal.rtr.json")))
         val plan = Plan(LocalDate.of(2027, 1, 1))

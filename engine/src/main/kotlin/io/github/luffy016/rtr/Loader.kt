@@ -123,7 +123,7 @@ object RtrLoader {
         "checklist", "journalTemplate", "minScorePercent", "renamedFrom", "durationDays", "createdAt", "authors",
         "language", "subject", "version", "accepted", "explanation", "unlock", "reverse", "prompt", "answer", "tags",
         "difficulty", "maxCarriedTasks", "maxCarriedMinutes", "carryForward", "carryExpiresAfterDays", "dayStartsAt",
-        "dailyMinutes", "questionsPerDay", "maxNewPerDay", "fragmentOf", "description", "notes", "tasks", "day",
+        "dailyMinutes", "questionsPerDay", "maxNewPerDay", "missedGate", "repeatDays", "maxRepeats", "fragmentOf", "description", "notes", "tasks", "day",
     )
 
     private fun stripExtensions(e: JsonElement): JsonElement = when (e) {

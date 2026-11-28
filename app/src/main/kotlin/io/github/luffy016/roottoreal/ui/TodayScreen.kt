@@ -92,7 +92,6 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
     val streak = Streaks.current(days.map { DayRecord(LocalDate.parse(it.logicalDate), it.day, DayResult.valueOf(it.result), it.requiredDone, it.requiredTotal) },
         ui.active.settings.streak.freezes)
     val titles = ui.active.settings.scoring.levelTitles
-    LevelUpWatcher(xpTotal, titles)
 
     val floor = when (val s = m.status) {
         is DayStatus.Journey -> "Floor ${s.day} of $total"
@@ -113,7 +112,8 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
         done == 0 -> "${counted.size} quests today · about ${duration(left.sumOf { it.task.durationMinutes })}"
         else -> "$done of ${counted.size} quests done · ${left.size} to go"
     }
-    val dayNote = when (m.dayType) {
+    val attempt = (m.status as? DayStatus.Journey)?.attempt ?: 0
+    val dayNote = if (attempt > 0) (if (m.dayType == "assessment") "Boss gate rematch: second chance to conquer this castle." else "Retraining: replaying this floor before the gate rematch.") else when (m.dayType) {
         "review" -> "Review floor: go over this week and write it up."
         "assessment" -> "Boss gate: prove you've mastered this stage."
         "buffer" -> "Safe room: finish anything left over."
@@ -131,11 +131,15 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
                     Text(friendlyDate(m.date).uppercase() + (phase?.let { " · $it" } ?: ""), style = MaterialTheme.typography.labelSmall, color = Muted)
                     Text(floor, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 2.dp))
                     Spacer(Modifier.padding(4.dp))
-                    Box(Modifier.fillMaxWidth().heightIn(min = 8.dp).clip(RoundedCornerShape(4.dp)).background(Border).semantics { contentDescription = status }) {
-                        Box(Modifier.fillMaxWidth(progress).heightIn(min = 8.dp).clip(RoundedCornerShape(4.dp)).background(Emerald))
+                    // Gate days: the bar is the boss's health, draining as you clear its quests.
+                    val boss = m.dayType == "assessment"
+                    if (boss) Text("BOSS HP", style = MaterialTheme.typography.labelSmall, color = Crimson, modifier = Modifier.padding(bottom = 4.dp))
+                    Box(Modifier.fillMaxWidth().heightIn(min = if (boss) 12.dp else 8.dp).clip(RoundedCornerShape(6.dp)).background(Border).semantics { contentDescription = status }) {
+                        Box(Modifier.fillMaxWidth(if (boss) 1f - progress else progress).heightIn(min = if (boss) 12.dp else 8.dp).clip(RoundedCornerShape(6.dp))
+                            .background(if (boss) Crimson else Emerald))
                     }
                     Text(status, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp), color = if (cleared) Emerald else Ink)
-                    dayNote?.let { Text(it, color = if (m.dayType == "assessment") Crimson else Amber, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp)) }
+                    dayNote?.let { Text(it, color = if (m.dayType == "assessment" || attempt > 0) Crimson else Amber, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp)) }
                     m.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp)) }
                     FilledTonalButton(onClick = onFocus, modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 52.dp)) {
                         Icon(Icons.Filled.Shield, contentDescription = null, modifier = Modifier.size(18.dp))

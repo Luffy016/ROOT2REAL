@@ -71,7 +71,7 @@ fun RoadmapScreen(vm: AppViewModel, importUi: ImportUi, today: TodayUi?, modifie
         is ImportUi.Failed -> Findings(importUi.findings, modifier, onBack = vm::cancelImport)
         is ImportUi.Preview -> Preview(importUi, modifier, onCancel = vm::cancelImport, onActivate = { start, join -> vm.confirmImport(importUi, start, join) },
             onUpdate = { reopen -> vm.confirmUpdate(importUi, reopen) })
-        ImportUi.Idle -> if (today == null) Welcome(modifier, files) else PlanList(vm, today, modifier)
+        ImportUi.Idle -> if (today == null) Welcome(modifier, files) else WorldMap(vm, today, modifier)
     }
 }
 
@@ -189,8 +189,9 @@ private fun Preview(p: ImportUi.Preview, modifier: Modifier, onCancel: () -> Uni
     }
 }
 
+/** Floors of one stretch of the journey (a castle's stage), with today's floor highlighted. */
 @Composable
-private fun PlanList(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
+internal fun FloorList(vm: AppViewModel, ui: TodayUi, range: IntRange, modifier: Modifier) {
     val r = ui.active.roadmap; val n = r.roadmap!!.durationDays
     val byDay = r.days.associateBy { it.day }
     val records by vm.repo.daysFlow(ui.active.enrollment.id).collectAsState(emptyList())
@@ -198,24 +199,17 @@ private fun PlanList(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
     val current = (ui.mission.status as? DayStatus.Journey)?.day ?: 0
     var open by rememberSaveable { mutableStateOf(current) }
     // Start the map at today's floor instead of the entrance.
-    val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, current - 1))
-    val completed = records.count { it.result == "COMPLETE" }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = if (current in range) current - range.first else 0)
     // Current floor glows softly so it's easy to find while scrolling.
     val glow by androidx.compose.animation.core.rememberInfiniteTransition(label = "glow").animateFloat(
         0.35f, 0.9f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1200), androidx.compose.animation.core.RepeatMode.Reverse), label = "g")
     LazyColumn(modifier.padding(horizontal = 16.dp), state = list) {
-        item {
-            Column(Modifier.padding(vertical = 12.dp)) {
-                Text("Dungeon map", style = MaterialTheme.typography.headlineSmall)
-                Text("$completed of $n floors cleared · tap a floor to see its quests", color = Muted, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        items((1..n).toList(), key = { it }) { d ->
+        items(range.toList(), key = { it }) { d ->
             val day = byDay[d]
             val phase = r.phases.firstOrNull { d in it.fromDay..it.toDay }
-            if (phase != null && phase.fromDay == d) Text(phase.title.uppercase(), style = MaterialTheme.typography.labelSmall, color = Gold,
+            if (phase != null && phase.fromDay == d && d != range.first) Text(phase.title.uppercase(), style = MaterialTheme.typography.labelSmall, color = Gold,
                 modifier = Modifier.padding(start = 52.dp, top = 18.dp, bottom = 6.dp))
-            val date = ui.active.plan.startDate.plusDays((d - 1).toLong())
+            val date = ui.active.schedule.dateOf(d, ui.active.plan)
             val gate = day?.type == "assessment"
             val res = result[d]
             val (nodeColor, label) = when {

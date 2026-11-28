@@ -1,7 +1,33 @@
 package io.github.luffy016.roottoreal.ui
 
-import android.content.Context
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.Button
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import io.github.luffy016.roottoreal.R
+import kotlin.math.sin
+import kotlin.random.Random
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -18,22 +44,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -101,19 +122,45 @@ fun HeroBanner(total: Int, streak: Int, titles: List<String>) {
     }
 }
 
-/** Shows a level-up dialog once per new level reached (remembered across launches). */
+/** Full-screen celebration: rotating torch rays, falling embers, the mascot, and the new level popping in. */
 @Composable
-fun LevelUpWatcher(total: Int, titles: List<String>) {
-    val ctx = LocalContext.current
-    val prefs = remember { ctx.getSharedPreferences("ui", Context.MODE_PRIVATE) }
-    val level = Xp.level(total)
-    var shown by remember { mutableIntStateOf(prefs.getInt("level", level)) }
-    LaunchedEffect(Unit) { if (!prefs.contains("level")) prefs.edit().putInt("level", level).apply() }
-    if (level > shown) AlertDialog(
-        onDismissRequest = { shown = level; prefs.edit().putInt("level", level).apply() },
-        icon = { LevelBadge(level, 72) },
-        title = { Text("Level up!", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center) },
-        text = { Text("You reached level $level: ${rankFor(level, titles)}. Keep clearing floors.", textAlign = TextAlign.Center) },
-        confirmButton = { TextButton(onClick = { shown = level; prefs.edit().putInt("level", level).apply() }) { Text("Onward") } },
-    )
+fun LevelUpScreen(level: Int, rank: String, newRank: Boolean, onDone: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val pop = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow))
+    }
+    val time = rememberInfiniteTransition(label = "lv")
+    val spin by time.animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)), label = "spin")
+    val fall by time.animateFloat(0f, 1f, infiniteRepeatable(tween(4_000, easing = LinearEasing)), label = "fall")
+    val bob by time.animateFloat(-10f, 10f, infiniteRepeatable(tween(1_300), RepeatMode.Reverse), label = "bob")
+    val embers = remember { List(70) { Spark(Random.nextFloat(), Random.nextFloat(), 0.5f + Random.nextFloat(), 2f + Random.nextFloat() * 4f, listOf(Gold, Ember, Amber, Emerald)[it % 4]) } }
+    Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF2A2036), Background))), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                rotate(spin, center) {
+                    for (i in 0 until 12) drawArc(Gold.copy(alpha = 0.07f), i * 30f, 12f, true,
+                        topLeft = Offset(center.x - size.maxDimension, center.y - size.maxDimension), size = Size(size.maxDimension * 2, size.maxDimension * 2))
+                }
+                embers.forEach { e ->
+                    val y = ((fall * e.speed + e.phase) % 1f) * size.height
+                    val x = e.x * size.width + sin((fall * 6.283f * 2) + e.phase * 10) * 18f
+                    drawCircle(e.color.copy(alpha = 0.8f), radius = e.r, center = Offset(x, y))
+                }
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
+                Image(painterResource(R.drawable.mascot), contentDescription = null, modifier = Modifier.size(140.dp).offset(y = bob.dp))
+                Text("LEVEL UP!", style = MaterialTheme.typography.displaySmall, color = Gold, modifier = Modifier.padding(top = 8.dp))
+                Box(Modifier.padding(vertical = 20.dp).scale(pop.value)) { LevelBadge(level, 120) }
+                Text(if (newRank) "New rank unlocked" else "Rank", style = MaterialTheme.typography.labelSmall, color = if (newRank) Emerald else Muted)
+                Text(rank, style = MaterialTheme.typography.headlineMedium, color = Ink, textAlign = TextAlign.Center)
+                Text("Every quest you clear makes you stronger. Keep climbing.", style = MaterialTheme.typography.bodyMedium, color = Muted,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+                Button(onClick = onDone, modifier = Modifier.padding(top = 28.dp).fillMaxWidth().heightIn(min = 52.dp)) { Text("Onward") }
+            }
+        }
+    }
 }
+
+private class Spark(val x: Float, val phase: Float, val speed: Float, val r: Float, val color: Color)

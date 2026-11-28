@@ -214,6 +214,22 @@ Rules:
 3. Backlog tasks appear on `buffer` days (§8.1) and in a backlog list the learner can work through at any time. They never inflate a normal day's mission.
 4. With `carryForward: "none"`, nothing moves. A missed day never doubles the next day's workload.
 
+### 6.4.1 `settings.missedGate` — retrying a failed gate (calendar mode)
+
+A **gate** is a journey day with at least one task tagged `"gate"`.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `repeatDays` | integer 0–30 | `0` | When a gate day closes as anything but complete, replay this many days before it, then the gate again. `0` turns the rule off. |
+| `maxRepeats` | integer 0–10 | `2` | Retries per gate. After the last retry the journey moves on whatever the result. |
+
+Rules:
+
+1. The repeat starts the day after the failed gate. It replays days `gate − repeatDays` … `gate − 1` in order, then the gate day. If the gate is earlier than `repeatDays + 1`, fewer days are replayed.
+2. Every later day moves back by `repeatDays + 1` calendar days, like a pause.
+3. Replayed tasks are new instances: their earlier completion does not carry over, and they can earn XP again.
+4. Unfinished tasks of the failed gate are marked missed, not carried: the retry replaces them.
+
 ### 6.5 `settings.streak`
 
 | Field | Type | Default | Meaning |

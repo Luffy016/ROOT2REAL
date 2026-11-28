@@ -214,6 +214,14 @@
           },
           "additionalProperties": false
         },
+        "missedGate": {
+          "type": "object",
+          "properties": {
+            "repeatDays": { "type": "integer", "minimum": 0, "maximum": 30 },
+            "maxRepeats": { "type": "integer", "minimum": 0, "maximum": 10 }
+          },
+          "additionalProperties": false
+        },
         "streak": {
           "type": "object",
           "properties": {

@@ -19,18 +19,28 @@ data class Progress(
     val carryCount: Int = 0,
 )
 
+/**
+ * A failed gate (settings.missedGate): from [start], replay the [length] days before gate day [gateDay], then the gate
+ * again on the last date. Later days shift by length + 1. [attempt] counts retries of that gate (1 = first retry).
+ */
+data class Repeat(val start: LocalDate, val gateDay: Int, val length: Int, val attempt: Int) {
+    val end: LocalDate get() = start.plusDays(length.toLong())
+}
+
 /** Enrollment facts the schedule needs. Calendar mode only (RTR §6.2). */
 data class Plan(
     val startDate: LocalDate,
     val joinDay: Int = 1,
     val pauses: List<ClosedRange<LocalDate>> = emptyList(),
     val dayStartsAt: LocalTime = LocalTime.of(4, 0),
+    val repeats: List<Repeat> = emptyList(),
 )
 
 sealed interface DayStatus {
     data object NotStarted : DayStatus
     data object Paused : DayStatus
-    data class Journey(val day: Int) : DayStatus
+    /** [attempt] > 0: a replayed day or gate retry after a failed gate. */
+    data class Journey(val day: Int, val attempt: Int = 0) : DayStatus
     data class Maintenance(val index: Int) : DayStatus
 }
 
@@ -44,7 +54,7 @@ enum class DayResult { COMPLETE, PARTIAL, MISSED, REST, PAUSED, BEFORE_ENROLLMEN
 
 data class DayRecord(val date: LocalDate, val day: Int?, val result: DayResult, val requiredDone: Int, val requiredTotal: Int)
 
-data class Closing(val record: DayRecord, val updates: List<Progress>)
+data class Closing(val record: DayRecord, val updates: List<Progress>, val repeat: Repeat? = null)
 
 object Occurrences {
     /** Main-journey days a routine can occur on, ignoring weekday filters. */
@@ -78,16 +88,35 @@ class Schedule(val roadmap: RtrFile) {
         fun logicalDate(at: Instant, zone: ZoneId, dayStartsAt: LocalTime): LocalDate =
             at.atZone(zone).minusHours(dayStartsAt.hour.toLong()).minusMinutes(dayStartsAt.minute.toLong()).toLocalDate()
 
-        fun taskKeyOf(instanceKey: String) = instanceKey.substringBefore('@')
+        /** Task id of an instance key: id, id@day (routine), with an optional ~rN retry suffix. */
+        fun taskKeyOf(instanceKey: String) = instanceKey.substringBefore('@').substringBefore('~')
+    }
+
+    /** A gate day: any of its tasks is tagged "gate". */
+    fun isGate(day: Int): Boolean = daysByNumber[day]?.tasks?.any { "gate" in it.tags } == true
+
+    /** Calendar date a journey day falls on (first attempt), after pauses and gate repeats that come before it. */
+    fun dateOf(day: Int, plan: Plan): LocalDate {
+        var d = plan.startDate.plusDays((day - 1).toLong())
+        val shifts = plan.pauses.map { it.start to ChronoUnit.DAYS.between(it.start, it.endInclusive) + 1 } +
+            plan.repeats.map { it.start to it.length + 1L }
+        shifts.sortedBy { it.first }.forEach { (from, len) -> if (from <= d) d = d.plusDays(len) }
+        return d
     }
 
     fun status(date: LocalDate, plan: Plan): DayStatus {
         if (plan.pauses.any { date in it }) return DayStatus.Paused
+        // shortcut: a pause overlapping a gate repeat is not handled; pauses have no UI yet.
+        plan.repeats.firstOrNull { date >= it.start && date <= it.end }?.let { r ->
+            val k = ChronoUnit.DAYS.between(r.start, date).toInt()
+            return DayStatus.Journey(if (k < r.length) r.gateDay - r.length + k else r.gateDay, r.attempt)
+        }
         val paused = plan.pauses.sumOf { p ->
             val end = minOf(p.endInclusive, date.minusDays(1))
             if (end < p.start || p.start < plan.startDate) 0L else ChronoUnit.DAYS.between(p.start, end) + 1
         }
-        val day = (ChronoUnit.DAYS.between(plan.startDate, date) - paused + 1).toInt()
+        val inserted = plan.repeats.filter { it.end < date }.sumOf { it.length + 1L }
+        val day = (ChronoUnit.DAYS.between(plan.startDate, date) - paused - inserted + 1).toInt()
         return when {
             day < 1 -> DayStatus.NotStarted
             day > n -> DayStatus.Maintenance(day - n)
@@ -99,8 +128,9 @@ class Schedule(val roadmap: RtrFile) {
     private fun definedInstances(date: LocalDate, status: DayStatus): List<Pair<String, Task>> = when (status) {
         is DayStatus.Journey -> {
             val d = status.day
-            daysByNumber[d]?.tasks.orEmpty().map { it.id to it } +
-                roadmap.routines.filter { d in Occurrences.daysFor(it, n) && Occurrences.weekdayOk(it.schedule, date) }.map { "${it.id}@$d" to it }
+            val r = if (status.attempt > 0) "~r${status.attempt}" else "" // replayed work gets its own instances
+            daysByNumber[d]?.tasks.orEmpty().map { "${it.id}$r" to it } +
+                roadmap.routines.filter { d in Occurrences.daysFor(it, n) && Occurrences.weekdayOk(it.schedule, date) }.map { "${it.id}@$d$r" to it }
         }
         is DayStatus.Maintenance -> {
             val m = status.index
@@ -182,14 +212,21 @@ class Schedule(val roadmap: RtrFile) {
             ok
         }.toSet()
         val next = date.plusDays(1)
+        val g = settings.missedGate
+        val failedGate = status is DayStatus.Journey && result != DayResult.COMPLETE && isGate(status.day) &&
+            g.repeatDays > 0 && status.attempt < g.maxRepeats.coerceAtMost(10) && status.day > 1
+        val repeat = if (!failedGate) null else (status as DayStatus.Journey).let {
+            Repeat(next, it.day, minOf(g.repeatDays, 30, it.day - 1), it.attempt + 1)
+        }
         val updates = unfinished.map { item ->
             val key = Schedule.taskKeyOf(item.instanceKey)
             when {
+                repeat != null -> Progress(item.instanceKey, key, item.originDay, date, TaskState.MISSED, item.carryCount) // retried, not carried
                 item in carry -> Progress(item.instanceKey, key, item.originDay, next, TaskState.CARRIED, item.carryCount + 1)
                 p.backlog && item.task.priority != "optional" -> Progress(item.instanceKey, key, item.originDay, date, TaskState.BACKLOG, item.carryCount)
                 else -> Progress(item.instanceKey, key, item.originDay, date, TaskState.MISSED, item.carryCount)
             }
         }
-        return Closing(DayRecord(date, (status as? DayStatus.Journey)?.day, result, done, required.size), updates)
+        return Closing(DayRecord(date, (status as? DayStatus.Journey)?.day, result, done, required.size), updates, repeat)
     }
 }

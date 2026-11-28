@@ -44,7 +44,7 @@ class TodayWidget : AppWidgetProvider() {
                 val doneCount = req.count { it.done }
                 v.setTextViewText(R.id.w_title, a.roadmap.roadmap!!.title)
                 v.setTextViewText(R.id.w_day, when (val s = m.status) {
-                    is DayStatus.Journey -> "DAY %03d / %03d".format(s.day, a.roadmap.roadmap!!.durationDays)
+                    is DayStatus.Journey -> "DAY %03d / %03d".format(s.day, a.roadmap.roadmap!!.durationDays) + if (s.attempt > 0) " · RETRY" else ""
                     is DayStatus.Maintenance -> "MAINTENANCE"
                     DayStatus.Paused -> "PAUSED"
                     DayStatus.NotStarted -> "Starts ${a.plan.startDate}"

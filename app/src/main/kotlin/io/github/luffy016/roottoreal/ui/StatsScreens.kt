@@ -64,6 +64,9 @@ fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
     val today = ui.active.today().toString()
     val recs = records(days)
     val freezes = ui.active.settings.streak.freezes
+    val stats = rememberGameStats(repo, ui)
+    var hall by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (hall && stats != null) return TrophyHall(stats, modifier) { hall = false }
     LazyColumn(modifier.padding(horizontal = 16.dp)) {
         item {
             androidx.compose.material3.Card(Modifier.fillMaxWidth().padding(top = 8.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
@@ -79,6 +82,7 @@ fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
                     }
                 }
             }
+            stats?.let { TrophyRow(it) { hall = true } }
             Text("You earn XP for finishing quests, answering practice questions and focusing. XP raises your level and rank. It shows effort, not skill.",
                 style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
             Text("RANKS", style = MaterialTheme.typography.labelSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))

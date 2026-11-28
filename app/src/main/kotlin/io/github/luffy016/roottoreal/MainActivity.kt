@@ -141,6 +141,7 @@ class MainActivity : ComponentActivity() {
                         Tab.Roadmap -> RoadmapScreen(vm, importUi, today, m)
                         Tab.Progress -> ProgressScreen(vm.repo, today, m)
                     }
+                    today?.let { io.github.luffy016.roottoreal.ui.GameOverlays(vm.repo, it) }
                 }
             }
         }

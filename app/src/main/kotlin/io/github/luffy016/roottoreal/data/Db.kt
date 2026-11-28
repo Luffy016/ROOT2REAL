@@ -172,6 +172,14 @@ data class BlockEventEntity(
     val action: String, // blocked | bypassed
 )
 
+/** A failed gate being retried (RTR settings.missedGate); the schedule shifts by length + 1 from startDate. */
+@Serializable
+@Entity(
+    tableName = "stage_repeat", primaryKeys = ["enrollmentId", "startDate"],
+    foreignKeys = [ForeignKey(EnrollmentEntity::class, ["id"], ["enrollmentId"], onDelete = ForeignKey.CASCADE)],
+)
+data class RepeatEntity(val enrollmentId: Long, val startDate: String, val gateDay: Int, val length: Int, val attempt: Int)
+
 data class Accuracy(val answered: Int, val correct: Int)
 
 @Dao
@@ -253,16 +261,23 @@ interface RtrDao {
     @Query("SELECT COALESCE(SUM(amount), 0) FROM xp_transaction WHERE logicalDate = :date AND sourceKey LIKE :prefix || '%'")
     suspend fun xpOn(date: String, prefix: String): Int
     @Query("SELECT * FROM xp_transaction ORDER BY at") fun xpFlow(): Flow<List<XpEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertRepeat(r: RepeatEntity)
+    @Query("SELECT * FROM stage_repeat WHERE enrollmentId = :e ORDER BY startDate") suspend fun repeats(e: Long): List<RepeatEntity>
+    @Query("SELECT * FROM stage_repeat") suspend fun allRepeats(): List<RepeatEntity>
+    @Insert suspend fun putRepeats(r: List<RepeatEntity>)
+    @Query("DELETE FROM stage_repeat") suspend fun wipeRepeats()
+    @Query("SELECT * FROM focus_session ORDER BY startedAt") fun focusFlow(): Flow<List<FocusSessionEntity>>
 }
 
 @Database(
     entities = [RoadmapVersionEntity::class, EnrollmentEntity::class, TaskProgressEntity::class, TaskEventEntity::class,
         DayRecordEntity::class, AttemptEntity::class, OverrideEntity::class, XpEntity::class,
-        FocusSessionEntity::class, BlockEventEntity::class],
-    version = 2,
+        FocusSessionEntity::class, BlockEventEntity::class, RepeatEntity::class],
+    version = 3,
     exportSchema = true,
     // Additive only: v1 data is untouched (REL-01). Never add a destructive fallback.
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class RtrDb : RoomDatabase() {
     abstract fun dao(): RtrDao
