@@ -7,6 +7,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import androidx.compose.ui.graphics.toArgb
+import io.github.luffy016.roottoreal.ui.Looks
 import android.os.Build
 import android.os.Bundle
 import android.text.SpannableString
@@ -81,6 +84,7 @@ class TodayWidget : AppWidgetProvider() {
 
         private suspend fun render(ctx: Context) {
             val ids = ids(ctx); if (ids.isEmpty()) return
+            Looks.load(ctx)
             val d = WidgetLoader.load(ctx)
             scheduleMoodChange(ctx, d.nextMoodChange)
             val mgr = AppWidgetManager.getInstance(ctx)
@@ -119,6 +123,33 @@ class TodayWidget : AppWidgetProvider() {
                 swigo.setOnClickPendingIntent(id, broadcast(ctx, 100 + i, ACTION_TOUCH) { putExtra(EXTRA_ZONE, zone) })
             }
             removeAllViews(R.id.swigo_slot); addView(R.id.swigo_slot, swigo)
+            paint(ctx)
+        }
+
+        /** Android 12+ can tint widget views without losing their rounded shapes, so the widget wears the app's look. */
+        private val themed get() = Build.VERSION.SDK_INT >= 31
+        private fun ink(ctx: Context) = if (themed) Looks.look.ink.toArgb() else ctx.getColor(R.color.swigo_ink)
+        private fun muted(ctx: Context) = if (themed) Looks.look.muted.toArgb() else ctx.getColor(R.color.swigo_muted)
+        private fun boss(ctx: Context) = if (themed) Looks.look.boss.toArgb() else ctx.getColor(R.color.swigo_crimson)
+
+        private fun RemoteViews.paint(ctx: Context) {
+            if (!themed) return // older Android keeps SWIGO's own colours (light/dark from the system)
+            val l = Looks.look
+            fun csl(c: androidx.compose.ui.graphics.Color) = ColorStateList.valueOf(c.toArgb())
+            fun tint(id: Int, c: androidx.compose.ui.graphics.Color) = setColorStateList(id, "setBackgroundTintList", csl(c))
+            // Views missing from a layout are skipped by RemoteViews, so one painter serves all four sizes.
+            tint(R.id.root, l.card.copy(alpha = 0.94f))
+            tint(R.id.bubble, l.ink); setTextColor(R.id.bubble, l.bg.toArgb()); setInt(R.id.tail, "setColorFilter", l.ink.toArgb())
+            listOf(R.id.day, R.id.count, R.id.xp, R.id.countdown).forEach { setTextColor(it, l.ink.toArgb()) }
+            listOf(R.id.l_day, R.id.pct, R.id.l_xp, R.id.l_journey, R.id.l_missions, R.id.next, R.id.milestone).forEach { setTextColor(it, l.muted.toArgb()) }
+            listOf(R.id.level, R.id.streak_lit).forEach { tint(it, l.highlight.copy(alpha = 0.16f)); setTextColor(it, l.highlight.toArgb()) }
+            tint(R.id.streak_dim, l.raised); setTextColor(R.id.streak_dim, l.muted.toArgb())
+            listOf(R.id.day_bar, R.id.xp_bar).forEach {
+                setColorStateList(it, "setProgressTintList", csl(l.highlight)); setColorStateList(it, "setProgressBackgroundTintList", csl(l.border))
+            }
+            listOf(R.id.m0, R.id.m1, R.id.m2, R.id.m3, R.id.m4).forEach { tint(it, l.raised) }
+            listOf(R.id.m0_check, R.id.m1_check, R.id.m2_check, R.id.m3_check, R.id.m4_check).forEach { setInt(it, "setColorFilter", l.highlight.toArgb()) }
+            listOf(R.id.a_session, R.id.a_complete).forEach { tint(it, l.highlight); setTextColor(it, l.onHighlight.toArgb()) }
         }
 
         /** Grey until today's first quest is done, as in the app. */
@@ -143,7 +174,7 @@ class TodayWidget : AppWidgetProvider() {
         private fun RemoteViews.missions(ctx: Context, d: WidgetData, rows: Int) {
             // Gate days: the list is the boss.
             setTextViewText(R.id.l_missions, if (d.boss) "Boss gate " else "Missions ")
-            setTextColor(R.id.l_missions, ctx.getColor(if (d.boss) R.color.swigo_crimson else R.color.swigo_muted))
+            setTextColor(R.id.l_missions, if (d.boss) boss(ctx) else muted(ctx))
             val next = d.missions.firstOrNull { !it.done }?.key
             ROWS.take(rows).forEachIndexed { i, (ids, title) ->
                 val (row, box, check) = ids
@@ -156,7 +187,7 @@ class TodayWidget : AppWidgetProvider() {
                     if (m.done) setSpan(StrikethroughSpan(), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     if (m.key == next) setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 })
-                setTextColor(title, ctx.getColor(if (m.done) R.color.swigo_muted else R.color.swigo_ink))
+                setTextColor(title, if (m.done) muted(ctx) else ink(ctx))
                 setContentDescription(box, (if (m.done) "Untick " else "Tick ") + m.title)
                 val openQuest = open(ctx, 300 + i) { putExtra("quest", m.key) }
                 setOnClickPendingIntent(box, if (m.toggleable) broadcast(ctx, 200 + i, ACTION_TOGGLE) { putExtra(EXTRA_KEY, m.key) } else openQuest)

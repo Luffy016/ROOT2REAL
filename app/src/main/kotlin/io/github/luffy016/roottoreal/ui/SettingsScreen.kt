@@ -1,6 +1,7 @@
 package io.github.luffy016.roottoreal.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.selectable
@@ -112,10 +113,22 @@ private fun LookPicker() {
     val ctx = LocalContext.current
     val current = Looks.look
     Section("Look", "Pick the one that feels calm to you. You can switch any time.")
-    Looks.all.chunked(3).forEach { rowLooks -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    LookTiles()
+    Text(current.blurb, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+    Text("Text size", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
+    Choices(Looks.textScales.map { (scale, label) -> scale.toString() to label }, Looks.textScale.toString()) { Looks.choose(ctx, scale = it.toFloat()) }
+}
+
+/** The six looks as live preview tiles; tapping one applies it at once (Settings and SWIGO's tour). */
+@Composable
+fun LookTiles() {
+    val ctx = LocalContext.current
+    val current = Looks.look
+    Column {
+    Looks.all.chunked(3).forEach { rowLooks -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
         rowLooks.forEach { l ->
             val selected = l == current
-            Column(Modifier.weight(1f)
+            Column(Modifier.weight(1f).fillMaxHeight()
                 .border(if (selected) 2.dp else 1.dp, if (selected) l.highlight else Border, androidx.compose.foundation.shape.RoundedCornerShape(Radius.Medium))
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.Medium))
                 .selectable(selected, role = androidx.compose.ui.semantics.Role.RadioButton) { Looks.choose(ctx, l = l) }
@@ -133,7 +146,5 @@ private fun LookPicker() {
             }
         }
     } }
-    Text(current.blurb, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
-    Text("Text size", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
-    Choices(Looks.textScales.map { (scale, label) -> scale.toString() to label }, Looks.textScale.toString()) { Looks.choose(ctx, scale = it.toFloat()) }
+    }
 }

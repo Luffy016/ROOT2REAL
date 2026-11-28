@@ -69,23 +69,25 @@ object Looks {
         ink = Color(0xFFECEEF1), muted = Color(0xFFA3A8B1), highlight = Color(0xFFE8EAED), onHighlight = Color(0xFF141518),
         flame = Color(0xFFE7A26B), done = Color(0xFF8FD3A8), warn = Color(0xFFE2C77F), boss = Color(0xFFF08A8A),
         glow = Color(0xFF1F2227), doneSurface = Color(0xFF17251E), carved = false)
-    val all = listOf(Quiet, Starlight, Daylight, Forest, Dusk, Graphite)
+    /** Graphite first: the owner's pick and the calmest, so it's the default. */
+    val all = listOf(Graphite, Quiet, Starlight, Daylight, Forest, Dusk)
 
     /** Text size choices, applied on top of the phone's own font size. */
     val textScales = listOf(0.9f to "Smaller", 1f to "Default", 1.12f to "Larger")
 
-    var look by mutableStateOf(Quiet)
+    var look by mutableStateOf(Graphite)
     var textScale by mutableFloatStateOf(1f)
 
     fun load(ctx: Context) {
         val p = ctx.getSharedPreferences("ui", Context.MODE_PRIVATE)
-        look = all.firstOrNull { it.key == p.getString("look", null) } ?: Quiet
+        look = all.firstOrNull { it.key == p.getString("look", null) } ?: Graphite
         textScale = p.getFloat("textScale", 1f)
     }
 
     fun choose(ctx: Context, l: Look? = null, scale: Float? = null) {
         l?.let { look = it }; scale?.let { textScale = it }
         ctx.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("look", look.key).putFloat("textScale", textScale).apply()
+        io.github.luffy016.roottoreal.TodayWidget.refresh(ctx) // the widget wears the look too
     }
 }
 

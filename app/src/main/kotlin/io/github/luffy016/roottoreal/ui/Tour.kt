@@ -58,10 +58,11 @@ import io.github.luffy016.roottoreal.TodayWidget
 import kotlinx.coroutines.delay
 
 /** One stop of SWIGO's tour: the tab she opens, her pose, and what she says. */
-private class Stop(val tab: Tab?, val pose: Int, val text: String, val widgetButton: Boolean = false)
+private class Stop(val tab: Tab?, val pose: Int, val text: String, val widgetButton: Boolean = false, val lookPicker: Boolean = false)
 
 private val STOPS = listOf(
     Stop(Tab.Today, R.drawable.swigo_happy, "Yatta, you're here! I'm SWIGO, your study ghost. I'll stay with you all the way to the end of your roadmap. Let me show you around!"),
+    Stop(Tab.Today, R.drawable.swigo_proud, "First, make this place yours. Pick the look that feels calm to you. Tap one to try it; you can change it any time in Settings.", lookPicker = true),
     Stop(Tab.Today, R.drawable.swigo_curious, "This is Quests. Every day is one floor of the dungeon. When you've done a quest, tap its circle and you earn XP. Tap the quest itself to see what to do."),
     Stop(Tab.Today, R.drawable.swigo_proud, "Do at least one quest a day to keep your streak alive. The flame stays grey until you do. Finish them all and the floor is cleared!"),
     Stop(Tab.Recite, R.drawable.swigo_focused, "Training asks quick questions about what you've studied. The ones you miss come back sooner, so a few minutes a day is enough."),
@@ -115,6 +116,7 @@ fun SwigoTour(step: Int, modifier: Modifier, onTab: (Tab) -> Unit, onStep: (Int)
                         }
                     }
                 }
+                if (stop.lookPicker) Box(Modifier.padding(top = 4.dp)) { LookTiles() }
                 if (stop.widgetButton) OutlinedButton(onClick = { pinWidget(ctx) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     Text("Add SWIGO to my home screen")
                 }
