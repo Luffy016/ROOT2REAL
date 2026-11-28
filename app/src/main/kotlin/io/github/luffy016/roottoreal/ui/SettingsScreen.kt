@@ -112,8 +112,8 @@ private fun LookPicker() {
     val ctx = LocalContext.current
     val current = Looks.look
     Section("Look", "Pick the one that feels calm to you. You can switch any time.")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        Looks.all.forEach { l ->
+    Looks.all.chunked(3).forEach { rowLooks -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        rowLooks.forEach { l ->
             val selected = l == current
             Column(Modifier.weight(1f)
                 .border(if (selected) 2.dp else 1.dp, if (selected) l.highlight else Border, androidx.compose.foundation.shape.RoundedCornerShape(Radius.Medium))
@@ -132,7 +132,7 @@ private fun LookPicker() {
                 Text(if (selected) "In use" else "Tap to try", color = l.muted, style = MaterialTheme.typography.labelMedium)
             }
         }
-    }
+    } }
     Text(current.blurb, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
     Text("Text size", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
     Choices(Looks.textScales.map { (scale, label) -> scale.toString() to label }, Looks.textScale.toString()) { Looks.choose(ctx, scale = it.toFloat()) }

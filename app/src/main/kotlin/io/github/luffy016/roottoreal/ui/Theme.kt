@@ -54,7 +54,22 @@ object Looks {
         ink = Color(0xFF1C2033), muted = Color(0xFF586078), highlight = Color(0xFF4652A8), onHighlight = Color(0xFFFFFFFF),
         flame = Color(0xFFC85A22), done = Color(0xFF1B7F57), warn = Color(0xFF946200), boss = Color(0xFFBE2F4A),
         glow = Color(0xFFE9ECF7), doneSurface = Color(0xFFE3F3EC), carved = false)
-    val all = listOf(Quiet, Starlight, Daylight)
+    val Forest = Look("forest", "Forest Camp", "Deep forest green with lantern gold and carved headings: the most game-like.", true,
+        bg = Color(0xFF0F1512), card = Color(0xFF161E19), raised = Color(0xFF1D2721), border = Color(0xFF2B3830),
+        ink = Color(0xFFE7EDE5), muted = Color(0xFF9FB0A4), highlight = Color(0xFFE6B565), onHighlight = Color(0xFF1C1405),
+        flame = Color(0xFFF08A5D), done = Color(0xFF74D3A6), warn = Color(0xFFE5C76B), boss = Color(0xFFEE7A86),
+        glow = Color(0xFF1C2A22), doneSurface = Color(0xFF132A1F), carved = true)
+    val Dusk = Look("dusk", "Dusk", "Soft plum evening with SWIGO's lavender. Warm and gentle.", true,
+        bg = Color(0xFF15111B), card = Color(0xFF1D1724), raised = Color(0xFF261E2F), border = Color(0xFF3A2F45),
+        ink = Color(0xFFF0EAF2), muted = Color(0xFFB2A6BC), highlight = Color(0xFFC9B8F0), onHighlight = Color(0xFF1B1530),
+        flame = Color(0xFFF4A07A), done = Color(0xFF7FD3B0), warn = Color(0xFFE8C77A), boss = Color(0xFFF08080),
+        glow = Color(0xFF2A2038), doneSurface = Color(0xFF16282A), carved = false)
+    val Graphite = Look("graphite", "Graphite", "Almost no colour: grey and white, colour only where it means something. The calmest.", true,
+        bg = Color(0xFF141518), card = Color(0xFF1B1D21), raised = Color(0xFF23262B), border = Color(0xFF33373E),
+        ink = Color(0xFFECEEF1), muted = Color(0xFFA3A8B1), highlight = Color(0xFFE8EAED), onHighlight = Color(0xFF141518),
+        flame = Color(0xFFE7A26B), done = Color(0xFF8FD3A8), warn = Color(0xFFE2C77F), boss = Color(0xFFF08A8A),
+        glow = Color(0xFF1F2227), doneSurface = Color(0xFF17251E), carved = false)
+    val all = listOf(Quiet, Starlight, Daylight, Forest, Dusk, Graphite)
 
     /** Text size choices, applied on top of the phone's own font size. */
     val textScales = listOf(0.9f to "Smaller", 1f to "Default", 1.12f to "Larger")
