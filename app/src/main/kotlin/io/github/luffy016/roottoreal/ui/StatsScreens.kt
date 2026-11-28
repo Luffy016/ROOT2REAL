@@ -3,6 +3,7 @@ package io.github.luffy016.roottoreal.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,6 +64,22 @@ private fun Stat(label: String, value: String, note: String? = null) {
         Text(value, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp), modifier = Modifier.padding(start = 12.dp))
     }
     HorizontalDivider(color = Border)
+}
+
+@Composable
+private fun StatTile(label: String, value: String, note: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(Radius.Medium),
+        border = BorderStroke(1.dp, Border),
+        colors = CardDefaults.cardColors(containerColor = Card),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = Muted)
+            Text(value, style = MaterialTheme.typography.headlineSmall, color = Gold, modifier = Modifier.padding(top = 4.dp))
+            Text(note, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 2.dp))
+        }
+    }
 }
 
 private fun records(rows: List<io.github.luffy016.roottoreal.data.DayRecordEntity>) =
@@ -163,25 +192,40 @@ fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
     LazyColumn(modifier.padding(horizontal = 16.dp)) {
         item {
             // The expedition: how far through the plan, then two honest numbers. Everything else is one tap away.
-            val pct = if (requiredKeys.isEmpty()) 0 else requiredDone * 100 / requiredKeys.size
+            val targetPct = if (requiredKeys.isEmpty()) 0 else requiredDone * 100 / requiredKeys.size
+            val pct by animateIntAsState(targetPct, tween(500), label = "plan percentage")
+            val planProgress by animateFloatAsState(targetPct / 100f, tween(600), label = "plan progress")
             Column(Modifier.padding(top = 12.dp, bottom = 8.dp)) {
                 Text("Expedition log", style = MaterialTheme.typography.headlineSmall)
                 Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 12.dp)) {
                     Text("$pct%", style = MaterialTheme.typography.displaySmall, color = Gold)
                     Text("of the plan done", style = MaterialTheme.typography.titleSmall, color = Muted, modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
                 }
-                LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), color = Gold, trackColor = Border, drawStopIndicator = {})
+                LinearProgressIndicator(progress = { planProgress }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), color = Gold, trackColor = Border, drawStopIndicator = {})
                 Text("$requiredDone of ${requiredKeys.size} tasks${dayNow?.let { ", floor $it of $n" } ?: ""}", style = MaterialTheme.typography.bodySmall, color = Muted,
                     modifier = Modifier.padding(top = 6.dp))
             }
-            Stat("Floors fully cleared", "${recs.count { it.result == DayResult.COMPLETE }}",
-                "${recs.count { it.result == DayResult.PARTIAL }} partly done, ${recs.count { it.result == DayResult.MISSED }} missed")
-            Stat("Training", if (first.isEmpty()) "Not started" else "${first.values.count { it.correct } * 100 / first.size}% right",
-                if (attempts.isEmpty()) "Try the Training tab" else "$mastered of $totalCards questions remembered well")
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                maxItemsInEachRow = 2,
+            ) {
+                StatTile("Quests done", "$requiredDone", "of ${requiredKeys.size} required", Modifier.fillMaxWidth(0.48f))
+                StatTile("Floors cleared", "${recs.count { it.result == DayResult.COMPLETE }}",
+                    "${recs.count { it.result == DayResult.PARTIAL }} partly done", Modifier.fillMaxWidth(0.48f))
+                StatTile("Training accuracy", if (first.isEmpty()) "—" else "${first.values.count { it.correct } * 100 / first.size}%",
+                    if (attempts.isEmpty()) "Try the Training tab" else "first answers", Modifier.fillMaxWidth(0.48f))
+                StatTile("Remembered", "$mastered / $totalCards", "questions well learned", Modifier.fillMaxWidth(0.48f))
+            }
             TextButton(onClick = { details = !details }) { Text(if (details) "Hide details" else "More details") }
-            if (details) {
+            AnimatedVisibility(
+                visible = details,
+                enter = fadeIn(tween(180)) + expandVertically(tween(240)),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
+            ) {
                 Stat("Left-over tasks", "${progress.count { it.state == "BACKLOG" }}", "tasks you didn't finish; they wait for a catch-up day")
-                Stat("How well you remember", "${mastery[Mastery.MASTERED] ?: 0} solid",
+                Stat("Mastery breakdown", "${mastery[Mastery.MASTERED] ?: 0} solid",
                     "Good: ${mastery[Mastery.PROFICIENT] ?: 0} · Getting there: ${mastery[Mastery.FAMILIAR] ?: 0} · Still learning: ${mastery[Mastery.LEARNING] ?: 0} · Not tried yet: ${totalCards - mastery.values.sum()}")
                 Stat("Answers given", "${attempts.size}")
                 Text("Day by day", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
