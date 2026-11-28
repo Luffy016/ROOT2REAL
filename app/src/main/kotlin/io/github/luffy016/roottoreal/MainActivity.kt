@@ -43,6 +43,7 @@ import io.github.luffy016.roottoreal.ui.ReciteScreen
 import io.github.luffy016.roottoreal.ui.RoadmapScreen
 import io.github.luffy016.roottoreal.ui.TodayScreen
 import androidx.activity.viewModels
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -72,6 +73,18 @@ class MainActivity : ComponentActivity() {
                 var tab by rememberSaveable { mutableStateOf(Tab.Today) }
                 var focus by rememberSaveable { mutableStateOf(false) }
                 var settings by rememberSaveable { mutableStateOf(false) }
+                val importState by vm.import.collectAsState()
+                val reciteState by vm.recite.collectAsState()
+                // Back steps out of whatever is open, then returns to Today; only Back on Today leaves the app.
+                BackHandler(enabled = importState != ImportUi.Idle || focus || settings || reciteState != null || tab != Tab.Today) {
+                    when {
+                        importState != ImportUi.Idle -> vm.cancelImport()
+                        focus -> { focus = false; vm.refresh() }
+                        settings -> settings = false
+                        reciteState != null -> vm.endRecite()
+                        else -> tab = Tab.Today
+                    }
+                }
                 val snack = remember { SnackbarHostState() }
                 val message by vm.message.collectAsState()
                 LaunchedEffect(message) { message?.let { snack.showSnackbar(it); vm.clearMessage() } }
