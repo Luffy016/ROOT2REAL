@@ -1,6 +1,10 @@
 package io.github.luffy016.roottoreal.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -51,7 +55,7 @@ private fun records(rows: List<io.github.luffy016.roottoreal.data.DayRecordEntit
 /** XP and streaks only: motivation, never progress or mastery (07 §1). */
 @Composable
 fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
-    if (ui == null) return EmptyState(modifier, "No rewards yet", "Points and streaks start when you add a roadmap.")
+    if (ui == null) return EmptyState(modifier, "No hero yet", "Your level and rank start when you add a roadmap.")
     val xp by repo.xpFlow().collectAsState(emptyList())
     val days by repo.daysFlow(ui.active.enrollment.id).collectAsState(emptyList())
     val total = xp.sumOf { it.amount }
@@ -62,23 +66,38 @@ fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
     val freezes = ui.active.settings.streak.freezes
     LazyColumn(modifier.padding(horizontal = 16.dp)) {
         item {
-            Text("You earn points (XP) for finishing tasks, answering questions and focusing. Points raise your level. They show effort, not skill.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-            Stat("Level", "$level", Xp.levelTitle(level, titles))
-            val from = Xp.xpForLevel(level); val to = Xp.xpForLevel(level + 1)
-            LinearProgressIndicator(progress = { (total - from).toFloat() / (to - from) }, modifier = Modifier.fillMaxWidth())
-            Text("$total points · ${to - total} more to reach level ${level + 1}", style = MaterialTheme.typography.bodySmall)
-            Row {
-                Column(Modifier.weight(1f)) { Stat("Points today", "${xp.filter { it.logicalDate == today }.sumOf { it.amount }}") }
-                Column(Modifier.weight(1f)) { Stat("Day streak", "${Streaks.current(recs, freezes)}", "days in a row with everything done · best ${Streaks.longest(recs, freezes)}") }
+            androidx.compose.material3.Card(Modifier.fillMaxWidth().padding(top = 8.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Border)) {
+                Column(Modifier.background(TorchGlow).padding(20.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    LevelBadge(level, 96)
+                    Text(rankFor(level, titles), style = MaterialTheme.typography.headlineSmall, color = Gold, modifier = Modifier.padding(top = 10.dp))
+                    XpBar(total, Modifier.padding(top = 10.dp).fillMaxWidth())
+                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        StreakFlame(Streaks.current(recs, freezes))
+                        Text("Best ${Streaks.longest(recs, freezes)} days", style = MaterialTheme.typography.labelLarge, color = Muted)
+                        Text("+${xp.filter { it.logicalDate == today }.sumOf { it.amount }} today", style = MaterialTheme.typography.labelLarge, color = Gold)
+                    }
+                }
             }
-            HorizontalDivider()
-            Text("HISTORY", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 12.dp))
+            Text("You earn XP for finishing quests, answering practice questions and focusing. XP raises your level and rank. It shows effort, not skill.",
+                style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
+            Text("RANKS", style = MaterialTheme.typography.labelSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+            // Next ranks to aim for: every 4 levels, from the current one.
+            (0..3).map { level + it * 4 - (level - 1) % 4 }.forEach { lv ->
+                val reached = lv <= level
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("LV $lv", style = MaterialTheme.typography.labelLarge, color = if (reached) Gold else Muted, modifier = Modifier.width(56.dp))
+                    Text(rankFor(lv, titles), style = MaterialTheme.typography.titleSmall, color = if (reached) Ink else Muted, modifier = Modifier.weight(1f))
+                    Text(if (reached) "reached" else "${Xp.xpForLevel(lv) - total} XP to go", style = MaterialTheme.typography.labelMedium, color = Muted)
+                }
+            }
+            Text("CHRONICLE", style = MaterialTheme.typography.labelSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+            if (xp.isEmpty()) Text("Your deeds will be written here.", style = MaterialTheme.typography.bodySmall, color = Muted)
         }
         items(xp.reversed().take(100), key = { it.id }) { x ->
-            Row(Modifier.padding(vertical = 4.dp)) {
+            Row(Modifier.padding(vertical = 5.dp)) {
                 Text(x.reason, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                Text("${if (x.amount >= 0) "+" else ""}${x.amount}", style = MaterialTheme.typography.bodySmall)
+                Text("${if (x.amount >= 0) "+" else ""}${x.amount} XP", style = MaterialTheme.typography.labelMedium, color = if (x.amount >= 0) Gold else Muted)
             }
         }
     }

@@ -6,6 +6,16 @@ import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Castle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -187,44 +197,63 @@ private fun PlanList(vm: AppViewModel, ui: TodayUi, modifier: Modifier) {
     val result = records.associate { it.day to it.result }
     val current = (ui.mission.status as? DayStatus.Journey)?.day ?: 0
     var open by rememberSaveable { mutableStateOf(current) }
-    // Start the list at today instead of day 1.
+    // Start the map at today's floor instead of the entrance.
     val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, current - 1))
     val completed = records.count { it.result == "COMPLETE" }
+    // Current floor glows softly so it's easy to find while scrolling.
+    val glow by androidx.compose.animation.core.rememberInfiniteTransition(label = "glow").animateFloat(
+        0.35f, 0.9f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1200), androidx.compose.animation.core.RepeatMode.Reverse), label = "g")
     LazyColumn(modifier.padding(horizontal = 16.dp), state = list) {
         item {
             Column(Modifier.padding(vertical = 12.dp)) {
-                Text(r.roadmap!!.title, style = MaterialTheme.typography.titleLarge)
-                Text("$completed of $n days completed · tap a day to see its tasks", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Dungeon map", style = MaterialTheme.typography.headlineSmall)
+                Text("$completed of $n floors cleared · tap a floor to see its quests", color = Muted, style = MaterialTheme.typography.bodySmall)
             }
         }
         items((1..n).toList(), key = { it }) { d ->
             val day = byDay[d]
             val phase = r.phases.firstOrNull { d in it.fromDay..it.toDay }
-            if (phase != null && phase.fromDay == d) Text(phase.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp))
+            if (phase != null && phase.fromDay == d) Text(phase.title.uppercase(), style = MaterialTheme.typography.labelSmall, color = Gold,
+                modifier = Modifier.padding(start = 52.dp, top = 18.dp, bottom = 6.dp))
             val date = ui.active.plan.startDate.plusDays((d - 1).toLong())
-            val (mark, color) = when {
-                d == current -> "Today" to Signal
-                result[d] == "COMPLETE" || result[d] == "REST" -> "Done" to MaterialTheme.colorScheme.onSurfaceVariant
-                result[d] == "PARTIAL" -> "Partly done" to Amber
-                result[d] == "MISSED" -> "Missed" to Amber
-                result[d] == "BEFORE_ENROLLMENT" -> "Before you joined" to MaterialTheme.colorScheme.onSurfaceVariant
-                else -> "" to MaterialTheme.colorScheme.onSurfaceVariant
+            val gate = day?.type == "assessment"
+            val res = result[d]
+            val (nodeColor, label) = when {
+                d == current -> Gold to "You are here"
+                res == "COMPLETE" || res == "REST" -> Emerald to "Cleared"
+                res == "PARTIAL" -> Amber to "Partly cleared"
+                res == "MISSED" -> Amber to "Missed"
+                res == "BEFORE_ENROLLMENT" -> Muted to "Before you joined"
+                gate -> Crimson to "Boss gate"
+                else -> Border to ""
             }
-            val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
-            Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)
-                .then(if (d == current) Modifier.background(CardRaised, shape).border(1.dp, Signal, shape) else Modifier)
-                .clickable { open = if (open == d) -1 else d }.padding(horizontal = if (d == current) 12.dp else 0.dp, vertical = 10.dp)) {
-                Row {
-                    Text("Day $d · ${friendlyDate(date)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
-                        color = if (d == current) Signal else MaterialTheme.colorScheme.onSurface)
-                    Text(mark, style = MaterialTheme.typography.labelMedium, color = color)
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).clickable { open = if (open == d) -1 else d }) {
+                // Path column: line through every floor, with a node per floor.
+                Box(Modifier.width(40.dp).heightIn(min = 64.dp), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.width(2.dp).fillMaxHeight().background(Border))
+                    Box(Modifier.padding(top = 14.dp).size(if (d == current) 26.dp else 20.dp)
+                        .background(if (d == current) Gold.copy(alpha = glow) else Card, androidx.compose.foundation.shape.CircleShape)
+                        .border(2.dp, nodeColor, androidx.compose.foundation.shape.CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        when {
+                            res == "COMPLETE" || res == "REST" -> Icon(androidx.compose.material.icons.Icons.Filled.Check, null, tint = Emerald, modifier = Modifier.size(12.dp))
+                            gate -> Icon(androidx.compose.material.icons.Icons.Filled.Castle, null, tint = Crimson, modifier = Modifier.size(12.dp))
+                        }
+                    }
                 }
-                if (open == d) {
-                    day?.tasks?.forEach { Text("• ${it.title} (${duration(it.durationMinutes)})", style = MaterialTheme.typography.bodySmall) }
-                    r.routines.filter { d in Occurrences.daysFor(it, n) }.forEach { Text("• ${it.title} (every day)", style = MaterialTheme.typography.bodySmall) }
-                } else day?.tasks?.firstOrNull()?.let { Text(it.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+                Column(Modifier.weight(1f).padding(start = 12.dp, top = 10.dp, bottom = 10.dp)
+                    .then(if (d == current) Modifier.background(CardRaised, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).border(1.dp, Gold, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(12.dp) else Modifier)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Floor $d · ${friendlyDate(date)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f),
+                            color = if (d == current) Gold else Ink)
+                        if (label.isNotEmpty()) Text(label, style = MaterialTheme.typography.labelMedium, color = nodeColor)
+                    }
+                    if (open == d) {
+                        day?.tasks?.forEach { Text("• ${it.title} (${duration(it.durationMinutes)})", style = MaterialTheme.typography.bodySmall) }
+                        r.routines.filter { d in Occurrences.daysFor(it, n) }.forEach { Text("• ${it.title} (daily)", style = MaterialTheme.typography.bodySmall) }
+                    } else day?.tasks?.firstOrNull()?.let { Text(it.title, style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 1) }
+                }
             }
-            HorizontalDivider()
         }
     }
 }

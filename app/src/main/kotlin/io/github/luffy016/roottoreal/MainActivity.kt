@@ -34,6 +34,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
@@ -54,11 +59,11 @@ import androidx.compose.material3.TextButton
 import androidx.lifecycle.compose.LifecycleResumeEffect
 
 enum class Tab(val label: String, val icon: ImageVector) {
-    Today("Today", Icons.Filled.Home),
-    Recite("Practice", Icons.Filled.Refresh),
-    Championship("Rewards", Icons.Filled.Star),
-    Roadmap("Plan", Icons.Filled.DateRange),
-    Progress("Stats", Icons.Filled.List),
+    Today("Quests", Icons.Filled.Flag),
+    Recite("Training", Icons.Filled.FitnessCenter),
+    Championship("Hero", Icons.Filled.EmojiEvents),
+    Roadmap("Map", Icons.Filled.Map),
+    Progress("Log", Icons.Filled.AutoStories),
 }
 
 class MainActivity : ComponentActivity() {
@@ -101,7 +106,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = {
                     if (!focus && !settings) Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("ROOT//TO//REAL", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        Text("ROOT//TO//REAL", style = MaterialTheme.typography.titleLarge, color = io.github.luffy016.roottoreal.ui.Gold, modifier = Modifier.weight(1f))
                         IconButton(onClick = { settings = true }) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
                     }
                 }, bottomBar = {
@@ -129,7 +134,7 @@ class MainActivity : ComponentActivity() {
                     if (importUi != ImportUi.Idle) return@Scaffold RoadmapScreen(vm, importUi, today, m)
                     if (settings) return@Scaffold SettingsScreen(vm, today, m) { settings = false }
                     when (tab) {
-                        Tab.Today -> today?.let { TodayScreen(it, m, vm::setState, vm::toggleCheck, onFocus = { focus = true }) }
+                        Tab.Today -> today?.let { TodayScreen(it, vm.repo, m, vm::setState, vm::toggleCheck, onFocus = { focus = true }) }
                             ?: Welcome(m, rememberFileActions(vm))
                         Tab.Recite -> ReciteScreen(vm, recite, today != null, ready, m)
                         Tab.Championship -> ChampionshipScreen(vm.repo, today, m)
