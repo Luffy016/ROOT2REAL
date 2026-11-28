@@ -5,7 +5,6 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.room.Room
 import io.github.luffy016.roottoreal.data.Active
 import io.github.luffy016.roottoreal.data.Archive
 import io.github.luffy016.roottoreal.data.Card
@@ -49,8 +48,7 @@ data class ReciteUi(val queue: List<Card>, val index: Int = 0, val feedback: Fee
 data class TodayUi(val active: Active, val mission: Mission, val checked: Map<String, Set<String>>)
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
-    // shortcut: no migrations exist yet; schema v1 is the first release. Never add destructive fallback (REL-03).
-    val repo = Repo(app, Room.databaseBuilder(app, RtrDb::class.java, "rtr.db").build())
+    val repo = (app as RtrApp).repo
 
     private val _today = MutableStateFlow<TodayUi?>(null)
     val today = _today.asStateFlow()
@@ -69,6 +67,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             repo.catchUp(a0)
             val a = repo.active()!!
             _today.value = TodayUi(a, repo.mission(a), repo.checked(a.enrollment.id))
+            TodayWidget.refresh(getApplication())
+            Reminders.rememberDayStart(getApplication(), a.enrollment.dayStartMin)
             _loaded.value = true
         }
     }

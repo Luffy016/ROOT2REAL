@@ -27,6 +27,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import android.Manifest
+import android.app.TimePickerDialog
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import io.github.luffy016.roottoreal.Reminders
 import io.github.luffy016.roottoreal.AppViewModel
 import io.github.luffy016.roottoreal.ImportUi
 import io.github.luffy016.roottoreal.TodayUi
@@ -155,6 +164,7 @@ private fun DayList(ui: TodayUi, modifier: Modifier, onImport: () -> Unit, onBac
             Column(Modifier.padding(vertical = 12.dp)) {
                 Text(r.roadmap!!.title, style = MaterialTheme.typography.titleLarge)
                 Text("Started ${ui.active.plan.startDate} · joined on day ${ui.active.plan.joinDay}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ReminderRow()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onImport) { Text("Import / update") }
                     OutlinedButton(onClick = onBackup) { Text("Back up") }
@@ -176,5 +186,30 @@ private fun DayList(ui: TodayUi, modifier: Modifier, onImport: () -> Unit, onBac
             }
             HorizontalDivider()
         }
+    }
+}
+
+@Composable
+private fun ReminderRow() {
+    val ctx = LocalContext.current
+    var on by remember { mutableStateOf(Reminders.enabled(ctx)) }
+    var at by remember { mutableStateOf(Reminders.time(ctx)) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        on = granted; Reminders.set(ctx, granted, at)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text("Daily reminder", Modifier.weight(1f))
+        TextButton(onClick = {
+            TimePickerDialog(ctx, { _, h, m -> at = LocalTime.of(h, m); Reminders.set(ctx, on, at) }, at.hour, at.minute, true).show()
+        }) { Text(at.toString()) }
+        TextButton(onClick = {
+            val mgr = ctx.getSystemService(android.appwidget.AppWidgetManager::class.java)
+            if (mgr.isRequestPinAppWidgetSupported) mgr.requestPinAppWidget(android.content.ComponentName(ctx, io.github.luffy016.roottoreal.TodayWidget::class.java), null, null)
+        }) { Text("+ Widget") }
+        Switch(checked = on, onCheckedChange = { want ->
+            if (want && Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else { on = want; Reminders.set(ctx, want, at) }
+        })
     }
 }
