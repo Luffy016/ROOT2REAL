@@ -79,11 +79,14 @@ class MainActivity : ComponentActivity() {
     private val openFocus = androidx.compose.runtime.mutableStateOf(false)
     /** Set by tapping a quest's title on the widget (intent extra "quest" = its instance key). */
     private val openQuest = androidx.compose.runtime.mutableStateOf<String?>(null)
+    /** Set by the weekly report notification (intent extra "report") or the Log tab. */
+    private val openReport = androidx.compose.runtime.mutableStateOf(false)
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra("focus", false)) openFocus.value = true
         intent.getStringExtra("quest")?.let { openQuest.value = it }
+        if (intent.getBooleanExtra("report", false)) openReport.value = true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,6 +95,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             openFocus.value = intent.getBooleanExtra("focus", false)
             openQuest.value = intent.getStringExtra("quest")
+            openReport.value = intent.getBooleanExtra("report", false)
         }
         io.github.luffy016.roottoreal.ui.Looks.load(this)
         setContent {
@@ -179,15 +183,17 @@ class MainActivity : ComponentActivity() {
                     ) { visibleTab ->
                     when (visibleTab) {
                         Tab.Today -> today?.let { TodayScreen(it, vm.repo, m, vm::setState, vm::toggleCheck, onFocus = { focus = true },
-                            openQuest = openQuest.value, onQuestOpened = { openQuest.value = null }) }
+                            openQuest = openQuest.value, onQuestOpened = { openQuest.value = null },
+                            onJournal = vm::saveJournal, onCamp = vm::makeCamp, onBreakCamp = vm::breakCamp) }
                             ?: Welcome(m, rememberFileActions(vm))
                         Tab.Recite -> ReciteScreen(vm, recite, today != null, ready, m)
                         Tab.Championship -> ChampionshipScreen(vm.repo, today, m)
                         Tab.Roadmap -> RoadmapScreen(vm, importUi, today, m)
-                        Tab.Progress -> ProgressScreen(vm.repo, today, m)
+                        Tab.Progress -> ProgressScreen(vm.repo, today, m, onReport = { openReport.value = true })
                     }
                     }
                     today?.let { io.github.luffy016.roottoreal.ui.GameOverlays(vm.repo, it) }
+                    if (openReport.value) today?.let { io.github.luffy016.roottoreal.ui.WeekReportSheet(vm.repo, it) { openReport.value = false } }
                     if (tour >= 0) io.github.luffy016.roottoreal.ui.SwigoTour(tour, m, onTab = { tab = it }, onStep = { tour = it }, onDone = ::endTour)
                 }
             }

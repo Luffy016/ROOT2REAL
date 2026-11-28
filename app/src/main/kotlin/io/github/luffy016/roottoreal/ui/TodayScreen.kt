@@ -92,7 +92,8 @@ import java.time.LocalDate
 
 @Composable
 fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionItem, TaskState) -> Unit, onCheck: (MissionItem, String) -> Unit, onFocus: () -> Unit,
-    openQuest: String? = null, onQuestOpened: () -> Unit = {}) {
+    openQuest: String? = null, onQuestOpened: () -> Unit = {},
+    onJournal: (String, Int) -> Unit = { _, _ -> }, onCamp: (Boolean, Int) -> Unit = { _, _ -> }, onBreakCamp: () -> Unit = {}) {
     val m = ui.mission
     val total = ui.active.roadmap.roadmap!!.durationDays
     val xp by repo.xpFlow().collectAsState(emptyList())
@@ -137,6 +138,10 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
     val next = m.items.firstOrNull { !it.done && it.state != TaskState.SKIPPED && it.state != TaskState.LOCKED && it.task.priority == "required" }
         ?: m.items.firstOrNull { !it.done && it.state != TaskState.SKIPPED && it.state != TaskState.LOCKED }
     val ordered = listOfNotNull(next) + m.items.filter { it !== next }
+    val journal by repo.journalFlow(ui.active.enrollment.id).collectAsState(emptyList())
+    val todayNote = journal.firstOrNull { it.logicalDate == m.date.toString() }
+    val pause by androidx.compose.runtime.produceState<io.github.luffy016.roottoreal.data.PauseEntity?>(null, ui) { value = repo.activePause(ui.active, ui.active.today()) }
+    var camp by rememberSaveable { mutableStateOf(false) }
     val now = io.github.luffy016.roottoreal.data.SimClock.now().atZone(ui.active.zone)
     val beat = companionBeat(m.status !is DayStatus.NotStarted, m.status is DayStatus.Maintenance, m.dayType, attempt, done, counted.size, cleared,
         days.any { it.logicalDate == m.date.minusDays(1).toString() && it.result == "MISSED" }, now.hour)
@@ -180,6 +185,20 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
                 }
                 dayNote?.let { Text(it, color = if (boss || attempt > 0) Crimson else Amber, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 4.dp).entrance(3)) }
                 m.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(horizontal = 4.dp)) }
+                // Camp mode: on a break, or about to be; otherwise a quiet way in.
+                pause?.let { p ->
+                    val resting = m.status is DayStatus.Paused
+                    Tile(Modifier.fillMaxWidth().entrance(3), radius = Radius.Medium) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SwigoPortrait(R.drawable.swigo_sleepy, 56.dp, float = false)
+                            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                                Text(if (resting) "Resting at camp" else "Camp starts ${friendlyDate(java.time.LocalDate.parse(p.startDate))}", style = MaterialTheme.typography.titleMedium)
+                                Text("Until ${friendlyDate(java.time.LocalDate.parse(p.endDate))}. Later floors move back; your streak is safe.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            }
+                        }
+                        TextButton(onClick = onBreakCamp) { Text(if (resting) "Break camp, back to the dungeon" else "Cancel camp") }
+                    }
+                }
                 Tile(Modifier.fillMaxWidth().entrance(3), radius = Radius.Medium, onClick = onFocus) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Shield, contentDescription = null, tint = Gold, modifier = Modifier.size(28.dp))
@@ -207,6 +226,11 @@ fun TodayScreen(ui: TodayUi, repo: Repo, modifier: Modifier, onState: (MissionIt
                 }
             }
             if (!cleared) Companion(beat, left.size, next?.task?.title)
+            if (pause == null && m.status is DayStatus.Journey) TextButton(onClick = { camp = true }) { Text("Need a break? Make camp") }
+            if (camp) CampDialog(canStartToday = !doneToday, maxDays = ui.active.settings.schedule.maxPauseDays, onDismiss = { camp = false }, onCamp = onCamp)
+            // Journal: SWIGO asks once the floor is cleared, or in the evening after some work.
+            if (m.status is DayStatus.Journey && (cleared || (now.hour >= 18 && doneToday) || todayNote != null))
+                Box(Modifier.padding(top = 4.dp)) { JournalCard(todayNote, cleared, onJournal) }
         }
         if (m.items.isEmpty()) item { Text("No quests on this floor. Enjoy the break.", Modifier.padding(vertical = 24.dp)) }
         itemsIndexed(ordered, key = { _, it -> it.instanceKey }) { i, item ->
@@ -272,7 +296,7 @@ private fun QuestCard(ui: TodayUi, item: MissionItem, featured: Boolean, boss: B
                     Text("+$reward XP", style = MaterialTheme.typography.labelLarge, color = when { featured -> accent; item.done -> Muted.copy(alpha = 0.6f); else -> Muted })
                 }
                 if (featured && !expanded) t.instructions?.lineSequence()?.firstOrNull { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    Text(richText(it, Gold), style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.padding(start = 60.dp, top = 4.dp))
                 }
                 if (expanded) {
@@ -329,7 +353,7 @@ private fun Details(item: MissionItem, checks: Set<String>, links: List<Pair<Str
     val ctx = LocalContext.current
     Column(Modifier.padding(start = 48.dp, end = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // shortcut: RTR Text is shown as plain text; the Markdown-subset renderer comes later.
-        t.instructions?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        t.instructions?.let { Text(richText(it, Gold), style = MaterialTheme.typography.bodyMedium) }
         t.completion.criteria?.let { Text("Done when: $it", style = MaterialTheme.typography.bodySmall) }
         if (item.state == TaskState.LOCKED) Text("Finish the earlier task it builds on first.", style = MaterialTheme.typography.bodySmall, color = Amber)
         when (t.completion.mode) {

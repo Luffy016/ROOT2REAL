@@ -14,8 +14,6 @@ class RtrApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(Reminders.CHANNEL, "Daily mission", NotificationManager.IMPORTANCE_DEFAULT),
-        )
+        Reminders.channels(this)
     }
 }

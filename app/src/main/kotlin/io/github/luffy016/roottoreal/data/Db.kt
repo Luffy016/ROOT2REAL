@@ -180,6 +180,22 @@ data class BlockEventEntity(
 )
 data class RepeatEntity(val enrollmentId: Long, val startDate: String, val gateDay: Int, val length: Int, val attempt: Int)
 
+/** One journal note per logical date: what was learned, what was hard. */
+@Serializable
+@Entity(
+    tableName = "journal_entry", primaryKeys = ["enrollmentId", "logicalDate"],
+    foreignKeys = [ForeignKey(EnrollmentEntity::class, ["id"], ["enrollmentId"], onDelete = ForeignKey.CASCADE)],
+)
+data class JournalEntity(val enrollmentId: Long, val logicalDate: String, val day: Int?, val text: String, val feeling: Int, val updatedAt: Long)
+
+/** Camp mode: a pause from [startDate] to [endDate] inclusive. The schedule shifts; paused days never count as missed. */
+@Serializable
+@Entity(
+    tableName = "pause", primaryKeys = ["enrollmentId", "startDate"],
+    foreignKeys = [ForeignKey(EnrollmentEntity::class, ["id"], ["enrollmentId"], onDelete = ForeignKey.CASCADE)],
+)
+data class PauseEntity(val enrollmentId: Long, val startDate: String, val endDate: String)
+
 @Dao
 interface RtrDao {
     @Insert suspend fun insertVersion(v: RoadmapVersionEntity): Long
@@ -265,16 +281,28 @@ interface RtrDao {
     @Insert suspend fun putRepeats(r: List<RepeatEntity>)
     @Query("DELETE FROM stage_repeat") suspend fun wipeRepeats()
     @Query("SELECT * FROM focus_session ORDER BY startedAt") fun focusFlow(): Flow<List<FocusSessionEntity>>
+
+    @Upsert suspend fun upsertJournal(j: JournalEntity)
+    @Query("SELECT * FROM journal_entry WHERE enrollmentId = :e ORDER BY logicalDate DESC") fun journalFlow(e: Long): Flow<List<JournalEntity>>
+    @Query("SELECT * FROM journal_entry") suspend fun allJournal(): List<JournalEntity>
+    @Insert suspend fun putJournal(r: List<JournalEntity>)
+    @Query("DELETE FROM journal_entry") suspend fun wipeJournal()
+
+    @Upsert suspend fun upsertPause(p: PauseEntity)
+    @Query("SELECT * FROM pause WHERE enrollmentId = :e ORDER BY startDate") suspend fun pauses(e: Long): List<PauseEntity>
+    @Query("SELECT * FROM pause") suspend fun allPauses(): List<PauseEntity>
+    @Insert suspend fun putPauses(r: List<PauseEntity>)
+    @Query("DELETE FROM pause") suspend fun wipePauses()
 }
 
 @Database(
     entities = [RoadmapVersionEntity::class, EnrollmentEntity::class, TaskProgressEntity::class, TaskEventEntity::class,
         DayRecordEntity::class, AttemptEntity::class, OverrideEntity::class, XpEntity::class,
-        FocusSessionEntity::class, BlockEventEntity::class, RepeatEntity::class],
-    version = 3,
+        FocusSessionEntity::class, BlockEventEntity::class, RepeatEntity::class, JournalEntity::class, PauseEntity::class],
+    version = 4,
     exportSchema = true,
     // Additive only: v1 data is untouched (REL-01). Never add a destructive fallback.
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class RtrDb : RoomDatabase() {
     abstract fun dao(): RtrDao

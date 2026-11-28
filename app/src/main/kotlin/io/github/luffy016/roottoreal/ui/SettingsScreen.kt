@@ -43,6 +43,10 @@ fun SettingsScreen(vm: AppViewModel, today: TodayUi?, modifier: Modifier, onTour
         HorizontalDivider()
         Section("Reminders", "A daily notification telling you today's tasks are ready.")
         ReminderRow()
+        NotifyToggle("Streak guard", "8:30 pm: a nudge if nothing is done yet, or a heads-up before a boss gate.", io.github.luffy016.roottoreal.Reminders.streakGuard(ctx)) {
+            io.github.luffy016.roottoreal.Reminders.setFlag(ctx, "streakGuard", it) }
+        NotifyToggle("Weekly report", "Sunday evening: your week in numbers.", io.github.luffy016.roottoreal.Reminders.weekly(ctx)) {
+            io.github.luffy016.roottoreal.Reminders.setFlag(ctx, "weekly", it) }
         HorizontalDivider()
         Section("Home-screen widget", "SWIGO keeps you company: today's day, missions, streak and XP. Resize it for the small, medium or large layout. Tap SWIGO for a head pat.")
         OutlinedButton(onClick = { pinWidget(ctx) }, Modifier.fillMaxWidth()) { Text("Add widget to home screen") }
@@ -50,7 +54,11 @@ fun SettingsScreen(vm: AppViewModel, today: TodayUi?, modifier: Modifier, onTour
         SwigoSettings()
         HorizontalDivider()
         Section("Your data", "Everything stays on this phone. Save a backup file now and then, especially before changing phones.")
-        OutlinedButton(onClick = files.backup, Modifier.fillMaxWidth()) { Text("Save a backup") }
+        NotifyToggle("Automatic weekly backup", "Every Sunday to Downloads/ROOT2ROUTE (keeps the last four)." +
+            (io.github.luffy016.roottoreal.Reminders.lastBackup(ctx)?.let { " Last: $it." } ?: ""), io.github.luffy016.roottoreal.Reminders.autoBackup(ctx)) {
+            io.github.luffy016.roottoreal.Reminders.setFlag(ctx, "autoBackup", it) }
+        OutlinedButton(onClick = vm::backupNow, Modifier.fillMaxWidth()) { Text("Back up to Downloads now") }
+        OutlinedButton(onClick = files.backup, Modifier.fillMaxWidth()) { Text("Save a backup somewhere else") }
         OutlinedButton(onClick = files.restore, Modifier.fillMaxWidth()) { Text("Restore from a backup") }
         HorizontalDivider()
         Section("Roadmap", today?.let { "Current: ${it.active.roadmap.roadmap!!.title}. Adding a newer version of the same roadmap keeps your progress." }
@@ -146,5 +154,17 @@ fun LookTiles() {
             }
         }
     } }
+    }
+}
+
+@Composable
+private fun NotifyToggle(title: String, body: String, initial: Boolean, onChange: (Boolean) -> Unit) {
+    var on by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initial) }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.Switch(checked = on, onCheckedChange = { on = it; onChange(it) })
     }
 }

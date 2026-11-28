@@ -187,10 +187,11 @@ fun ChampionshipScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
 
 /** Progress, performance and mastery, each from its own records (PRG-03). */
 @Composable
-fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
+fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier, onReport: () -> Unit = {}) {
     if (ui == null) return EmptyState(modifier, "No stats yet", "Your progress shows up here once you've started.")
     val e = ui.active.enrollment.id
     val progress by repo.progressFlow(e).collectAsState(emptyList())
+    val journal by repo.journalFlow(e).collectAsState(emptyList())
     val days by repo.daysFlow(e).collectAsState(emptyList())
     val attempts by repo.attemptsFlow(e).collectAsState(emptyList())
     val r = ui.active.roadmap; val n = r.roadmap!!.durationDays
@@ -243,6 +244,15 @@ fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
                     if (attempts.isEmpty()) "Try the Training tab" else "first answers", Modifier.fillMaxWidth(0.48f))
                 StatTile("Remembered", "$mastered / $totalCards", "questions well learned", Modifier.fillMaxWidth(0.48f))
             }
+            Tile(Modifier.fillMaxWidth().padding(top = 10.dp), radius = Radius.Medium, onClick = onReport) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SwigoPortrait(io.github.luffy016.roottoreal.R.drawable.swigo_proud, 48.dp, float = false)
+                    Column(Modifier.padding(start = 8.dp)) {
+                        Text("Week report", style = MaterialTheme.typography.titleMedium)
+                        Text("Your last seven days with SWIGO", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                }
+            }
             TextButton(onClick = { details = !details }) { Text(if (details) "Hide details" else "More details") }
             AnimatedVisibility(
                 visible = details,
@@ -255,6 +265,10 @@ fun ProgressScreen(repo: Repo, ui: TodayUi?, modifier: Modifier) {
                 Stat("Answers given", "${attempts.size}")
                 Text("Day by day", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
             }
+        }
+        item {
+            Text("Journal", style = MaterialTheme.typography.titleSmall, color = Gold, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp))
+            JournalList(journal)
         }
         if (details) items(days.reversed(), key = { it.logicalDate }) { d ->
             val word = mapOf("COMPLETE" to "done", "PARTIAL" to "partly done", "MISSED" to "missed", "REST" to "rest", "PAUSED" to "paused",

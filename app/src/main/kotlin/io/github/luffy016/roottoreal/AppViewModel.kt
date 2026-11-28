@@ -41,7 +41,9 @@ sealed interface ImportUi {
 
 data class Feedback(val correct: Boolean, val canonical: String, val explanation: String?, val attemptId: Long, val overridable: Boolean, val overridden: Boolean = false)
 
-data class ReciteUi(val queue: List<Card>, val index: Int = 0, val feedback: Feedback? = null, val answered: Int = 0, val correct: Int = 0) {
+data class ReciteUi(val queue: List<Card>, val index: Int = 0, val feedback: Feedback? = null, val answered: Int = 0, val correct: Int = 0,
+    val drill: io.github.luffy016.roottoreal.data.Drill = io.github.luffy016.roottoreal.data.Drill.Daily, val endsAt: Long? = null) {
+    val practice get() = drill != io.github.luffy016.roottoreal.data.Drill.Daily
     val card get() = queue.getOrNull(index)
 }
 
@@ -79,6 +81,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setState(item: MissionItem, to: TaskState) = act { repo.setState(it, item, to) }
+    fun saveJournal(text: String, feeling: Int) = act { a -> repo.saveJournal(a, a.today(), (repo.mission(a).status as? io.github.luffy016.rtr.DayStatus.Journey)?.day, text, feeling) }
+    fun makeCamp(startTomorrow: Boolean, days: Int) = act { a -> repo.pause(a, a.today().plusDays(if (startTomorrow) 1 else 0), days) }
+    fun breakCamp() = act { a -> repo.endPause(a, a.today()) }
+    fun backupNow() = viewModelScope.launch {
+        _message.value = runCatching { val j = writes.withLock { repo.exportArchive() }; withContext(Dispatchers.IO) { Reminders.saveBackup(getApplication(), j) }; "Backup saved to Downloads/ROOT2ROUTE." }
+            .getOrElse { "Backup failed: ${it.message}" }
+    }
     fun toggleCheck(item: MissionItem, id: String) = act { repo.toggleCheck(it, item, id) }
 
     private fun act(block: suspend (Active) -> Unit) = viewModelScope.launch {
@@ -90,9 +99,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val recite = _recite.asStateFlow()
     private var shownAt = 0L
 
-    fun startRecite() = viewModelScope.launch {
+    fun startRecite(drill: io.github.luffy016.roottoreal.data.Drill = io.github.luffy016.roottoreal.data.Drill.Daily) = viewModelScope.launch {
         val a = _today.value?.active ?: return@launch
-        _recite.value = ReciteUi(writes.withLock { repo.reciteQueue(a) })
+        _recite.value = ReciteUi(writes.withLock { repo.drillQueue(a, drill) }, drill = drill,
+            endsAt = if (drill == io.github.luffy016.roottoreal.data.Drill.Speed) System.currentTimeMillis() + 60_000 else null)
         shownAt = System.currentTimeMillis()
     }
 
@@ -102,12 +112,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val ui = _recite.value ?: return@launch
         val card = ui.card ?: return@launch
         val ev = repo.evaluate(a, card, response)
-        val id = writes.withLock { repo.submit(a, card, text, if (ev.correct) Grade.GOOD else Grade.AGAIN, ev.correct, System.currentTimeMillis() - shownAt) }
+        val id = writes.withLock { repo.submit(a, card, text, if (ev.correct) Grade.GOOD else Grade.AGAIN, ev.correct, System.currentTimeMillis() - shownAt, ui.practice) }
+        // Speed round: no feedback pause, straight to the next card.
+        if (ui.drill == io.github.luffy016.roottoreal.data.Drill.Speed) {
+            _recite.value = ui.copy(index = ui.index + 1, answered = ui.answered + 1, correct = ui.correct + if (ev.correct) 1 else 0)
+            shownAt = System.currentTimeMillis(); return@launch
+        }
         _recite.value = ui.copy(
             feedback = Feedback(ev.correct, ev.canonical, card.question.explanation, id, overridable = !ev.correct),
             answered = ui.answered + 1, correct = ui.correct + if (ev.correct) 1 else 0,
             // Wrong in Daily Recite: ask again a few cards later (relearning step, 06 §4.1).
-            queue = if (ev.correct) ui.queue else ui.queue.toMutableList().apply { add(minOf(size, ui.index + 4), card) },
+            queue = if (ev.correct || ui.practice) ui.queue else ui.queue.toMutableList().apply { add(minOf(size, ui.index + 4), card) },
         )
     }
 
@@ -117,7 +132,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val ui = _recite.value ?: return@launch
         val card = ui.card ?: return@launch
         val ok = grade != Grade.AGAIN
-        writes.withLock { repo.submit(a, card, "self:${grade.name}", grade, ok, System.currentTimeMillis() - shownAt) }
+        writes.withLock { repo.submit(a, card, "self:${grade.name}", grade, ok, System.currentTimeMillis() - shownAt, ui.practice) }
         _recite.value = ui.copy(index = ui.index + 1, answered = ui.answered + 1, correct = ui.correct + if (ok) 1 else 0,
             queue = if (ok) ui.queue else ui.queue.toMutableList().apply { add(minOf(size, ui.index + 4), card) })
         shownAt = System.currentTimeMillis()

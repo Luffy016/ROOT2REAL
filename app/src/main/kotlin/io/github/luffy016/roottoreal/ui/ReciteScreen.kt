@@ -47,7 +47,14 @@ import kotlinx.serialization.json.jsonPrimitive
 @Composable
 fun ReciteScreen(vm: AppViewModel, ui: ReciteUi?, hasRoadmap: Boolean, ready: Int, modifier: Modifier) {
     if (!hasRoadmap) return EmptyState(modifier, "Nothing to practise yet", "Practice questions come with your roadmap.")
-    if (ui == null) return TrainingStart(modifier, ready, vm::startRecite)
+    if (ui == null) return TrainingStart(modifier, ready, { vm.startRecite() }, { vm.startRecite(io.github.luffy016.roottoreal.data.Drill.Weak) },
+        { vm.startRecite(io.github.luffy016.roottoreal.data.Drill.Speed) })
+    // Speed round: a 60-second clock; when it runs out the round ends.
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    if (ui.endsAt != null) androidx.compose.runtime.LaunchedEffect(ui.endsAt) { while (System.currentTimeMillis() < ui.endsAt) { kotlinx.coroutines.delay(250); now = System.currentTimeMillis() }; now = System.currentTimeMillis() }
+    if (ui.endsAt != null && now >= ui.endsAt) return EmptyState(modifier, "Time!", "Speed round: ${ui.correct} right out of ${ui.answered}. ${if (ui.correct >= 15) "Sugoi, Boss!" else "Again tomorrow, faster."}") {
+        OutlinedButton(onClick = vm::endRecite, Modifier.padding(top = 16.dp)) { Text("Close") }
+    }
     val card = ui.card
     if (card == null) return EmptyState(modifier, if (ui.answered == 0) "All caught up" else "Training done",
         if (ui.answered == 0) "No questions are due right now." else "You got ${ui.correct} of ${ui.answered} right. They'll come back when it's time to remember them.") {
@@ -61,7 +68,11 @@ fun ReciteScreen(vm: AppViewModel, ui: ReciteUi?, hasRoadmap: Boolean, ready: In
     }) { u ->
     val c = u.card ?: return@AnimatedContent
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LinearProgressIndicator(progress = { u.index.toFloat() / u.queue.size }, modifier = Modifier.fillMaxWidth())
+        if (u.endsAt != null) {
+            val left = ((u.endsAt - now) / 1000).coerceAtLeast(0)
+            LinearProgressIndicator(progress = { left / 60f }, modifier = Modifier.fillMaxWidth(), color = if (left <= 10) Crimson else Gold)
+            Text("Speed round: ${left}s left · ${u.correct} right", style = MaterialTheme.typography.labelLarge, color = Muted)
+        } else LinearProgressIndicator(progress = { u.index.toFloat() / u.queue.size }, modifier = Modifier.fillMaxWidth())
         Text("Question ${u.index + 1} of ${u.queue.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(c.prompt.replace(Regex("""\{\{([a-z0-9._-]+)\}\}"""), "[ $1 ]"), style = MaterialTheme.typography.headlineSmall)
         val fb = u.feedback
@@ -156,7 +167,7 @@ private fun <T> List<T>.toMutableStateList() = mutableStateListOf<T>().also { it
 
 /** Before a session: SWIGO, how many questions and roughly how long, one button. */
 @Composable
-private fun TrainingStart(modifier: Modifier, ready: Int, onStart: () -> Unit) {
+private fun TrainingStart(modifier: Modifier, ready: Int, onStart: () -> Unit, onWeak: () -> Unit, onSpeed: () -> Unit) {
     Column(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         SwigoPortrait(if (ready > 0) io.github.luffy016.roottoreal.R.drawable.swigo_focused else io.github.luffy016.roottoreal.R.drawable.swigo_proud, 140.dp)
         Text(if (ready > 0) "$ready questions ready" else "All caught up", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 12.dp))
@@ -164,5 +175,14 @@ private fun TrainingStart(modifier: Modifier, ready: Int, onStart: () -> Unit) {
             else "New questions unlock as you reach the floors that teach them.",
             style = MaterialTheme.typography.bodyMedium, color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
         if (ready > 0) Button(onClick = onStart, Modifier.padding(top = 20.dp).fillMaxWidth().heightIn(min = 52.dp)) { Text("Start training") }
+        // Extra drills: practice only, they never move your review schedule.
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(Modifier.weight(1f), radius = Radius.Medium, onClick = onWeak) {
+                Text("Weak cards", style = MaterialTheme.typography.titleSmall); Text("the ones you miss most", style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+            Tile(Modifier.weight(1f), radius = Radius.Medium, onClick = onSpeed) {
+                Text("Speed round", style = MaterialTheme.typography.titleSmall); Text("60 seconds, go!", style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+        }
     }
 }

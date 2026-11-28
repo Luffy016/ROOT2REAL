@@ -43,6 +43,9 @@ data class Card(val key: String, val question: Question, val reverse: Boolean) {
     val prompt get() = if (reverse) question.reverse!!.prompt else question.prompt
 }
 
+/** Training modes: the daily review, the questions you miss most, or a 60-second speed round. */
+enum class Drill { Daily, Weak, Speed }
+
 /** Update preview: what changes, and which completed tasks changed meaning (COMPATIBILITY §6.3). */
 data class UpdatePlan(val diff: RoadmapDiff, val changedCompleted: List<String>)
 
@@ -55,6 +58,7 @@ data class UpdatePlan(val diff: RoadmapDiff, val changedCompleted: List<String>)
     val attempts: List<AttemptEntity>, val overrides: List<OverrideEntity>, val xp: List<XpEntity>,
     val focus: List<FocusSessionEntity> = emptyList(), val blocks: List<BlockEventEntity> = emptyList(),
     val repeats: List<RepeatEntity> = emptyList(),
+    val journal: List<JournalEntity> = emptyList(), val pauses: List<PauseEntity> = emptyList(),
 )
 
 /** The app's clock. Preview builds run it ahead (and pin it while seeding); real builds use the device time. */
@@ -117,7 +121,8 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
         val e = dao.active() ?: return null
         val r = roadmap(e.versionId)
         val repeats = dao.repeats(e.id).map { Repeat(LocalDate.parse(it.startDate), it.gateDay, it.length, it.attempt) }
-        val plan = Plan(LocalDate.parse(e.startDate), e.joinDay, dayStartsAt = LocalTime.of(e.dayStartMin / 60, e.dayStartMin % 60), repeats = repeats)
+        val pauses = dao.pauses(e.id).map { LocalDate.parse(it.startDate)..LocalDate.parse(it.endDate) }
+        val plan = Plan(LocalDate.parse(e.startDate), e.joinDay, pauses = pauses, dayStartsAt = LocalTime.of(e.dayStartMin / 60, e.dayStartMin % 60), repeats = repeats)
         return Active(e, r, Schedule(r), plan)
     }
 
@@ -227,6 +232,17 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
             .mapNotNull { all[it] }
     }
 
+    /** Practice drills: they don't move the review schedule (failures still count as lapses), and earn practice XP. */
+    suspend fun drillQueue(a: Active, drill: Drill): List<Card> = when (drill) {
+        Drill.Daily -> reciteQueue(a)
+        Drill.Weak -> {
+            val all = cards(a, mission(a)).associateBy { it.key }
+            dao.attempts(a.enrollment.id).filter { it.grade == Grade.AGAIN.name && !it.correct }.groupingBy { it.cardKey }.eachCount()
+                .entries.sortedByDescending { it.value }.mapNotNull { all[it.key] }.take(20)
+        }
+        Drill.Speed -> cards(a, mission(a)).filter { it.question.type != "flashcard" }.shuffled().take(60)
+    }
+
     fun evaluate(a: Active, card: Card, response: Response): Evaluation {
         val q = a.settings.quiz
         val base = Answers.Rules().with(q.normalization)
@@ -234,17 +250,19 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
     }
 
     /** Stores the attempt immediately (never lost), awards answer XP within the daily cap, completes recite tasks. Returns the attempt id. */
-    suspend fun submit(a: Active, card: Card, response: String, grade: Grade, correct: Boolean, ms: Long): Long {
+    suspend fun submit(a: Active, card: Card, response: String, grade: Grade, correct: Boolean, ms: Long, practice: Boolean = false): Long {
         val e = a.enrollment.id
         val today = a.today().toString()
         val now = System.currentTimeMillis()
         val id = db.withTransaction {
             val id = dao.insertAttempt(AttemptEntity(enrollmentId = e, cardKey = card.key, response = response, grade = grade.name, correct = correct,
-                scheduling = true, responseMs = ms, at = now, logicalDate = today))
+                scheduling = !practice, responseMs = ms, at = now, logicalDate = today))
             val cap = a.settings.scoring.answerXp.dailyCap.coerceAtMost(1000)
-            val xp = a.settings.scoring.answerXp.correctReview.coerceIn(0, 20)
-            if (correct && dao.xpOn(today, "ans:") + xp <= cap)
-                dao.insertXp(XpEntity(enrollmentId = e, sourceKey = "ans:$id", amount = xp, reason = "Correct answer", reversesId = null, at = now, logicalDate = today))
+            val xp = (if (practice) a.settings.scoring.answerXp.correctPractice else a.settings.scoring.answerXp.correctReview).coerceIn(0, 20)
+            // "ans:p" keeps practice XP under the same daily answer cap ("ans:" prefix).
+            if (correct && xp > 0 && dao.xpOn(today, "ans:") + xp <= cap)
+                dao.insertXp(XpEntity(enrollmentId = e, sourceKey = (if (practice) "ans:p" else "ans:") + id, amount = xp,
+                    reason = if (practice) "Practice answer" else "Correct answer", reversesId = null, at = now, logicalDate = today))
             id
         }
         completeReciteTasks(a)
@@ -309,7 +327,7 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
     suspend fun exportArchive(): String = withContext(Dispatchers.IO) {
         val versions = dao.allVersions().map { v -> VersionDump(v, File(v.dir).listFiles()!!.sortedBy { it.name }.map { it.readText() }) }
         archiveJson.encodeToString(Archive.serializer(), Archive("rtr-progress/1", System.currentTimeMillis(), versions, dao.allEnrollments(),
-            dao.allProgress(), dao.allEvents(), dao.allDays(), dao.allAttempts(), dao.allOverrides(), dao.allXp(), dao.allFocus(), dao.allBlocks(), dao.allRepeats()))
+            dao.allProgress(), dao.allEvents(), dao.allDays(), dao.allAttempts(), dao.allOverrides(), dao.allXp(), dao.allFocus(), dao.allBlocks(), dao.allRepeats(), dao.allJournal(), dao.allPauses()))
     }
 
     /** Parses and checks an untrusted archive without changing anything. Throws with a readable message. */
@@ -334,10 +352,10 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
             }
         }
         db.withTransaction {
-            dao.wipeRepeats(); dao.wipeBlocks(); dao.wipeFocus(); dao.wipeXp(); dao.wipeOverrides(); dao.wipeAttempts(); dao.wipeDays(); dao.wipeEvents(); dao.wipeProgress(); dao.wipeEnrollments(); dao.wipeVersions()
+            dao.wipeJournal(); dao.wipePauses(); dao.wipeRepeats(); dao.wipeBlocks(); dao.wipeFocus(); dao.wipeXp(); dao.wipeOverrides(); dao.wipeAttempts(); dao.wipeDays(); dao.wipeEvents(); dao.wipeProgress(); dao.wipeEnrollments(); dao.wipeVersions()
             dao.putVersions(versions); dao.putEnrollments(a.enrollments); dao.putProgress(a.progress); dao.putEvents(a.events)
             dao.putDays(a.days); dao.putAttempts(a.attempts); dao.putOverrides(a.overrides); dao.putXp(a.xp)
-            dao.putFocus(a.focus); dao.putBlocks(a.blocks); dao.putRepeats(a.repeats)
+            dao.putFocus(a.focus); dao.putBlocks(a.blocks); dao.putRepeats(a.repeats); dao.putJournal(a.journal); dao.putPauses(a.pauses)
         }
         cache.clear()
     }
@@ -376,6 +394,30 @@ class Repo(private val ctx: Context, private val db: RtrDb) {
     fun attemptsFlow(e: Long) = dao.attemptsFlow(e)
     fun progressFlow(e: Long) = dao.progressFlow(e)
     fun focusFlow() = dao.focusFlow()
+
+    // ---- journal ----
+    fun journalFlow(e: Long) = dao.journalFlow(e)
+    suspend fun saveJournal(a: Active, date: LocalDate, day: Int?, text: String, feeling: Int) =
+        dao.upsertJournal(JournalEntity(a.enrollment.id, date.toString(), day, text.take(4000), feeling.coerceIn(0, 4), System.currentTimeMillis()))
+
+    // ---- camp mode (pause) ----
+    /** Pauses from [start] for [days] days; capped by the roadmap's maxPauseDays. Starting today only if nothing is done today. */
+    suspend fun pause(a: Active, start: LocalDate, days: Int) {
+        val n = days.coerceIn(1, a.settings.schedule.maxPauseDays.coerceIn(1, 60))
+        dao.upsertPause(PauseEntity(a.enrollment.id, start.toString(), start.plusDays(n - 1L).toString()))
+    }
+    /** Ends a running or upcoming pause the day before [today] (or removes it if it hasn't started). */
+    suspend fun endPause(a: Active, today: LocalDate) {
+        dao.pauses(a.enrollment.id).filter { LocalDate.parse(it.endDate) >= today }.forEach { p ->
+            val start = LocalDate.parse(p.startDate)
+            db.withTransaction {
+                db.openHelper.writableDatabase.execSQL("DELETE FROM pause WHERE enrollmentId = ? AND startDate = ?", arrayOf<Any>(a.enrollment.id, p.startDate))
+                if (start < today) dao.upsertPause(p.copy(endDate = today.minusDays(1).toString()))
+            }
+        }
+    }
+    suspend fun activePause(a: Active, today: LocalDate): PauseEntity? =
+        dao.pauses(a.enrollment.id).firstOrNull { LocalDate.parse(it.endDate) >= today }
 }
 
 private fun Progress.toEntity(e: Long, now: Long, checked: String) =

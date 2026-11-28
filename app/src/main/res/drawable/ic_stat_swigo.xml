@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SWIGO silhouette for the status bar (one colour; Android tints it). Round head, streaming tail, two eyes cut out. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M10,3 C14.4,3 17,5.8 17,9.6 C19,9.2 21,9.8 22.5,11.2 C20.8,11.1 19.6,11.3 18.6,11.8 C19.8,12.5 20.4,13.4 20.6,14.6 C19.2,13.8 17.9,13.6 16.6,13.8 C15.6,17.2 13.2,19 10,19 C6,19 3,16.4 3,11.4 C3,6.4 6,3 10,3 Z M7.6,10.2 A1.3,1.5 0 1 0 7.61,10.2 Z M11.6,11.2 A1.7,1.9 0 1 0 11.61,11.2 Z" />
+</vector>
