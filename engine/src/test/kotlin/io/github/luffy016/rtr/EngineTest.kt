@@ -25,18 +25,56 @@ class EngineTest {
         assertEquals(12, g.questions.size)
     }
 
-    @Test fun missingFragmentIsRefused() = assertTrue("E302" in (RtrLoader.load(listOf(ex("german-a1-starter.rtr.json"))) as LoadResult.Failed).findings.map { it.code })
+    private fun loaded(vararg texts: String) = RtrLoader.load(texts.mapIndexed { i, t -> SourceFile("f$i", t) }) as LoadResult.Ok
 
-    @Test fun typoGetsHint() {
-        val f = (RtrLoader.load(listOf(SourceFile("t", minimal("""{"day":1,"tasks":[{"id":"a","title":"A","type":"learn","durationMinute":5}]}""")))) as LoadResult.Failed).findings
-        assertTrue(f.single().message.contains("durationMinutes"), f.toString())
+    @Test fun missingPartStillImportsWhatIsThere() {
+        val r = loaded(File("../spec/examples/german-a1-starter.rtr.json").readText())
+        assertEquals(14, r.roadmap.roadmap!!.durationDays)
     }
 
-    @Test fun forwardDependencyAndCycle() {
-        assertTrue("E323" in codes(minimal("""{"day":1,"tasks":[{"id":"a","title":"A","type":"learn","durationMinutes":5,"dependsOn":["b"]}]},
-            {"day":2,"tasks":[{"id":"b","title":"B","type":"learn","durationMinutes":5}]}""")))
-        assertTrue("E324" in codes(minimal("""{"day":1,"tasks":[{"id":"a","title":"A","type":"learn","durationMinutes":5,"dependsOn":["b"]},
-            {"id":"b","title":"B","type":"learn","durationMinutes":5,"dependsOn":["a"]}]}""")))
+    @Test fun unknownFieldIsIgnoredWithHint() {
+        val r = loaded(minimal("""{"day":1,"tasks":[{"id":"a","title":"A","type":"learn","durationMinute":5}]}"""))
+        assertTrue(r.findings.any { it.code == "W204" && "durationMinutes" in it.message }, r.findings.toString())
+        assertEquals(30, r.roadmap.days.single().tasks.single().durationMinutes) // the default, since the real field was missing
+    }
+
+    @Test fun forwardDependencyAndCycleAreRepaired() {
+        val fwd = loaded(minimal("""{"day":1,"tasks":[{"id":"a","title":"A","type":"learn","durationMinutes":5,"dependsOn":["b"]}]},
+            {"day":2,"tasks":[{"id":"b","title":"B","type":"learn","durationMinutes":5}]}"""))
+        assertTrue(fwd.roadmap.days.first().tasks.single().dependsOn.isEmpty())
+        val loop = loaded(minimal("""{"day":1,"tasks":[{"id":"a","title":"A","type":"learn","durationMinutes":5,"dependsOn":["b"]},
+            {"id":"b","title":"B","type":"learn","durationMinutes":5,"dependsOn":["a"]}]}"""))
+        assertTrue(loop.roadmap.days.single().tasks.all { it.dependsOn.isEmpty() })
+    }
+
+    @Test fun chatReplyWithSeveralBlocksAndSloppyJsonImports() {
+        // What a free AI really sends: prose, fences, a header without ids or settings, unnumbered "parts", a
+        // trailing comma, an undefined track, a duplicate day, a rest day with a required task, a broken question.
+        val reply = """
+            Here is your roadmap! Later parts look like {"days":[…]} and come in the next reply.
+            ```json
+            {"roadmap":{"title":"Learn Python"},"routines":[{"title":"Daily recall","completion":{"mode":"recite"}}],
+             "days":[{"day":1,"tasks":[{"title":"Install Python","durationMinutes":20,"track":"basics"}]},]}
+            ```
+            Part 2 (continue):
+            ```json
+            {"kind":"fragment","part":{"index":7},"days":[{"day":2,"tasks":[{"title":"Variables","dependsOn":["missing"]}]},
+              {"day":2,"tasks":[{"title":"Strings"}]},{"day":3,"type":"rest","tasks":[{"title":"Walk"}]}],
+             "questions":[{"prompt":"2+2?","answer":{"accepted":["4"],"match":"numeric"}},{"type":"mcq","prompt":"?","answer":{}}]}
+            ```
+            Good luck!"""
+        val r = loaded(reply)
+        val m = r.roadmap
+        assertEquals("Learn Python", m.roadmap!!.title)
+        assertEquals(3, m.roadmap!!.durationDays)
+        assertEquals(listOf(1, 2, 3), m.days.map { it.day })
+        assertEquals(2, m.days[1].tasks.size)                                    // duplicate day 2 merged
+        assertTrue(m.days.flatMap { it.tasks }.all { Validator.ID.matches(it.id) }) // ids generated
+        assertEquals("optional", m.days[2].tasks.single().priority)               // rest day
+        assertEquals(listOf("q-1"), m.questions.map { it.id })                     // ungradable mcq dropped
+        assertTrue(m.tracks.any { it.id == "basics" })                             // track created
+        assertEquals(20, m.routines.single().completion.count)                     // recite count defaulted
+        assertTrue(r.findings.none { it.severity == Severity.ERROR })
     }
 
     @Test fun limitsAndVersion() {
@@ -94,14 +132,15 @@ class EngineTest {
         assertEquals(DayStatus.Maintenance(1), s.status(LocalDate.of(2027, 1, 5), plan))
     }
 
-    @Test fun answersPracticeCantGradeAreRefusedAtImport() {
+    @Test fun questionsPracticeCantGradeAreDroppedAtImport() {
         val day = """{"day":1,"tasks":[{"id":"a","title":"A","type":"learn","durationMinutes":5}]}"""
         fun q(answer: String, extra: String = "") = minimal(day, ""","questions":[{"id":"q","type":"recall","prompt":"P","answer":$answer$extra}]""")
-        assertTrue("E205" in codes(q("""{"accepted":[]}""")))                                       // nothing to show as the answer
-        assertTrue("E205" in codes(q("""{"accepted":["x"],"normalization":{"caseSensitive":"yes"}}""")))
-        assertTrue("E205" in codes(q("""{"accepted":["1"],"match":"numeric","tolerance":"abc"}""")))
-        assertTrue("E205" in codes(q("""{"accepted":["x"]}""", ""","reverse":{"prompt":"R","answer":{}}""")))
-        ok(SourceFile("t", q("""{"accepted":["x"]}""", ""","reverse":{"prompt":"R","answer":{"accepted":["y"]}}""")))
+        fun kept(json: String) = loaded(json).roadmap.questions.size
+        assertEquals(0, kept(q("""{"accepted":[]}""")))                                       // nothing to show as the answer
+        assertEquals(0, kept(q("""{"accepted":["x"],"normalization":{"caseSensitive":"yes"}}""")))
+        assertEquals(0, kept(q("""{"accepted":["1"],"match":"numeric","tolerance":"abc"}""")))
+        assertEquals(0, kept(q("""{"accepted":["x"]}""", ""","reverse":{"prompt":"R","answer":{}}""")))
+        assertEquals(1, kept(q("""{"accepted":["x"]}""", ""","reverse":{"prompt":"R","answer":{"accepted":["y"]}}""")))
     }
 
     @Test fun failedGateReplaysTheWeekThenRetries() {

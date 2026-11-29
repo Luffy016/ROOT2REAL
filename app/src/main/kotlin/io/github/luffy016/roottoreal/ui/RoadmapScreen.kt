@@ -69,22 +69,28 @@ fun RoadmapScreen(vm: AppViewModel, importUi: ImportUi, today: TodayUi?, modifie
     val files = rememberFileActions(vm)
     when (importUi) {
         ImportUi.Working -> Column(modifier.padding(32.dp)) { CircularProgressIndicator(); Text("Checking your roadmap…") }
-        is ImportUi.Failed -> Findings(importUi.findings, modifier, onBack = vm::cancelImport)
+        is ImportUi.Failed -> Findings(importUi.findings, modifier, onBack = vm::cancelImport, onPasteMore = files.pasteMore.takeIf { importUi.pasted })
         is ImportUi.Preview -> Preview(importUi, modifier, onCancel = vm::cancelImport, onActivate = { start, join -> vm.confirmImport(importUi, start, join) },
-            onUpdate = { reopen -> vm.confirmUpdate(importUi, reopen) })
+            onUpdate = { reopen -> vm.confirmUpdate(importUi, reopen) }, onPasteMore = files.pasteMore.takeIf { importUi.pasted })
         ImportUi.Idle -> if (today == null) Welcome(modifier, files) else WorldMap(vm, today, modifier)
     }
 }
 
-/** System file pickers for import, backup and restore, shared by the Plan tab and Settings. */
-class FileActions(val import: () -> Unit, val backup: () -> Unit, val restore: () -> Unit)
+/** System file pickers for import, backup and restore, plus pasting an AI reply, shared by the Plan tab and Settings. */
+class FileActions(val import: () -> Unit, val backup: () -> Unit, val restore: () -> Unit, val paste: () -> Unit, val pasteMore: () -> Unit)
+
+private fun clipboardText(ctx: Context): String? =
+    (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
 
 @Composable
 fun rememberFileActions(vm: AppViewModel): FileActions {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.pick(it) }
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::export) }
     val restorer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::pickRestore) }
+    val ctx = LocalContext.current
     return FileActions(
+        paste = { vm.paste(clipboardText(ctx), append = false) },
+        pasteMore = { vm.paste(clipboardText(ctx), append = true) },
         import = { picker.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) },
         backup = { saver.launch("rtr-backup-${LocalDate.now()}.json") },
         restore = { restorer.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
@@ -98,23 +104,25 @@ fun Welcome(modifier: Modifier, files: FileActions) {
         Text("Welcome to ROOT//TO//REAL", style = MaterialTheme.typography.headlineSmall)
         Text("Turn a study plan into a simple daily to-do list.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         listOf(
-            "1. Add your plan" to "Pick your roadmap file (and its parts, all at once).",
+            "1. Add your plan" to "Copy your AI's reply and tap Paste, or pick the roadmap file(s).",
             "2. Do today's tasks" to "Each day shows only what's due today. Tick tasks off as you go.",
             "3. Practise and focus" to "Answer a few quick cards a day, and block distracting apps while you study.",
         ).forEach { (t, b) -> Column { Text(t, style = MaterialTheme.typography.titleMedium); Text(b, style = MaterialTheme.typography.bodyMedium) } }
-        Button(onClick = files.import, Modifier.fillMaxWidth()) { Text("Add my roadmap") }
+        Button(onClick = files.paste, Modifier.fillMaxWidth()) { Text("Paste roadmap from AI chat") }
+        OutlinedButton(onClick = files.import, Modifier.fillMaxWidth()) { Text("Choose roadmap file(s)") }
         OutlinedButton(onClick = files.restore, Modifier.fillMaxWidth()) { Text("Restore a backup") }
     }
 }
 
 @Composable
-private fun Findings(findings: List<Finding>, modifier: Modifier, onBack: () -> Unit) {
+private fun Findings(findings: List<Finding>, modifier: Modifier, onBack: () -> Unit, onPasteMore: (() -> Unit)?) {
     val ctx = LocalContext.current
     LazyColumn(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Text("This file can't be added yet", style = MaterialTheme.typography.titleLarge)
             Text("We found ${findings.count { it.severity == Severity.ERROR }} problem(s) in it. If an AI tool or someone else made the file, copy the report below and send it back to them. It explains exactly what to fix.")
             Button(onClick = { copy(ctx, report(findings)) }) { Text("Copy report") }
+            onPasteMore?.let { OutlinedButton(onClick = it) { Text("Paste the next AI reply") } }
             OutlinedButton(onClick = onBack) { Text("Back") }
         }
         items(findings) { f ->
@@ -138,7 +146,7 @@ private fun copy(ctx: Context, text: String) =
     (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("RTR report", text))
 
 @Composable
-private fun Preview(p: ImportUi.Preview, modifier: Modifier, onCancel: () -> Unit, onActivate: (LocalDate, Int) -> Unit, onUpdate: (Boolean) -> Unit) {
+private fun Preview(p: ImportUi.Preview, modifier: Modifier, onCancel: () -> Unit, onActivate: (LocalDate, Int) -> Unit, onUpdate: (Boolean) -> Unit, onPasteMore: (() -> Unit)?) {
     val r = p.roadmap; val meta = r.roadmap!!
     // Same logical date the engine uses (RTR §16.1), so "day N" here matches Today.
     val today = Schedule.logicalDate(io.github.luffy016.roottoreal.data.SimClock.now(), ZoneId.systemDefault(), LocalTime.parse(r.settings?.profile?.dayStartsAt ?: "04:00"))
@@ -151,6 +159,10 @@ private fun Preview(p: ImportUi.Preview, modifier: Modifier, onCancel: () -> Uni
             Text("by ${meta.authors.joinToString { it.name }} · v${meta.version} · ${meta.durationDays} days · ${meta.subject}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("$tasks tasks over ${meta.durationDays} days${if (r.questions.isNotEmpty()) " · ${r.questions.size} practice questions" else ""}")
             meta.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 6, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+            onPasteMore?.let {
+                Text("Did the AI send more days in another reply? Copy it and add it here.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                OutlinedButton(onClick = it, Modifier.fillMaxWidth()) { Text("Paste the next AI reply") }
+            }
         }
         if (p.warnings.isNotEmpty()) item { Text("${p.warnings.size} warning(s)", color = Amber) }
         items(p.warnings) { Text("${it.code}: ${it.message}", style = MaterialTheme.typography.bodySmall) }

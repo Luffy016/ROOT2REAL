@@ -1,8 +1,5 @@
 package io.github.luffy016.rtr
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -19,10 +16,6 @@ class BlueprintTest {
     private val blueprint = File("../ROADMAP_BLUEPRINT.md")
     private val cases = File("../spec/examples/blueprint")
 
-    private fun idOf(text: String): String {
-        val o = Json.parseToJsonElement(text).jsonObject
-        return (o["roadmap"] ?: o["fragmentOf"])!!.jsonObject["id"]!!.jsonPrimitive.content
-    }
 
     private fun check(label: String, files: List<SourceFile>) {
         when (val r = RtrLoader.load(files)) {
@@ -41,18 +34,20 @@ class BlueprintTest {
         }
     }
 
+    /** The blueprint's main block + continuation block, read the way the app reads a pasted chat reply: repairs allowed, but the examples must need none. */
     @Test fun blueprintExamplesImport() {
-        val blocks = Regex("```json\\s*\\n(.*?)\\n```", RegexOption.DOT_MATCHES_ALL).findAll(blueprint.readText())
-            .map { it.groupValues[1] }.filter { "\"rtr\"" in it && "\"kind\"" in it }.toList()
-        assertTrue(blocks.isNotEmpty(), "no RTR examples found in the blueprint")
-        blocks.withIndex().groupBy({ idOf(it.value) }) { SourceFile("block${it.index + 1}.json", it.value) }
-            .forEach { (id, files) -> check("blueprint $id", files) }
+        val r = RtrLoader.load(listOf(SourceFile("blueprint", blueprint.readText())))
+        assertTrue(r is LoadResult.Ok, (r as? LoadResult.Failed)?.findings.toString())
+        val fixes = r.findings.filter { it.code == "W400" || it.code == "W204" }
+        assertTrue(fixes.isEmpty(), "the blueprint's own example needed repairs: $fixes")
+        assertTrue(r.roadmap.days.any { it.day == 3 }, "continuation block wasn't merged")
+        check("blueprint", listOf(SourceFile("blueprint", blueprint.readText())))
     }
 
     @Test fun blueprintCaseOutputsImport() {
         val dirs = cases.listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name }
         dirs.forEach { dir ->
-            val files = dir.listFiles { f -> f.name.endsWith(".json") }.orEmpty().sortedBy { it.name }.map { SourceFile(it.name, it.readText()) }
+            val files = dir.listFiles { f -> f.name.endsWith(".json") || f.name.endsWith(".txt") }.orEmpty().sortedBy { it.name }.map { SourceFile(it.name, it.readText()) }
             if (files.isNotEmpty()) check("case ${dir.name}", files)
         }
     }

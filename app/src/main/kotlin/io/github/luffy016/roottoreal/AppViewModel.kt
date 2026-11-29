@@ -34,9 +34,9 @@ import java.time.LocalDate
 sealed interface ImportUi {
     data object Idle : ImportUi
     data object Working : ImportUi
-    data class Failed(val findings: List<Finding>) : ImportUi
+    data class Failed(val findings: List<Finding>, val pasted: Boolean = false) : ImportUi
     /** update != null: same roadmap id as the active one, so it can be updated in place. */
-    data class Preview(val roadmap: RtrFile, val files: List<SourceFile>, val warnings: List<Finding>, val update: UpdatePlan? = null) : ImportUi
+    data class Preview(val roadmap: RtrFile, val files: List<SourceFile>, val warnings: List<Finding>, val update: UpdatePlan? = null, val pasted: Boolean = false) : ImportUi
 }
 
 data class Feedback(val correct: Boolean, val canonical: String, val explanation: String?, val attemptId: Long, val overridable: Boolean, val overridden: Boolean = false)
@@ -181,22 +181,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 SourceFile(name, (cr.openInputStream(uri)!!.use { it.readCapped(RtrLoader.MAX_BYTES) } ?: return@withContext tooBig).decodeToString())
             }.let { Result.success(it) }
         }
+        pasted = emptyList()
         _import.value = files.fold(
-            onSuccess = { fs ->
-                when (val r = repo.validate(fs)) {
-                    is LoadResult.Ok -> {
-                        val active = _today.value?.active
-                        val plan = active?.takeIf { it.roadmap.roadmap!!.id == r.roadmap.roadmap!!.id }?.let { repo.planUpdate(it, r.roadmap) }
-                        ImportUi.Preview(r.roadmap, fs, r.findings.filter { it.severity != Severity.ERROR }, plan)
-                    }
-                    is LoadResult.Failed -> ImportUi.Failed(r.findings)
-                }
-            },
+            onSuccess = { fs -> check(fs) },
             onFailure = { ImportUi.Failed(listOf(Finding("E101", Severity.ERROR, "", "", it.message ?: "File too large"))) },
         )
     }
 
-    fun cancelImport() { _import.value = ImportUi.Idle }
+    private suspend fun check(fs: List<SourceFile>): ImportUi = when (val r = repo.validate(fs)) {
+        is LoadResult.Ok -> {
+            val active = _today.value?.active
+            val plan = active?.takeIf { it.roadmap.roadmap!!.id == r.roadmap.roadmap!!.id }?.let { repo.planUpdate(it, r.roadmap) }
+            ImportUi.Preview(r.roadmap, fs, r.findings.filter { it.severity != Severity.ERROR }, plan, pasted = pasted.isNotEmpty())
+        }
+        is LoadResult.Failed -> ImportUi.Failed(r.findings, pasted = pasted.isNotEmpty())
+    }
+
+    /** Text copied from an AI chat. [append] adds it to what was pasted before, so a roadmap sent in several replies can be pasted one reply at a time. */
+    private var pasted = emptyList<SourceFile>()
+    fun paste(text: String?, append: Boolean) {
+        if (text.isNullOrBlank()) { _message.value = "The clipboard is empty. Copy the AI's reply first, then tap Paste."; return }
+        if (text.length > RtrLoader.MAX_BYTES) { _message.value = "That text is larger than 20 MB."; return }
+        pasted = (if (append) pasted else emptyList()) + SourceFile("Pasted reply ${if (append) pasted.size + 1 else 1}", text)
+        viewModelScope.launch { _import.value = ImportUi.Working; _import.value = check(pasted) }
+    }
+
+    fun cancelImport() { _import.value = ImportUi.Idle; pasted = emptyList() }
 
     fun confirmUpdate(p: ImportUi.Preview, reopen: Boolean) = viewModelScope.launch {
         val a = _today.value?.active ?: return@launch

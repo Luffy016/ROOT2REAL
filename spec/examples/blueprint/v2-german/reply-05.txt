@@ -1,0 +1,72 @@
+Copy this whole reply and paste it into the app as the next AI reply.
+
+```json
+{
+  "days": [
+    { "day": 15, "title": "Restaurant and bill", "tasks": [
+      { "id": "d015-restaurant", "title": "Learn 5 restaurant phrases: Ich moechte bitte einen Kaffee, Die Speisekarte, Die Rechnung, Zahlen bitte", "type": "learn", "track": "life", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "5 of 5 from memory." } }
+    ] },
+    { "day": 16, "title": "Haben, sein, moechten", "tasks": [
+      { "id": "d016-verbs", "title": "Practice conjugations: habe/hast/hat, bin/bist/ist, moechte; say 10 sentences aloud", "type": "practice", "track": "grammar", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "9 of 10 correct." } }
+    ] },
+    { "day": 17, "title": "Time and days", "tasks": [
+      { "id": "d017-time", "title": "Learn the 7 days of the week and 3 questions: Wie spaet ist es?, Um wie viel Uhr?, Ist es weit?", "type": "learn", "track": "vocab", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "7 of 7 days and 3 of 3 questions from memory." } }
+    ] },
+    { "day": 18, "title": "Directions", "tasks": [
+      { "id": "d018-dir", "title": "Learn 4 direction words (links, rechts, geradeaus, Wo ist ...?) and say 2 sentences", "type": "learn", "track": "life", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "4 of 4 from memory, 2 sentences said aloud." } }
+    ] },
+    { "day": 19, "title": "Review 15-18", "tasks": [
+      { "id": "d019-review", "title": "Review days 15-18: redo what was hard", "type": "review", "track": "vocab", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "All review cards answered, at most 2 errors." } }
+    ] },
+    { "day": 20, "title": "Order a meal (recorded)", "tasks": [
+      { "id": "d020-meal-rec", "title": "Record a 2-min restaurant role-play: order, ask for the menu, ask for the bill, pay", "type": "practice", "track": "speak", "durationMinutes": 60, "dependsOn": ["d015-restaurant"], "completion": { "mode": "manual", "criteria": "Recording done; all 3 needs met; no English." } }
+    ] },
+    { "day": 21, "title": "Rest", "type": "rest" },
+    { "day": 22, "title": "Office phrases", "tasks": [
+      { "id": "d022-office", "title": "Learn 4 office phrases: Guten Morgen, Ich habe einen Termin, Koennen Sie das wiederholen?, Wie bitte?", "type": "learn", "track": "life", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "4 of 4 from memory, said aloud." } }
+    ] },
+    { "day": 23, "title": "Modal verbs", "tasks": [
+      { "id": "d023-modal", "title": "Practice kann, muss, darf: 10 sentences", "type": "practice", "track": "grammar", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "8 of 10 correct." } }
+    ] },
+    { "day": 24, "title": "Separable verbs", "tasks": [
+      { "id": "d024-sep", "title": "Practice separable verbs (anrufen, einkaufen): 10 sentences with the verb at the end", "type": "practice", "track": "grammar", "durationMinutes": 30, "dependsOn": ["d023-modal"], "completion": { "mode": "manual", "criteria": "8 of 10 correct." } }
+    ] },
+    { "day": 25, "title": "Admin words", "tasks": [
+      { "id": "d025-admin", "title": "Learn 5 admin words: Anmeldung, Termin, Handyvertrag, Konto, Versicherung", "type": "learn", "track": "life", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "5 of 5 from memory." } }
+    ] },
+    { "day": 26, "title": "Review 22-25", "tasks": [
+      { "id": "d026-review", "title": "Review days 22-25: redo what was hard", "type": "review", "track": "life", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "All review cards answered, at most 2 errors." } }
+    ] },
+    { "day": 27, "title": "Gate 1: phrases", "type": "assessment", "tasks": [
+      { "id": "d027-gate", "title": "Gate 1: timed phrases and speech check", "type": "assessment", "track": "speak", "durationMinutes": 75, "tags": ["gate"], "instructions": "No notes. Say 20 phrases from days 1-26 in German, then talk for 45 s about your day. Record the talk.", "completion": { "mode": "checklist", "checklist": [{ "id": "c1", "text": "15 of 20 phrases correct" }, { "id": "c2", "text": "45 s talk without stopping" }] } }
+    ] },
+    { "day": 28, "title": "Rest", "type": "rest" }
+  ],
+  "questions": [
+    { "id": "q-rechnung", "type": "recall", "track": "life", "prompt": "How do you say 'the bill' in German?", "answer": { "accepted": ["Rechnung", "die Rechnung"] }, "unlock": { "day": 15 } },
+    { "id": "q-moechte", "type": "cloze", "track": "life", "prompt": "Ich {{1}} bitte einen Kaffee.", "answer": { "blanks": { "1": { "accepted": ["möchte", "moechte"] } } }, "unlock": { "day": 15 } },
+    { "id": "q-habe-termin", "type": "cloze", "track": "grammar", "prompt": "Ich {{1}} einen Termin.", "answer": { "blanks": { "1": { "accepted": ["habe"] } } }, "unlock": { "day": 16 } },
+    { "id": "q-bist", "type": "cloze", "track": "grammar", "prompt": "Du {{1}} müde.", "answer": { "blanks": { "1": { "accepted": ["bist"] } } }, "unlock": { "day": 16 } },
+    { "id": "q-spaet", "type": "recall", "track": "vocab", "prompt": "What is the German for 'What time is it?'", "answer": { "accepted": ["Wie spät ist es?", "Wie spaet ist es?"] }, "unlock": { "day": 17 } },
+    { "id": "q-montag", "type": "recall", "track": "vocab", "prompt": "How do you say 'Monday' in German?", "answer": { "accepted": ["Montag"] }, "unlock": { "day": 17 } },
+    { "id": "q-links", "type": "recall", "track": "life", "prompt": "How do you say 'left' in German?", "answer": { "accepted": ["links"] }, "unlock": { "day": 18 } },
+    { "id": "q-geradeaus", "type": "recall", "track": "life", "prompt": "How do you say 'straight ahead' in German?", "answer": { "accepted": ["geradeaus"] }, "unlock": { "day": 18 } },
+    { "id": "q-dienstag", "type": "recall", "track": "vocab", "prompt": "How do you say 'Tuesday' in German?", "answer": { "accepted": ["Dienstag"] }, "unlock": { "day": 19 } },
+    { "id": "q-mittwoch", "type": "recall", "track": "vocab", "prompt": "How do you say 'Wednesday' in German?", "answer": { "accepted": ["Mittwoch"] }, "unlock": { "day": 19 } },
+    { "id": "q-speisekarte", "type": "recall", "track": "life", "prompt": "How do you say 'the menu' in German?", "answer": { "accepted": ["Speisekarte", "die Speisekarte"] }, "unlock": { "day": 20 } },
+    { "id": "q-lecker", "type": "recall", "track": "life", "prompt": "How do you say 'delicious' in German?", "answer": { "accepted": ["lecker"] }, "unlock": { "day": 20 } },
+    { "id": "q-guten-morgen", "type": "recall", "track": "life", "prompt": "How do you say 'Good morning' in German?", "answer": { "accepted": ["Guten Morgen"] }, "unlock": { "day": 22 } },
+    { "id": "q-wiederholen", "type": "recall", "track": "life", "prompt": "How do you say 'Can you repeat that?' (formal) in German?", "answer": { "accepted": ["Können Sie das wiederholen?", "Koennen Sie das wiederholen?"] }, "unlock": { "day": 22 } },
+    { "id": "q-kann", "type": "cloze", "track": "grammar", "prompt": "Ich {{1}} Deutsch sprechen.", "answer": { "blanks": { "1": { "accepted": ["kann"] } } }, "unlock": { "day": 23 } },
+    { "id": "q-muss", "type": "cloze", "track": "grammar", "prompt": "Ich {{1}} heute arbeiten.", "answer": { "blanks": { "1": { "accepted": ["muss"] } } }, "unlock": { "day": 23 } },
+    { "id": "q-rufe", "type": "cloze", "track": "grammar", "prompt": "Ich {{1}} dich morgen an.", "answer": { "blanks": { "1": { "accepted": ["rufe"] } } }, "unlock": { "day": 24 } },
+    { "id": "q-kaufe", "type": "cloze", "track": "grammar", "prompt": "Ich {{1}} heute ein.", "answer": { "blanks": { "1": { "accepted": ["kaufe"] } } }, "unlock": { "day": 24 } },
+    { "id": "q-anmeldung", "type": "recall", "track": "life", "prompt": "How do you say 'registration of your address' in German?", "answer": { "accepted": ["Anmeldung", "die Anmeldung"] }, "unlock": { "day": 25 } },
+    { "id": "q-konto", "type": "recall", "track": "life", "prompt": "How do you say 'bank account' in German?", "answer": { "accepted": ["Konto", "das Konto"] }, "unlock": { "day": 25 } },
+    { "id": "q-termin", "type": "recall", "track": "life", "prompt": "How do you say 'appointment' in German?", "answer": { "accepted": ["Termin", "der Termin"] }, "unlock": { "day": 26 } },
+    { "id": "q-versicherung", "type": "recall", "track": "life", "prompt": "How do you say 'insurance' in German?", "answer": { "accepted": ["Versicherung", "die Versicherung"] }, "unlock": { "day": 26 } }
+  ]
+}
+```
+
+Reply **next** for the rest.

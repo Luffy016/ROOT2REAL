@@ -64,7 +64,8 @@ fun SettingsScreen(vm: AppViewModel, today: TodayUi?, modifier: Modifier, onTour
         HorizontalDivider()
         Section("Roadmap", today?.let { "Current: ${it.active.roadmap.roadmap!!.title}. Adding a newer version of the same roadmap keeps your progress." }
             ?: "No roadmap yet.")
-        OutlinedButton(onClick = files.import, Modifier.fillMaxWidth()) { Text(if (today == null) "Add a roadmap" else "Add or update a roadmap") }
+        OutlinedButton(onClick = files.paste, Modifier.fillMaxWidth()) { Text("Paste roadmap from AI chat") }
+        OutlinedButton(onClick = files.import, Modifier.fillMaxWidth()) { Text(if (today == null) "Choose roadmap file(s)" else "Add or update from file(s)") }
         HorizontalDivider()
         Text("ROOT//TO//REAL works offline and has no internet access. No accounts, no tracking.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

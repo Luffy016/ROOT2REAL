@@ -1,0 +1,109 @@
+Copy this whole reply and paste it into the app.
+
+```json
+{
+  "rtr": "1.0",
+  "kind": "roadmap",
+  "roadmap": {
+    "id": "org.rtr.german-daily-life-2027",
+    "version": "1.0.0",
+    "title": "German for daily life by 1 April 2027",
+    "description": "Target: on 1 April 2027 handle everyday German alone (shopping, doctor, landlord, office), shown by recorded role-plays and gates. Assumptions: free resources only, Sunday rest, plan in English.",
+    "authors": [{ "name": "Made with the ROOT//TO//REAL Blueprint" }],
+    "language": "en",
+    "subject": "german",
+    "durationDays": 116,
+    "createdAt": "2026-11-29"
+  },
+  "settings": {
+    "profile": { "startingLevel": "Beginner: greetings, bread, doctor, thank you. Gaps: accusative, verb position, speaking", "dailyMinutes": 45, "startDate": "2026-12-07" },
+    "missedDay": { "carryForward": "required", "maxCarriedTasks": 2, "maxCarriedMinutes": 60 },
+    "missedGate": { "repeatDays": 5, "maxRepeats": 2 },
+    "quiz": { "dailyRecite": { "questionsPerDay": 15, "maxNewPerDay": 8 } }
+  },
+  "tracks": [
+    { "id": "vocab", "title": "Vocabulary" },
+    { "id": "grammar", "title": "Grammar" },
+    { "id": "speak", "title": "Speaking" },
+    { "id": "life", "title": "Daily life" }
+  ],
+  "phases": [
+    { "id": "p1", "title": "Phrases", "fromDay": 1, "toDay": 27 },
+    { "id": "p2", "title": "Cases and verbs", "fromDay": 28, "toDay": 55 },
+    { "id": "p3", "title": "Scenes", "fromDay": 56, "toDay": 83 },
+    { "id": "p4", "title": "Admin and speaking", "fromDay": 84, "toDay": 111 },
+    { "id": "p5", "title": "Buffer and final review", "fromDay": 112, "toDay": 116 }
+  ],
+  "routines": [
+    { "id": "daily-recall", "title": "Daily recall: 15 German cards", "type": "quiz", "durationMinutes": 15, "completion": { "mode": "recite", "count": 15 }, "schedule": { "fromDay": 1, "toDay": 116, "exceptDays": [7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84, 91, 98, 105, 112] } }
+  ],
+  "days": [
+    { "day": 1, "title": "Shop words", "tasks": [
+      { "id": "d001-shop", "title": "Learn 10 shop words: Brot, Milch, Wasser, Kaese, Apfel, Kasse, Tuete, Preis, Geld, Karte", "type": "learn", "track": "vocab", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "10 of 10 from memory, at most 1 error." } }
+    ] },
+    { "day": 2, "title": "Polite phrases", "tasks": [
+      { "id": "d002-polite", "title": "Learn and say aloud: Guten Tag, Entschuldigung, Bitte, Danke, Auf Wiedersehen", "type": "learn", "track": "life", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "All 5 from memory, each said aloud once." } }
+    ] },
+    { "day": 3, "title": "Numbers", "tasks": [
+      { "id": "d003-numbers", "title": "Learn numbers 1-20 and say 10 prices aloud (e.g. zwoelf Euro)", "type": "learn", "track": "vocab", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "1-20 from memory; 10 prices said correctly." } }
+    ] },
+    { "day": 4, "title": "Doctor", "tasks": [
+      { "id": "d004-doctor", "title": "Learn 4 doctor phrases: Ich habe Kopfschmerzen, Ich habe Fieber, Ich bin krank, Wo ist die Apotheke?", "type": "learn", "track": "life", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "4 of 4 from memory, said aloud." } }
+    ] },
+    { "day": 5, "title": "Review 1-4", "tasks": [
+      { "id": "d005-review", "title": "Review days 1-4: redo what was hard", "type": "review", "track": "vocab", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "All 20 cards from days 1-4 answered, at most 2 errors." } }
+    ] },
+    { "day": 6, "title": "Introduce yourself", "tasks": [
+      { "id": "d006-intro", "title": "Record yourself: introduce yourself for 60 s (name, city, job, why you move)", "type": "practice", "track": "speak", "durationMinutes": 60, "completion": { "mode": "manual", "criteria": "Recording done, all 4 parts said, no English words." } }
+    ] },
+    { "day": 7, "title": "Rest", "type": "rest" },
+    { "day": 8, "title": "Rent words", "tasks": [
+      { "id": "d008-rent", "title": "Learn 5 housing words: Miete, Nebenkosten, Vermieter, Strom, Heizung", "type": "learn", "track": "life", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "5 of 5 from memory." } }
+    ] },
+    { "day": 9, "title": "Accusative", "tasks": [
+      { "id": "d009-acc", "title": "Practice accusative: 10 sentences with einen for masculine nouns", "type": "practice", "track": "grammar", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "8 of 10 correct." } }
+    ] },
+    { "day": 10, "title": "Dative", "tasks": [
+      { "id": "d010-dat", "title": "Practice dative after helfen and mit: 10 sentences", "type": "practice", "track": "grammar", "durationMinutes": 30, "dependsOn": ["d009-acc"], "completion": { "mode": "manual", "criteria": "8 of 10 correct." } }
+    ] },
+    { "day": 11, "title": "Perfect tense", "tasks": [
+      { "id": "d011-perfect", "title": "Practice perfect tense: 6 sentences with habe or bin plus Partizip II", "type": "practice", "track": "grammar", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "5 of 6 correct, verb in second place." } }
+    ] },
+    { "day": 12, "title": "Review 8-11", "tasks": [
+      { "id": "d012-review", "title": "Review days 8-11: redo what was hard in 10 new sentences", "type": "review", "track": "grammar", "durationMinutes": 30, "completion": { "mode": "manual", "criteria": "At most 2 errors in 10 sentences." } }
+    ] },
+    { "day": 13, "title": "Shop role-play", "tasks": [
+      { "id": "d013-shop-rec", "title": "Record a 2-min shop role-play: greet, ask for bread, ask the price, pay", "type": "practice", "track": "speak", "durationMinutes": 60, "dependsOn": ["d006-intro"], "completion": { "mode": "manual", "criteria": "Recording done; all 3 needs met; no English." } }
+    ] },
+    { "day": 14, "title": "Rest", "type": "rest" }
+  ],
+  "questions": [
+    { "id": "q-brot", "type": "recall", "track": "vocab", "prompt": "How do you say 'bread' in German?", "answer": { "accepted": ["Brot"] }, "unlock": { "day": 1 } },
+    { "id": "q-milch", "type": "recall", "track": "vocab", "prompt": "How do you say 'milk' in German?", "answer": { "accepted": ["Milch"] }, "unlock": { "day": 1 } },
+    { "id": "q-entschuldigung", "type": "recall", "track": "life", "prompt": "How do you say 'excuse me' in German?", "answer": { "accepted": ["Entschuldigung"] }, "unlock": { "day": 2 } },
+    { "id": "q-bitte", "type": "recall", "track": "life", "prompt": "How do you say 'please' in German?", "answer": { "accepted": ["Bitte", "bitte"] }, "unlock": { "day": 2 } },
+    { "id": "q-elf", "type": "recall", "track": "vocab", "prompt": "How do you say 'eleven' in German?", "answer": { "accepted": ["elf"] }, "unlock": { "day": 3 } },
+    { "id": "q-dreissig", "type": "recall", "track": "vocab", "prompt": "How do you say 'thirty' in German?", "answer": { "accepted": ["dreißig", "dreissig"] }, "unlock": { "day": 3 } },
+    { "id": "q-arzt", "type": "recall", "track": "life", "prompt": "How do you say 'doctor' in German?", "answer": { "accepted": ["Arzt"] }, "unlock": { "day": 4 } },
+    { "id": "q-kopfschmerzen", "type": "cloze", "track": "life", "prompt": "Ich habe {{1}}. (I have a headache.)", "answer": { "blanks": { "1": { "accepted": ["Kopfschmerzen"] } } }, "unlock": { "day": 4 } },
+    { "id": "q-geld", "type": "recall", "track": "vocab", "prompt": "How do you say 'money' in German?", "answer": { "accepted": ["Geld"] }, "unlock": { "day": 5 } },
+    { "id": "q-danke", "type": "recall", "track": "life", "prompt": "How do you say 'thank you' in German?", "answer": { "accepted": ["Danke", "danke", "Danke schön", "danke schön"] }, "unlock": { "day": 5 } },
+    { "id": "q-wohne", "type": "recall", "track": "speak", "prompt": "How do you say 'I live in Berlin' in German?", "answer": { "accepted": ["Ich wohne in Berlin"] }, "unlock": { "day": 6 } },
+    { "id": "q-heisse", "type": "recall", "track": "speak", "prompt": "How do you say 'My name is Anna' in German?", "answer": { "accepted": ["Ich heiße Anna", "Ich heisse Anna"] }, "unlock": { "day": 6 } },
+    { "id": "q-miete", "type": "recall", "track": "life", "prompt": "How do you say 'rent' in German?", "answer": { "accepted": ["Miete"] }, "unlock": { "day": 8 } },
+    { "id": "q-vermieter", "type": "recall", "track": "life", "prompt": "How do you say 'landlord' in German?", "answer": { "accepted": ["Vermieter", "der Vermieter"] }, "unlock": { "day": 8 } },
+    { "id": "q-einen", "type": "cloze", "track": "grammar", "prompt": "Ich habe {{1}} Hund.", "answer": { "blanks": { "1": { "accepted": ["einen"] } } }, "unlock": { "day": 9 } },
+    { "id": "q-den", "type": "cloze", "track": "grammar", "prompt": "Ich sehe {{1}} Mann.", "answer": { "blanks": { "1": { "accepted": ["den"] } } }, "unlock": { "day": 9 } },
+    { "id": "q-dem", "type": "cloze", "track": "grammar", "prompt": "Ich helfe {{1}} Mann.", "answer": { "blanks": { "1": { "accepted": ["dem"] } } }, "unlock": { "day": 10 } },
+    { "id": "q-mit", "type": "cloze", "track": "grammar", "prompt": "Ich fahre mit {{1}} Bus.", "answer": { "blanks": { "1": { "accepted": ["dem"] } } }, "unlock": { "day": 10 } },
+    { "id": "q-habe", "type": "cloze", "track": "grammar", "prompt": "Gestern {{1}} ich gearbeitet.", "answer": { "blanks": { "1": { "accepted": ["habe"] } } }, "unlock": { "day": 11 } },
+    { "id": "q-gekauft", "type": "recall", "track": "grammar", "prompt": "What is the Partizip II of 'kaufen' (to buy)?", "answer": { "accepted": ["gekauft"] }, "unlock": { "day": 11 } },
+    { "id": "q-bin", "type": "cloze", "track": "grammar", "prompt": "Ich {{1}} nach Berlin gefahren.", "answer": { "blanks": { "1": { "accepted": ["bin"] } } }, "unlock": { "day": 12 } },
+    { "id": "q-gegangen", "type": "recall", "track": "grammar", "prompt": "What is the Partizip II of 'gehen' (to go)?", "answer": { "accepted": ["gegangen"] }, "unlock": { "day": 12 } },
+    { "id": "q-preis", "type": "recall", "track": "vocab", "prompt": "How do you say 'the price' in German?", "answer": { "accepted": ["Preis", "der Preis"] }, "unlock": { "day": 13 } },
+    { "id": "q-tuete", "type": "recall", "track": "vocab", "prompt": "How do you say 'bag' (plastic bag) in German?", "answer": { "accepted": ["Tüte", "Tuete", "Tute"] }, "unlock": { "day": 13 } }
+  ]
+}
+```
+
+Reply **next** for the rest.

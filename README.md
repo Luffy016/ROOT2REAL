@@ -7,7 +7,7 @@
 An offline Android app that turns any learning roadmap into a daily dungeon run,
 plus a one-file blueprint that lets any AI build that roadmap for you.
 
-`v0.7.0` · Android 8+ · offline · no accounts · no AI inside the app
+`v0.8.0` · Android 8+ · offline · no accounts · no AI inside the app
 
 </div>
 
@@ -21,8 +21,8 @@ ROOT//TO//REAL has two halves. **The blueprint builds the level, and the app run
 flowchart LR
     U(["You: I want to…"]) --> B["ROADMAP_BLUEPRINT.md<br/>uploaded to any AI chat"]
     B --> AI{{"AI follows the blueprint<br/>interview · test · plan · audit"}}
-    AI --> F[".rtr.json files<br/>main + parts"]
-    F --> APP["ROOT//TO//REAL app<br/>Settings → Import roadmap"]
+    AI --> F["JSON in the chat reply<br/>main + 'next' blocks"]
+    F --> APP["ROOT//TO//REAL app<br/>Paste from AI chat"]
     APP --> D(["Daily quests · recall ·<br/>boss gates · progress"])
     D -. "retest at gates,<br/>adapt the plan" .-> AI
 ```
@@ -38,47 +38,43 @@ flowchart LR
 
 1. **Get the app:** download the APK from [Releases](../../releases) and install it (allow "install unknown apps" once).
 2. **Get the blueprint:** download [ROADMAP_BLUEPRINT.md](ROADMAP_BLUEPRINT.md).
-3. **Make your roadmap:** upload the blueprint to your AI chat and say what you want to achieve. Answer its questions and take its short baseline test.
-4. **Import:** save the `.rtr.json` files it gives you, then in the app open **Settings → Import roadmap** and select **all** of them at once.
+3. **Make your roadmap:** upload the blueprint to your AI chat and say what you want to achieve. Answer at most two rounds of questions and a 10-item quick check.
+4. **Import:** copy the AI's reply and tap **Paste roadmap from AI chat** in the app. If the AI sent more replies, tap **Paste the next AI reply** for each. (Choosing `.json` files works too.)
 5. **Play:** open Quests every day.
 
 > Chat getting long? Type **"resume card"**, start a new chat, upload the blueprint again and paste the card. Nothing has to be repeated.
 
 ---
 
-## The blueprint pipeline
+## The blueprint: four messages to a roadmap
 
-The blueprint is a method, not a prompt: **measure first, then plan.** It came from a real 309-day cybersecurity, German and relocation roadmap, and was generalized to any measurable goal.
+The blueprint is a method, not a prompt: **measure first, then plan.** It's deliberately short (about 2,700 words) and strict, so even a small free model follows it without getting lost in questions.
 
 ```mermaid
-flowchart TD
-    A["A · Interview<br/>goal, time, limits"] --> B["B · Define success<br/>observable finish line + feasibility check"]
-    B --> C["C · Baseline test<br/>matched to the goal type"]
-    C -->|"waits for real results"| D["D · Gap analysis<br/>from evidence, tiered T1–T3"]
-    D --> E["E · Memory artifact<br/>cheat sheet → recall cards"]
-    E --> F["F · Curriculum<br/>prerequisites first, phases = castles"]
-    F --> G["G · Resources<br/>verified or marked UNVERIFIED"]
-    G --> H["H · Schedule<br/>rules, not filler; review, buffer, rest"]
-    H --> I["I · Tasks + proof<br/>every task has 'done when'"]
-    I --> J["J · Resilience<br/>bad days, missed days, failed gates"]
-    J --> K{"K · Audit"}
-    K -->|"✗ fix"| H
-    K -->|"✓"| X[["Export .rtr.json"]]
+flowchart LR
+    M1["M1 · Questions<br/>at most 7, one message"] --> M2["M2 · Target + quick check<br/>at most 10 items"]
+    M2 --> M3["M3 · Plan<br/>gaps, cheat sheet, phases, gates, week"]
+    M3 -->|"you reply OK"| M4[["M4 · JSON<br/>reply 'next' for more days"]]
 ```
 
-**It adapts to the goal type:**
+| Rule | Why |
+|---|---|
+| **At most 2 question rounds**, then defaults | No endless interviewing |
+| **Quick check before planning** (≤ 10 items) | Plans come from evidence, not a generic syllabus |
+| **Gates with numbers**, on working days | Progress you can prove |
+| **Routines for anything repeating** | Small output that fits a free AI's reply limit |
+| **One format:** main block, then plain `days` blocks | Nothing to count, nothing to get wrong |
+| **Resume card** | A long chat continues in a new one |
 
-| Goal type | Baseline | Memory artifact | Proof of work |
-|---|---|---|---|
-| Knowledge (exams, theory) | 20–30 item diagnostic | Cheat sheet + recall cards | Timed sets, mock exams |
-| Practical skill (code, labs, music) | Timed task + rubric | Reference sheet + drills | Repos, recordings, write-ups |
-| Language | Vocab · grammar · reading · writing · speaking | Vocabulary + phrase bank | Recordings, texts |
-| Physical | Readiness screen + field test | Form checklist + progression | Logged, retested numbers |
-| Career / outcome | Audit against real requirements | Requirement + document checklists | Applications, portfolio |
+It adapts to the goal type:
 
-**Built for free-tier AI:** about 18 pages, one stage per message, and a running state summary that becomes a resume card. Long plans are split into small part files.
-
-**Checked against the real importer:** every example in the blueprint, and three roadmaps a small model produced by following it (cybersecurity, German, fitness), run through the app's own import code in [BlueprintTest](engine/src/test/kotlin/io/github/luffy016/rtr/BlueprintTest.kt). The test outputs are in [spec/examples/blueprint/](spec/examples/blueprint/).
+| Goal type | Quick check | Proof of work |
+|---|---|---|
+| Knowledge (exams, theory) | 8–10 short questions | Timed sets, mock exams |
+| Practical skill (code, labs, music) | 3 questions + 1 small task | Repos, recordings, write-ups |
+| Language | Words, grammar, reading, writing, 30 s speaking | Recordings, texts |
+| Physical | Safety check + one simple test | Logged, retested numbers |
+| Career / outcome | Score against 2–3 real requirements | Applications, portfolio |
 
 ---
 
@@ -111,17 +107,18 @@ flowchart LR
 
 ---
 
-## The RTR format
+## The RTR format and the forgiving importer
 
-Roadmaps are plain JSON in the open **RTR 1.0** format. The app's importer is strict: unknown fields are refused with a plain-language error and a copyable repair report.
+Roadmaps are plain JSON in the open **RTR 1.0** format. The importer is built for AI output: it pulls JSON out of any pasted text, merges every block, ignores unknown fields and repairs common mistakes. Each fix is listed as a warning.
 
 ```mermaid
 flowchart LR
-    MAIN["main.rtr.json<br/>roadmap · settings · tracks<br/>phases · routines · days 1–7"] --> L{"Importer<br/>parse → merge → validate"}
-    P1["part1.rtr-part.json<br/>days · questions"] --> L
-    P2["part2…N"] --> L
-    L -->|"0 errors"| OK(["Preview → choose start date → run"])
-    L -->|"errors"| ER(["Error codes + Copy report<br/>→ paste back to your AI"])
+    T["Pasted AI replies<br/>or .json files"] --> X["Extract every JSON block<br/>(prose and fences ignored)"]
+    X --> MG["Merge all blocks<br/>no part counting"]
+    MG --> RP["Repair<br/>ids, links, dates, rest days,<br/>ungradable questions"]
+    RP --> V{"Validate"}
+    V -->|"OK"| OK(["Preview → choose start date → run"])
+    V -->|"no tasks at all / broken JSON"| ER(["Plain report → Copy → back to the AI"])
 ```
 
 | Reference | |

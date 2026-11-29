@@ -5,14 +5,17 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
-// RTR 1.0 data model (spec/RTR-SPEC.md). Defaults here are the spec defaults.
+// RTR 1.0 data model (spec/RTR-SPEC.md). Defaults here are the spec defaults; fields an AI often forgets also
+// default, so the forgiving importer (Repair.kt) can fill them in instead of refusing the file.
 // shortcut: projects, deadlines, journalTemplates, achievements, notifications and quizzes are kept as raw
 // JSON until their features land; the published JSON Schema still checks them for authors.
 
+private val EMPTY = JsonObject(emptyMap())
+
 @Serializable
 data class RtrFile(
-    val rtr: String,
-    val kind: String,
+    val rtr: String = "1.0",
+    val kind: String = "roadmap",
     @SerialName("\$schema") val schema: String? = null,
     val roadmap: Meta? = null,
     @SerialName("package") val pkg: Pkg? = null,
@@ -36,32 +39,32 @@ data class RtrFile(
     val maintenance: Maintenance? = null,
 )
 
-@Serializable data class Pkg(val parts: Int)
-@Serializable data class FragmentOf(val id: String, val version: String)
-@Serializable data class Part(val index: Int, val title: String? = null)
+@Serializable data class Pkg(val parts: Int = 0)
+@Serializable data class FragmentOf(val id: String = "", val version: String = "")
+@Serializable data class Part(val index: Int = 0, val title: String? = null)
 @Serializable data class Features(val required: List<String> = emptyList(), val optional: List<String> = emptyList())
 
 @Serializable
 data class Meta(
-    val id: String,
-    val version: String,
-    val title: String,
+    val id: String = "",
+    val version: String = "1.0.0",
+    val title: String = "",
     val subtitle: String? = null,
     val description: String? = null,
-    val authors: List<Author>,
-    val language: String,
-    val subject: String,
+    val authors: List<Author> = emptyList(),
+    val language: String = "en",
+    val subject: String = "general",
     val tags: List<String> = emptyList(),
-    val durationDays: Int,
+    val durationDays: Int = 0,
     val goals: List<String> = emptyList(),
     val level: Level? = null,
-    val createdAt: String,
+    val createdAt: String = "",
     val updatedAt: String? = null,
     val license: String? = null,
     val homepage: String? = null,
     val changelog: String? = null,
 )
-@Serializable data class Author(val name: String, val url: String? = null)
+@Serializable data class Author(val name: String = "", val url: String? = null)
 @Serializable data class Level(val from: String? = null, val to: String? = null)
 
 @Serializable
@@ -85,7 +88,7 @@ data class Profile(
     val startDate: String? = null,
     val dayStartsAt: String = "04:00",
 )
-@Serializable data class Window(val start: String, val end: String)
+@Serializable data class Window(val start: String = "", val end: String = "")
 @Serializable data class ScheduleSettings(val mode: String = "calendar", val maxDaysPerCalendarDay: Int = 1, val allowPause: Boolean = true, val maxPauseDays: Int = 30)
 @Serializable data class DayCompletion(val rule: String = "allRequired", val percent: Int = 100)
 @Serializable
@@ -99,7 +102,7 @@ data class MissedDay(
 /** A gate day (a task tagged "gate") not completed: replay the [repeatDays] days before it, then retry. 0 = off. */
 @Serializable data class MissedGate(val repeatDays: Int = 0, val maxRepeats: Int = 2)
 @Serializable data class StreakSettings(val freezes: Freezes? = null)
-@Serializable data class Freezes(val earnEveryDays: Int, val max: Int)
+@Serializable data class Freezes(val earnEveryDays: Int = 7, val max: Int = 1)
 @Serializable
 data class QuizSettings(
     val dailyRecite: DailyRecite = DailyRecite(),
@@ -134,13 +137,13 @@ data class Scoring(
 @Serializable data class AnswerXp(val correctReview: Int = 2, val correctPractice: Int = 1, val dailyCap: Int = 200)
 @Serializable data class FocusXp(val perMinutes: Int = 5, val xp: Int = 1, val minSessionMinutes: Int = 15, val dailyCapMinutes: Int = 240)
 
-@Serializable data class Track(val id: String, val title: String, val description: String? = null, val color: String? = null)
-@Serializable data class Phase(val id: String, val title: String, val fromDay: Int, val toDay: Int, val description: String? = null)
+@Serializable data class Track(val id: String = "", val title: String = "", val description: String? = null, val color: String? = null)
+@Serializable data class Phase(val id: String = "", val title: String = "", val fromDay: Int = 0, val toDay: Int = 0, val description: String? = null)
 @Serializable
 data class Resource(
     val id: String? = null,
-    val title: String,
-    val type: String,
+    val title: String = "",
+    val type: String = "other",
     val url: String? = null,
     val author: String? = null,
     val notes: String? = null,
@@ -148,16 +151,16 @@ data class Resource(
 )
 
 @Serializable
-data class Day(val day: Int, val title: String? = null, val type: String = "study", val notes: String? = null, val tasks: List<Task> = emptyList())
+data class Day(val day: Int = 0, val title: String? = null, val type: String = "study", val notes: String? = null, val tasks: List<Task> = emptyList())
 
 /** A task, or a routine when [schedule] is set. */
 @Serializable
 data class Task(
-    val id: String,
-    val title: String,
-    val type: String,
+    val id: String = "",
+    val title: String = "",
+    val type: String = "learn",
     val track: String? = null,
-    val durationMinutes: Int,
+    val durationMinutes: Int = 30,
     val priority: String = "required",
     val instructions: String? = null,
     val resources: List<JsonElement> = emptyList(),
@@ -183,8 +186,8 @@ data class Completion(
     val count: Int? = null,
     val journalTemplate: String? = null,
 )
-@Serializable data class ChecklistItem(val id: String, val text: String)
-@Serializable data class Focus(val suggestedMinutes: Int)
+@Serializable data class ChecklistItem(val id: String = "", val text: String = "")
+@Serializable data class Focus(val suggestedMinutes: Int = 25)
 @Serializable
 data class RoutineSchedule(
     val fromDay: Int? = null,
@@ -196,14 +199,14 @@ data class RoutineSchedule(
     val continueInMaintenance: Boolean = false,
 )
 
-@Serializable data class Milestone(val id: String, val title: String, val description: String? = null, val day: Int? = null, val `when`: JsonObject, val xp: Int? = null)
+@Serializable data class Milestone(val id: String = "", val title: String = "", val description: String? = null, val day: Int? = null, val `when`: JsonObject = EMPTY, val xp: Int? = null)
 
 @Serializable
 data class Question(
-    val id: String,
-    val type: String,
-    val prompt: String,
-    val answer: JsonObject,
+    val id: String = "",
+    val type: String = "recall",
+    val prompt: String = "",
+    val answer: JsonObject = EMPTY,
     val explanation: String? = null,
     val track: String? = null,
     val tags: List<String> = emptyList(),
@@ -213,7 +216,7 @@ data class Question(
     val review: Review? = null,
 )
 @Serializable data class Unlock(val day: Int? = null, val task: String? = null)
-@Serializable data class Reverse(val prompt: String, val answer: JsonObject)
+@Serializable data class Reverse(val prompt: String = "", val answer: JsonObject = EMPTY)
 @Serializable data class Review(val enabled: Boolean = true, val maxIntervalDays: Int? = null)
 
 @Serializable data class Maintenance(val description: String? = null, val routines: List<Task> = emptyList(), val dailyRecite: DailyRecite? = null, val durationDays: Int? = null)

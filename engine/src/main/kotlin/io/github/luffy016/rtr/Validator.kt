@@ -9,7 +9,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** Stage-4 semantic rules from spec/VALIDATION.md §3.4–3.8. */
 object Validator {
-    private val ID = Regex("^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$")
+    internal val ID = Regex("^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$")
     private val BUILTIN_TEMPLATES = setOf("rtr.lab", "rtr.project", "rtr.reflection", "rtr.note")
 
     fun validate(r: RtrFile, file: String): List<Finding> {
@@ -92,14 +92,19 @@ object Validator {
         }
 
         // questions (E340–E343)
-        r.questions.forEach { q ->
+        r.questions.forEach { q -> checkQuestion(q, tracks, dayOf.keys + routineIds, ::e) }
+        return out
+    }
+
+    /** All rules for one question; [e] receives (code, path, message). Repair uses it to drop questions practice can't grade. */
+    fun checkQuestion(q: Question, tracks: Set<String>, taskIds: Set<String>, e: (String, String, String) -> Unit) {
             val where = "Question \"${q.id}\""
             if (q.track != null && q.track !in tracks) e("E312", "", "$where uses track \"${q.track}\", which isn't defined.")
-            q.unlock?.task?.takeIf { it !in dayOf && it !in routineIds }?.let { e("E312", "", "$where unlocks after task \"$it\", which isn't defined.") }
+            q.unlock?.task?.takeIf { it !in taskIds }?.let { e("E312", "", "$where unlocks after task \"$it\", which isn't defined.") }
             if (q.reverse != null && q.type !in setOf("recall", "flashcard")) e("E211", "", "$where: only recall and flashcard questions can have \"reverse\".")
             try {
                 when (q.type) {
-                    "recall" -> checkFree(q.answer, where, ::e)
+                    "recall" -> checkFree(q.answer, where, e)
                     "flashcard" -> require(q.answer["text"] is JsonPrimitive) { "needs answer.text" }
                     "truefalse" -> require(q.answer["value"]?.jsonPrimitive?.content in setOf("true", "false")) { "needs answer.value true/false" }
                     "mcq" -> {
@@ -122,7 +127,7 @@ object Validator {
                         val blanks = q.answer["blanks"]!!.jsonObject
                         val placeholders = Regex("""\{\{([a-z0-9._-]+)\}\}""").findAll(q.prompt).map { it.groupValues[1] }.toSet()
                         if (placeholders != blanks.keys) e("E340", "", "$where: blanks in the prompt ${placeholders.sorted()} don't match answer.blanks ${blanks.keys.sorted()}.")
-                        blanks.values.forEach { checkFree(it.jsonObject, where, ::e) }
+                        blanks.values.forEach { checkFree(it.jsonObject, where, e) }
                     }
                     else -> e("E207", "", "$where has unknown type \"${q.type}\".")
                 }
@@ -141,8 +146,6 @@ object Validator {
             } catch (x: Exception) {
                 e("E205", "", "$where: the answer is incomplete for type \"${q.type}\" (${x.message ?: "missing field"}).")
             }
-        }
-        return out
     }
 
     private fun checkFree(a: JsonObject, where: String, e: (String, String, String) -> Unit) {

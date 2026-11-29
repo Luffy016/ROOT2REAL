@@ -1,0 +1,31 @@
+Here is your plan. Scores come from your quick check.
+
+**Quick check scores**
+
+| Area | Score | What was missed |
+|---|---|---|
+| Vocabulary (items 1-4) | 3 of 4 | "rent" (Miete) |
+| Cases (items 5-6) | 1 of 2 | accusative: "einen", not "ein" |
+| Reading (item 7) | 2 of 3 | tense: "have been living" |
+| Writing (item 8) | 1 of 3 | verb position: "Gestern habe ich gearbeitet" |
+| Speaking (item 9) | 1 of 3 | stopped after 15 seconds |
+
+```
+TARGET: on 1 April 2027 you can handle everyday German alone (shopping, doctor, landlord, office), shown by recorded role-plays and gates.
+FITS?   yes: ~84 h available from 7 Dec to 1 Apr (5 x 45 min + 90 min Saturday each week).
+GAPS (from the quick check): 1. Accusative case (einen) 2. Verb position in past tense 3. Speaking flow (stops after 15 s) 4. Rent and bill words
+Already solid: greetings, bread, doctor, thank you, dative "dem".
+CHEAT SHEET (1 page): accusative and dative articles; verb in second place; perfect tense (habe/bin + Partizip II); phrases for shop, doctor, landlord, office; numbers; rent and bill words.
+PHASES (castles): P1 Phrases days 1-27 -> gate day 27 (Sat): 15 of 20 phrases correct; speak 45 s without stopping
+  | P2 Cases and verbs days 28-55 -> gate day 55 (Sat): 8 of 10 case endings correct; 3 past-tense sentences with correct word order
+  | P3 Scenes days 56-83 -> gate day 83 (Sat): 3 recorded 2-min scenes (shop, doctor, landlord); all needs met
+  | P4 Admin and speaking days 84-111 -> mock day 111 (Sat): 10-min mixed recording (landlord, bill, doctor); all needs met, no English
+  | Buffer days 112-116 (light catch-up and final review)
+WEEK:   Mon-Fri 45 min each · Sat 90 min · Sun rest · review on Friday (last work day)
+DAILY:  Mon-Fri: recall 15 min + 1 task 30 min · Sat: recall 15 min + speaking recording 60 min + review 15 min
+RULES:  bad day = 15-min minimum; missed day = carry max 2 tasks, never double; failed gate = repeat 5 days, retry
+RESOURCES: Duolingo (free, you already use it) for vocabulary · Anki free (check this) for recall · Deutsche Welle "Learn German" (free, check this) for listening · Goethe-Institut free materials (check this) · phone for listening, laptop for recording
+ASSUMPTIONS: start Mon 7 Dec 2026 (day 1); beginner level; Sunday rest; no injury; plan in English; free resources only; your demanding job may cut weekday time, so use the 15-min minimum on tight days.
+```
+
+Reply OK to get the file, or tell me what to change.
